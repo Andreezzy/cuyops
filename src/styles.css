@@ -2307,3 +2307,31 @@ button.card-button:disabled {
 .btn-type:focus-visible {
   background: var(--gold);
 }
+.card-actions {
+  display: flex;
+  gap: 3px;
+}
+.btn-toggle {
+  font-family: var(--num);
+  font-size: 0.8rem;
+  line-height: 1;
+  padding: 2px 4px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 2px dashed var(--muted);
+  cursor: pointer;
+}
+.btn-toggle.is-on {
+  color: var(--ink);
+  background: var(--cyan);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.btn-toggle:hover,
+.btn-toggle:focus-visible {
+  border-color: var(--gold);
+}
+/* Los botones de tipo e interruptores cuelgan del borde inferior para no tapar el costo. */
+.board .card-action {
+  bottom: -15px;
+}

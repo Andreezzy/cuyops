@@ -44,7 +44,8 @@ export function Card({
   const def = CARDS[id]
   const layer = LAYER_INFO[def.layer]
   // El tipo de instancia ya se ve en el nombre (EC2 c); el resto de configuraciones va en chips.
-  const chips = cfg.filter((c) => CONFIGS[c].group !== 'tipo')
+  // En el tablero los interruptores (Spot, Multi-AZ) se ven en sus botones, no como chips.
+  const chips = cfg.filter((c) => CONFIGS[c].group !== 'tipo' && !(action && CONFIGS[c].toggle))
   const chipList =
     chips.length > 0 ? (
       <span className="card-cfgs">

@@ -30,8 +30,9 @@ export const PILLAR_INFO: Record<Pillar, { name: string; short: string }> = {
 export function costLabel(id: CardId, cfg: readonly ConfigId[] = []): string {
   const def = CARDS[id]
   const parts: string[] = []
-  const fixed = def.fixed + configCost(cfg)
-  if (fixed > 0) parts.push(`$${fixed}/día`)
+  // Spot cobra el 30 % del precio de la instancia; las configuraciones suman su costo diario.
+  const fixed = def.fixed * (cfg.includes('spot') ? 0.3 : 1) + configCost(cfg)
+  if (fixed > 0) parts.push(`$${Number.isInteger(fixed) ? fixed : fmtRate(fixed)}/día`)
   if (def.variable > 0) parts.push(`$${fmtRate(def.variable)}/mil`)
   return parts.length > 0 ? parts.join(' + ') : 'Sin costo'
 }

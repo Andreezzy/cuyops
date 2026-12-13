@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CARDS } from '../../content/cards.ts'
-import { CONFIGS, configBlocker } from '../../content/configs.ts'
+import { CONFIGS, configBlocker, isUnlockable } from '../../content/configs.ts'
 import { PRACTICES, UPGRADES } from '../../content/practices.ts'
 import { TEAM, TEAM_SLOTS } from '../../content/team.ts'
 import { BALANCE, BOSSES } from '../../content/world.ts'
@@ -74,7 +74,7 @@ export function ShopScreen({ run }: { run: RunState }) {
             active={applying === i}
             cash={run.cash}
             onBuy={() => {
-              if (item.kind === 'config' && CONFIGS[item.configId].group !== 'tipo') {
+              if (item.kind === 'config' && !isUnlockable(item.configId)) {
                 setRemoving(false)
                 setApplying((cur) => (cur === i ? null : i))
               } else buy(i)
@@ -229,7 +229,9 @@ function ShopTile({
         <div className="practice-label">
           {def.group === 'tipo'
             ? 'Tipo de instancia · todas tus EC2'
-            : `Configuración · ${def.cards.map((c) => CARDS[c].name).join(', ')}`}
+            : def.toggle
+              ? `Se activa en el tablero · ${def.cards.map((c) => CARDS[c].name).join(', ')}`
+              : `Configuración · ${def.cards.map((c) => CARDS[c].name).join(', ')}`}
         </div>
         <div className="practice-title">⚙ {def.name}</div>
         <p>{def.effect}</p>
@@ -240,7 +242,7 @@ function ShopTile({
         </p>
         {!canBuy && !item.sold && cash >= item.price && (
           <p className="small muted">
-            {def.group === 'tipo' ? 'Ya lo tienes desbloqueado.' : 'Ninguna carta de tu mazo la admite.'}
+            {isUnlockable(item.configId) ? 'Ya lo tienes desbloqueado.' : 'Ninguna carta de tu mazo la admite.'}
           </p>
         )}
         {button}

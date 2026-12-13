@@ -19,6 +19,8 @@ export interface ConfigDef {
    * elige su tipo en el tablero (en AWS se cambia deteniendo e iniciando la instancia).
    */
   group?: 'tipo'
+  /** Interruptor: se desbloquea para todas las cartas compatibles y cada una lo activa en el tablero. */
+  toggle?: true
   /** Necesita otra configuración ya puesta en la misma carta. */
   requires?: ConfigId
   /** Solo se elige al crear el recurso: llega con cartas nuevas de la tienda, no se aplica después. */
@@ -97,9 +99,10 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     short: 'Multi-AZ',
     cards: ['ec2', 'rds', 'elasticache'],
     fixed: 6,
+    toggle: true,
     rarity: 'poco_comun',
     pillar: 'fiabilidad',
-    effect: 'Sobrevive a la caída de una zona y al mantenimiento de RDS. Cumple «alta disponibilidad».',
+    effect: 'Desbloquea Multi-AZ para tus EC2, RDS y ElastiCache: lo activas carta por carta en el tablero ($6/día cada una). Sobrevive a la caída de una zona y al mantenimiento de RDS; cumple «alta disponibilidad».',
     niche:
       'En RDS es un standby síncrono en otra AZ con failover automático. En la modalidad clásica de una instancia, el standby no atiende lecturas: para eso está la réplica.',
   },
@@ -120,9 +123,10 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     short: 'Spot',
     cards: EC2,
     fixed: 0,
+    toggle: true,
     rarity: 'comun',
     pillar: 'costos',
-    effect: 'La EC2 cuesta −70 %, pero AWS puede recuperarla (evento sorpresa).',
+    effect: 'Desbloquea Spot para tus EC2: lo activas carta por carta en el tablero. Cuesta −70 %, pero AWS puede recuperarla (evento sorpresa).',
     niche: 'Spot usa capacidad sobrante con gran descuento. AWS la recupera con 2 minutos de aviso.',
   },
   imdsv2: {
@@ -441,6 +445,15 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
 
 export const CONFIG_IDS = Object.keys(CONFIGS) as ConfigId[]
 
+/** Las opciones que se eligen en el tablero (tipos e interruptores) no ocupan ranura. */
+export const usesSlot = (c: ConfigId) => CONFIGS[c].group !== 'tipo' && !CONFIGS[c].toggle
+
+/** Se desbloquean para todas las cartas compatibles en vez de aplicarse a una. */
+export const isUnlockable = (c: ConfigId) => CONFIGS[c].group === 'tipo' || CONFIGS[c].toggle === true
+
+/** Interruptores que se activan carta por carta en el tablero. */
+export const TOGGLE_IDS: ConfigId[] = ['spot', 'multi_az']
+
 /** Tipos de instancia en el orden en que se recorren en el tablero (null = tipo m, el de base). */
 export const TYPE_IDS: ConfigId[] = ['tipo_t', 'tipo_c', 'tipo_r', 'tipo_i', 'tipo_g']
 
@@ -478,9 +491,9 @@ export function configBlocker(
   const cfg = card.cfg ?? []
   if (!def.cards.includes(card.id)) return 'No aplica a este servicio'
   if (cfg.includes(configId)) return 'Ya la tiene'
-  if (def.group === 'tipo') return 'Se elige en el tablero'
+  if (def.group === 'tipo' || def.toggle) return 'Se elige en el tablero'
   if (def.onlyNew && !fromShopCard) return 'Solo al crear el recurso'
-  if (cfg.filter((c) => CONFIGS[c].group !== 'tipo').length >= CONFIG_SLOTS) return 'Sin ranuras libres'
+  if (cfg.filter(usesSlot).length >= CONFIG_SLOTS) return 'Sin ranuras libres'
   if (def.group && cfg.some((c) => CONFIGS[c].group === def.group)) return 'Ya tiene un tipo'
   if (def.requires && !cfg.includes(def.requires)) return `Requiere ${CONFIGS[def.requires].name}`
   return null
