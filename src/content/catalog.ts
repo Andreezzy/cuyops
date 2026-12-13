@@ -1,5 +1,5 @@
 import { CARD_IDS, CARDS } from './cards.ts'
-import { CONFIG_IDS, CONFIG_SLOTS, CONFIGS, effectiveId } from './configs.ts'
+import { CONFIG_IDS, CONFIG_SLOTS, CONFIGS, effectiveId, usesSlot } from './configs.ts'
 import { DOMAINS, INCIDENT_IDS, INCIDENTS } from './incidents.ts'
 import { TEAM_IDS } from './team.ts'
 import { COMBOS, CONDITIONS, REQUIREMENTS } from './world.ts'
@@ -502,9 +502,9 @@ export function toggleSandboxConfig(
     return current.filter((c) => c !== target && CONFIGS[c].requires !== target)
   }
 
-  // Si requiere otra configuración, ocupan juntas las 2 ranuras.
+  // Si requiere otra configuración, ocupan juntas las 2 ranuras (se conservan tipo e interruptores).
   if (def.requires) {
-    return [def.requires, target]
+    return [...current.filter((c) => !usesSlot(c)), def.requires, target]
   }
 
   let next = [...current]
@@ -512,10 +512,13 @@ export function toggleSandboxConfig(
     next = next.filter((c) => CONFIGS[c].group !== def.group)
   }
 
-  if (next.length >= CONFIG_SLOTS) {
+  // Tipos de instancia e interruptores (Spot, Multi-AZ) se eligen en el tablero y no ocupan ranura.
+  const slotted = next.filter(usesSlot)
+  if (usesSlot(target) && slotted.length >= CONFIG_SLOTS) {
     // Si había un par con dependencia (p. ej. versionado + object_lock), liberamos ambas para no dejar huérfanas.
-    const hasDependent = next.some((c) => CONFIGS[c].requires !== undefined)
-    next = hasDependent ? [] : next.slice(next.length - (CONFIG_SLOTS - 1))
+    const hasDependent = slotted.some((c) => CONFIGS[c].requires !== undefined)
+    const keep = hasDependent ? [] : slotted.slice(slotted.length - (CONFIG_SLOTS - 1))
+    next = next.filter((c) => !usesSlot(c) || keep.includes(c))
   }
 
   next.push(target)

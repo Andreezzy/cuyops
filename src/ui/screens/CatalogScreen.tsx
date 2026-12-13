@@ -15,7 +15,7 @@ import {
   matchesServiceQuery,
   toggleSandboxConfig,
 } from '../../content/catalog.ts'
-import { CONFIG_SLOTS, CONFIGS, effectiveId } from '../../content/configs.ts'
+import { CONFIG_SLOTS, CONFIGS, effectiveId, usesSlot } from '../../content/configs.ts'
 import { TEAM } from '../../content/team.ts'
 import { BALANCE } from '../../content/world.ts'
 import { LAYERS, PILLARS, type CardId, type ConfigId, type Layer, type Pillar, type Rarity, type TeamId } from '../../engine/types.ts'
@@ -724,7 +724,10 @@ function ServiceDetail({
               <span className="condition-label">Mesa de configuración en vivo</span>
               <strong>
                 {' '}
-                Ranuras equipadas: <span className="num gold">{sandboxCfg.length}/{CONFIG_SLOTS}</span>
+                Ranuras equipadas:{' '}
+                <span className="num gold">
+                  {sandboxCfg.filter(usesSlot).length}/{CONFIG_SLOTS}
+                </span>
               </strong>
             </div>
             {sandboxCfg.length > 0 && (
@@ -735,7 +738,8 @@ function ServiceDetail({
           </div>
           <p className="muted small">
             Prueba hasta {CONFIG_SLOTS} configuraciones sobre la carta 3D para ver cómo evolucionan su capacidad, costo
-            y defensas:
+            y defensas. Los tipos de EC2 y los interruptores (Spot, Multi-AZ) se eligen en el tablero y no ocupan
+            ranura:
           </p>
           <div className="workbench-grid">
             {rel.configs.map((cfgId) => {
@@ -758,6 +762,7 @@ function ServiceDetail({
                       <span className={`pillar-tag p-${cfgDef.pillar} on`}>{PILLAR_INFO[cfgDef.pillar].short}</span>
                     )}
                     {cfgDef.onlyNew && <span className="tag-onlynew">Solo al crear</span>}
+                    {!usesSlot(cfgId) && <span className="tag-onlynew">En el tablero</span>}
                     {cfgDef.requires && <span className="muted small">Exige {CONFIGS[cfgDef.requires].short}</span>}
                   </span>
                 </button>
