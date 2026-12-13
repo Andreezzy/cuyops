@@ -8,6 +8,7 @@ import { allCards } from '../../engine/simulate.ts'
 import type { DayResult, RunState } from '../../engine/types.ts'
 import { useTutorial } from '../../store/tutorial.ts'
 import { Sprite } from './Sprite.tsx'
+import { play } from '../sound.ts'
 
 /** ¿El concepto del consejo está en pantalla ahora? */
 function applies(id: TipId, run: RunState, simDays: DayResult[] | null): boolean {
@@ -71,6 +72,11 @@ export function TutorialCoach({ run, simDays }: { run: RunState | null; simDays:
             (!t.target || document.querySelector(t.target) !== null),
         )
       : undefined
+
+  const tipId = tip?.id
+  useEffect(() => {
+    if (tipId) play('tip')
+  }, [tipId])
 
   // Resalta la parte de la pantalla de la que habla el consejo.
   useEffect(() => {

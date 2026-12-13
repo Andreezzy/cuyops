@@ -71,3 +71,8 @@
 - **Exactitud:** en AWS el tipo de instancia se elige según la carga y se puede cambiar deteniendo e iniciando la instancia.
 - **Partidas guardadas (v6 → v7):** los tipos que ya estaban puestos en una carta quedan desbloqueados.
 - **Spot y Multi-AZ también se desbloquean** (13 dic, tras la prueba de juego). Comprarlos los habilita para todas las cartas compatibles: Spot para EC2; Multi-AZ para EC2, RDS y ElastiCache. Cada carta del tablero los activa o desactiva con un botón y el mazo recuerda la elección. Multi-AZ cobra $6/día solo cuando está activo. No ocupan ranura. El costo que muestra la carta refleja Spot (−70 %) y Multi-AZ. Las partidas v6 y v7 se migran: lo que ya estaba puesto en una carta queda desbloqueado.
+
+## 2026-12-13 · Sonido
+
+- **Efectos sintetizados con WebAudio**, estilo chiptune (`src/ui/sound.ts`): sin archivos de audio, sin dependencias y sin licencias que revisar. Suenan los clics, colocar y quitar cartas, desplegar, cada día de la simulación (moneda, pérdida, colapso, alarma de evento o escudo si lo defendiste), cumplir o fallar un contrato, comprar, contratar Equipo, victoria, derrota y cada consejo del cuy.
+- **Botón de silencio** en la barra superior («♪ Sí / ♪ No») y casilla «Sonido» en la portada; se guarda en `localStorage` (`cuyops-sonido`). El contexto de audio se crea con el primer clic, como exigen los navegadores.

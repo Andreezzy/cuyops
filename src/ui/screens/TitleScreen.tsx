@@ -5,6 +5,7 @@ import type { DeckId } from '../../engine/types.ts'
 import { TUTORIAL_DECK, TUTORIAL_SEED } from '../../content/tutorial.ts'
 import { useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
+import { useSound } from '../sound.ts'
 import { Cuy, Sprite } from '../components/Sprite.tsx'
 
 const randomSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase()
@@ -18,6 +19,7 @@ const DECK_ART: Record<DeckId, string> = {
 export function TitleScreen() {
   const start = useGame((s) => s.start)
   const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
+  const { muted, toggleMuted } = useSound()
   const [deck, setDeck] = useState<DeckId>('corporativo')
   const [seed, setSeed] = useState('')
 
@@ -104,6 +106,10 @@ export function TitleScreen() {
         <label className="tips-toggle">
           <input type="checkbox" checked={tips} onChange={(e) => setTips(e.target.checked)} />
           Consejos del cuy
+        </label>
+        <label className="tips-toggle">
+          <input type="checkbox" checked={!muted} onChange={toggleMuted} />
+          Sonido
         </label>
       </div>
 

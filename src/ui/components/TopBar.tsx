@@ -4,12 +4,14 @@ import { TEAM, TEAM_SLOTS } from '../../content/team.ts'
 import { BALANCE, BOSSES } from '../../content/world.ts'
 import type { RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
+import { useSound } from '../sound.ts'
 import { fmtMoney } from '../format.ts'
 import { Sprite } from './Sprite.tsx'
 
 export function TopBar({ run }: { run: RunState }) {
   const quit = useGame((s) => s.quit)
   const [confirming, setConfirming] = useState(false)
+  const { muted, toggleMuted } = useSound()
   const boss = run.bosses[run.act - 1]
   return (
     <header className="topbar">
@@ -70,6 +72,15 @@ export function TopBar({ run }: { run: RunState }) {
           )
         })}
       </div>
+      <button
+        type="button"
+        className="btn btn-ghost btn-small btn-sound"
+        onClick={toggleMuted}
+        aria-pressed={!muted}
+        title={muted ? 'Activar el sonido' : 'Silenciar'}
+      >
+        {muted ? '♪ No' : '♪ Sí'}
+      </button>
       {confirming ? (
         <span className="quit-confirm">
           <button type="button" className="btn btn-danger btn-small" onClick={quit}>

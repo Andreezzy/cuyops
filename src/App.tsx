@@ -4,6 +4,7 @@ import type { DeckId } from './engine/types.ts'
 import { useGame } from './store/game.ts'
 import { TopBar } from './ui/components/TopBar.tsx'
 import { TutorialCoach } from './ui/components/TutorialCoach.tsx'
+import { useGameSounds } from './ui/useGameSounds.ts'
 import { ContractScreen } from './ui/screens/ContractScreen.tsx'
 import { EndScreen } from './ui/screens/EndScreen.tsx'
 import { GuardBoardScreen } from './ui/screens/GuardBoardScreen.tsx'
@@ -33,6 +34,7 @@ export default function App() {
   const run = useGame((s) => s.run)
   const simDays = useGame((s) => s.simDays)
   useUrlStart()
+  useGameSounds()
 
   let screen
   const fit = !!run && (run.phase === 'contrato' || !!simDays)
