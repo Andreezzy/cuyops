@@ -3,6 +3,7 @@ import { COMBOS, NOTES } from '../../content/world.ts'
 import type { ComboId, NoteCode, RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { AnimatedNumber } from '../components/AnimatedNumber.tsx'
+import { Cuy } from '../components/Sprite.tsx'
 import { fmtK, fmtMoney, fmtMult } from '../format.ts'
 
 export function ReviewScreen({ run }: { run: RunState }) {
@@ -21,11 +22,11 @@ export function ReviewScreen({ run }: { run: RunState }) {
   return (
     <motion.div className="review" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
       <header className={`review-head ${review.won ? 'won' : 'lost'}`}>
-        <span className="review-emoji">{review.won ? '✅' : '❌'}</span>
+        <Cuy mood={review.won ? 'feliz' : 'panico'} size={96} />
         <div>
-          <h1>{review.won ? 'Contrato cumplido' : 'Contrato fallido'}</h1>
+          <h1 className="px-title">{review.won ? 'Contrato cumplido' : 'Contrato fallido'}</h1>
           <p>
-            {run.contract.emoji} {run.contract.name} · ganancia{' '}
+            {run.contract.name} · ganancia{' '}
             <AnimatedNumber value={review.profit} format={fmtMoney} /> de una meta de{' '}
             {fmtMoney(review.target)}
           </p>
@@ -36,7 +37,7 @@ export function ReviewScreen({ run }: { run: RunState }) {
       </header>
 
       <div className="review-body">
-        <section className="panel">
+        <section className="px-panel">
           <h2>Revisión de arquitectura</h2>
           <table className="days-table">
             <thead>
@@ -84,19 +85,19 @@ export function ReviewScreen({ run }: { run: RunState }) {
           </ul>
         </section>
 
-        <aside className="panel">
+        <aside className="px-panel">
           <h2>Recompensas</h2>
           {review.rewards.length === 0 && <p className="muted">Sin recompensas en este contrato.</p>}
           <ul className="rewards">
             {review.rewards.map((r) => (
               <li key={r.label}>
                 <span>{r.label}</span>
-                <strong className="credits">+₵{r.amount}</strong>
+                <strong className="num gold">+₵{r.amount}</strong>
               </li>
             ))}
           </ul>
           <p>
-            Créditos disponibles: <strong className="credits">₵{run.credits}</strong>
+            Créditos disponibles: <strong className="num gold">₵{run.credits}</strong>
           </p>
           <button type="button" className="btn btn-primary" onClick={next} autoFocus>
             {action}

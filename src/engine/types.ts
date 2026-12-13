@@ -205,7 +205,7 @@ export interface DayResult {
   incident: boolean
 }
 
-export type Phase = 'contrato' | 'revision' | 'tienda' | 'victoria' | 'derrota'
+export type Phase = 'seleccion' | 'contrato' | 'revision' | 'tienda' | 'victoria' | 'derrota'
 
 export interface RoundState {
   drawPile: CardInstance[]
@@ -253,7 +253,14 @@ export interface ContractRecord {
   profit: number
   target: number
   won: boolean
+  skipped?: boolean
 }
+
+/** Bono por delegar (saltar) un contrato normal en el Tablero de guardia. */
+export type SkipBonus =
+  | { kind: 'credits'; amount: number }
+  | { kind: 'upgrade'; upgradeId: UpgradeId }
+  | { kind: 'card'; cardId: CardId }
 
 export interface RunState {
   seed: string
@@ -272,6 +279,8 @@ export interface RunState {
   uidCounter: number
   bosses: BossId[]
   contract: Contract
+  /** Clientes ofrecidos en el Tablero de guardia (1 si es el incidente). */
+  offers: Contract[]
   round: RoundState
   lastBoard: CardInstance[]
   review: Review | null

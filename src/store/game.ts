@@ -8,6 +8,8 @@ interface GameStore {
   /** Días recién simulados que la interfaz está animando. */
   simDays: DayResult[] | null
   start: (seed: string, deckId: DeckId) => void
+  choose: (index: number) => void
+  delegate: () => void
   place: (uid: string) => void
   unplace: (uid: string) => void
   retire: (uid: string) => void
@@ -34,6 +36,8 @@ export const useGame = create<GameStore>()(
         run: null,
         simDays: null,
         start: (seed, deckId) => set({ run: engine.newRun(seed, deckId), simDays: null }),
+        choose: (index) => update((r) => engine.chooseContract(r, index)),
+        delegate: () => update(engine.delegateContract),
         place: (uid) => update((r) => engine.placeCard(r, uid)),
         unplace: (uid) => update((r) => engine.returnCard(r, uid)),
         retire: (uid) => update((r) => engine.retireCard(r, uid)),
@@ -57,7 +61,9 @@ export const useGame = create<GameStore>()(
     },
     {
       name: 'arquitecto-de-guardia',
-      version: 1,
+      // v2: Tablero de guardia. Las partidas guardadas con versiones anteriores se descartan.
+      version: 2,
+      migrate: () => ({ run: null }),
       partialize: (state) => ({ run: state.run }),
     },
   ),

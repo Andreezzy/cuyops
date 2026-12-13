@@ -5,6 +5,7 @@ import * as engine from '../../engine/run.ts'
 import type { RunState, ShopItem } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { Card } from '../components/Card.tsx'
+import { Cuy, Sprite } from '../components/Sprite.tsx'
 
 export function ShopScreen({ run }: { run: RunState }) {
   const { buy, sell, reroll, leaveShop, removeCard } = useGame()
@@ -18,17 +19,20 @@ export function ShopScreen({ run }: { run: RunState }) {
   return (
     <div className="shop">
       <header className="shop-head">
-        <div>
-          <h1>Tienda</h1>
+        <Cuy mood="feliz" size={80} say="¡Hora de invertir! Lo que compres se queda toda la partida." />
+        <div className="shop-intro">
+          <h1 className="px-title">Tienda</h1>
           <p className="muted">
             Compra servicios para tu mazo y buenas prácticas permanentes. Tienes{' '}
-            <strong className="credits">₵{run.credits}</strong>.
+            <strong className="num gold">₵{run.credits}</strong>.
           </p>
           {upcomingBoss && (
-            <p className="boss-box">
-              Próximo contrato: {BOSSES[upcomingBoss].emoji} <strong>{BOSSES[upcomingBoss].name}</strong>.{' '}
-              {BOSSES[upcomingBoss].rule}
-            </p>
+            <div className="boss-box">
+              <Sprite name={`jefe-${upcomingBoss}`} size={48} />
+              <p>
+                Próximo: <strong>{BOSSES[upcomingBoss].name}</strong>. {BOSSES[upcomingBoss].rule}
+              </p>
+            </div>
           )}
         </div>
         <div className="shop-actions">
@@ -38,10 +42,10 @@ export function ShopScreen({ run }: { run: RunState }) {
             onClick={reroll}
             disabled={run.credits < engine.rerollPrice(run)}
           >
-            🔄 Refrescar (₵{engine.rerollPrice(run)})
+            Refrescar (₵{engine.rerollPrice(run)})
           </button>
           <button type="button" className="btn btn-primary" onClick={leaveShop}>
-            Siguiente contrato →
+            Continuar
           </button>
         </div>
       </header>
@@ -52,7 +56,7 @@ export function ShopScreen({ run }: { run: RunState }) {
         ))}
       </div>
 
-      <section className="panel">
+      <section className="px-panel">
         <h2>
           Tus buenas prácticas ({run.practices.length}/{BALANCE.maxPractices})
         </h2>
@@ -75,7 +79,7 @@ export function ShopScreen({ run }: { run: RunState }) {
         )}
       </section>
 
-      <section className="panel">
+      <section className="px-panel">
         <div className="deck-head">
           <h2>Tu mazo ({run.deck.length} cartas)</h2>
           <button
@@ -84,7 +88,7 @@ export function ShopScreen({ run }: { run: RunState }) {
             onClick={() => setRemoving((v) => !v)}
             disabled={!engine.canRemoveCard(run) && !removing}
           >
-            🗑️ Desmantelar una carta (₵{BALANCE.removePrice})
+            Desmantelar una carta (₵{BALANCE.removePrice})
           </button>
         </div>
         {removing && <p className="muted">Elige la carta a eliminar. Apagar lo que no usas también es optimizar costos.</p>}

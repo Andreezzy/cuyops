@@ -1,0 +1,116 @@
+import { motion } from 'motion/react'
+import { CARDS } from '../../content/cards.ts'
+import { UPGRADES } from '../../content/practices.ts'
+import { BOSSES, EVENTS, REQUIREMENTS } from '../../content/world.ts'
+import * as engine from '../../engine/run.ts'
+import type { Contract, RunState, SkipBonus } from '../../engine/types.ts'
+import { useGame } from '../../store/game.ts'
+import { Cuy, Sprite } from '../components/Sprite.tsx'
+import { fmtK, fmtMoney } from '../format.ts'
+
+const SLOT_LABEL = ['Contrato 1', 'Contrato 2', 'Incidente']
+
+function bonusText(bonus: SkipBonus): string {
+  if (bonus.kind === 'credits') return `+₵${bonus.amount}`
+  if (bonus.kind === 'upgrade') return `Mejora: ${UPGRADES[bonus.upgradeId].name}`
+  return `Carta: ${CARDS[bonus.cardId].name}`
+}
+
+export function GuardBoardScreen({ run }: { run: RunState }) {
+  const choose = useGame((s) => s.choose)
+  const delegate = useGame((s) => s.delegate)
+  const bonus = engine.skipBonus(run)
+  const boss = run.bosses[run.act - 1]
+
+  return (
+    <div className="guard">
+      <header className="guard-head">
+        <Cuy
+          mood={run.contractIndex === 2 ? 'casco' : 'normal'}
+          size={88}
+          say={
+            run.contractIndex === 2
+              ? '¡Llegó el incidente! Revisa sus contramedidas.'
+              : 'Elige un cliente o delega el contrato.'
+          }
+        />
+        <div>
+          <h1 className="px-title">Tablero de guardia · Acto {run.act}</h1>
+          <p className="muted">Cada acto: dos contratos y un incidente. Elige con qué cliente trabajar.</p>
+        </div>
+      </header>
+
+      <div className="tickets">
+        {SLOT_LABEL.map((label, slot) => {
+          const status = slot < run.contractIndex ? 'done' : slot === run.contractIndex ? 'current' : 'next'
+          const record = status === 'done' ? run.history[run.history.length - (run.contractIndex - slot)] : null
+          return (
+            <section key={label} className={`ticket px-panel is-${status} ${slot === 2 ? 'is-boss' : ''}`}>
+              <div className="ticket-label">{label}</div>
+              {slot === 2 && boss && (
+                <div className="ticket-boss">
+                  <Sprite name={`jefe-${boss}`} size={72} />
+                  <strong>{BOSSES[boss].name}</strong>
+                  <p>{BOSSES[boss].rule}</p>
+                </div>
+              )}
+              {status === 'done' && record && (
+                <p className={record.skipped ? 'muted' : record.won ? 'pos' : 'neg'}>
+                  {record.skipped ? 'Delegado' : `${record.won ? 'Cumplido' : 'Fallido'} · ${fmtMoney(record.profit)}`}
+                </p>
+              )}
+              {status === 'next' && slot !== 2 && <p className="muted">Se revela al llegar.</p>}
+              {status === 'current' && (
+                <div className="offers">
+                  {run.offers.map((contract, i) => (
+                    <Offer key={contract.clientId} contract={contract} onChoose={() => choose(i)} />
+                  ))}
+                  {bonus && (
+                    <button type="button" className="btn btn-ghost" onClick={delegate}>
+                      Delegar · {bonusText(bonus)}
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function Offer({ contract, onChoose }: { contract: Contract; onChoose: () => void }) {
+  const total = contract.demand.reduce((a, b) => a + b, 0)
+  const events = contract.events.filter((e) => e !== null)
+  return (
+    <motion.div className="offer" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+      <div className="offer-name">{contract.name}</div>
+      <p className="muted small">{contract.description}</p>
+      <dl className="facts">
+        <dt>Pago</dt>
+        <dd>{fmtMoney(contract.valuePerK)}/mil</dd>
+        <dt>Demanda</dt>
+        <dd>~{fmtK(total / contract.demand.length)}/día</dd>
+        <dt>Meta</dt>
+        <dd className="gold">{fmtMoney(contract.target)}</dd>
+      </dl>
+      <div className="chips">
+        {contract.requirements.map((r) => (
+          <span key={r} className="chip">
+            {REQUIREMENTS[r].name}
+          </span>
+        ))}
+        {contract.kind === 'estatico' && <span className="chip chip-alt">Estático</span>}
+        {events.map((e, i) => (
+          <span key={i} className="chip chip-warn">
+            {EVENTS[e].name}
+          </span>
+        ))}
+      </div>
+      <button type="button" className="btn btn-primary" onClick={onChoose}>
+        Aceptar contrato
+      </button>
+    </motion.div>
+  )
+}

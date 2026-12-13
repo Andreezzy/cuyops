@@ -4,11 +4,12 @@ import { CARDS } from '../../content/cards.ts'
 import { BALANCE, BOSSES, COMBOS, REQUIREMENTS } from '../../content/world.ts'
 import * as engine from '../../engine/run.ts'
 import { cardCounter, isRequirementMet } from '../../engine/simulate.ts'
-import { LAYERS, PILLARS, type RunState } from '../../engine/types.ts'
+import { LAYERS, PILLARS, type DayResult, type RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { Card } from '../components/Card.tsx'
 import { DayChart } from '../components/DayChart.tsx'
 import { SimOverlay } from '../components/SimOverlay.tsx'
+import { Cuy, Sprite, type CuyMood } from '../components/Sprite.tsx'
 import { LAYER_INFO, PILLAR_INFO, fmtK, fmtMoney, fmtMult } from '../format.ts'
 
 export function ContractScreen({ run }: { run: RunState }) {
@@ -30,29 +31,26 @@ function ContractPanel({ run }: { run: RunState }) {
   const profit = round.days.reduce((sum, d) => sum + d.profit, 0)
   const progress = Math.max(0, Math.min(1, profit / contract.target))
   return (
-    <section className="panel contract-panel" aria-label="Contrato">
-      <div className="client">
-        <span className="client-emoji">{contract.emoji}</span>
-        <div>
-          <h2>{contract.name}</h2>
-          <p className="muted">{contract.description}</p>
-        </div>
-      </div>
+    <section className="px-panel contract-panel" aria-label="Contrato">
+      <div className="panel-title">Contrato</div>
+      <h2>{contract.name}</h2>
+      <p className="muted small">{contract.description}</p>
       {contract.boss && (
         <div className="boss-box">
-          <strong>
-            {BOSSES[contract.boss].emoji} Incidente: {BOSSES[contract.boss].name}
-          </strong>
-          <p>{BOSSES[contract.boss].rule}</p>
-          <p className="muted">Contramedidas: {BOSSES[contract.boss].counters}</p>
+          <Sprite name={`jefe-${contract.boss}`} size={56} />
+          <div>
+            <strong>{BOSSES[contract.boss].name}</strong>
+            <p>{BOSSES[contract.boss].rule}</p>
+            <p className="muted small">Contramedidas: {BOSSES[contract.boss].counters}</p>
+          </div>
         </div>
       )}
       <dl className="facts">
         <dt>Pago</dt>
-        <dd>{fmtMoney(contract.valuePerK)} por mil solicitudes</dd>
+        <dd className="num">{fmtMoney(contract.valuePerK)} / mil</dd>
         <dt>Tipo</dt>
-        <dd>{contract.kind === 'estatico' ? 'Sitio estático' : 'Aplicación dinámica'}</dd>
-        <dt>Capas obligatorias</dt>
+        <dd>{contract.kind === 'estatico' ? 'Sitio estático' : 'App dinámica'}</dd>
+        <dt>Capas</dt>
         <dd>{contract.requiredLayers.map((l) => LAYER_INFO[l].name).join(', ')}</dd>
       </dl>
       <h3>Requisitos</h3>
@@ -62,7 +60,7 @@ function ContractPanel({ run }: { run: RunState }) {
           const met = isRequirementMet(req, n, engine.modifiersOf(run))
           return (
             <li key={req} className={met ? 'met' : 'unmet'}>
-              <span>{met ? '✓' : '✗'}</span> {REQUIREMENTS[req].name}
+              <span className="req-mark">{met ? '✓' : '✗'}</span> {REQUIREMENTS[req].name}
               <span className="muted"> · {REQUIREMENTS[req].how}</span>
             </li>
           )
@@ -70,7 +68,7 @@ function ContractPanel({ run }: { run: RunState }) {
       </ul>
       <h3>Meta de ganancia</h3>
       <div className="goal">
-        <div className="goal-numbers">
+        <div className="goal-numbers num">
           <strong className={profit < 0 ? 'neg' : 'pos'}>{fmtMoney(profit)}</strong>
           <span className="muted"> / {fmtMoney(contract.target)}</span>
         </div>
@@ -99,7 +97,7 @@ function BoardView({ run }: { run: RunState }) {
         return (
           <div key={layer} className={`board-row layer-${layer}`}>
             <div className="board-label">
-              <span className="board-icon">{LAYER_INFO[layer].icon}</span>
+              <Sprite name={LAYER_INFO[layer].art} size={40} />
               <span>{LAYER_INFO[layer].name}</span>
               {required && cards.length === 0 && <span className="tag-required">Obligatoria</span>}
             </div>
@@ -115,10 +113,11 @@ function BoardView({ run }: { run: RunState }) {
                     layoutId={card.uid}
                     id={card.id}
                     compact
+                    index={i}
                     footer={
                       isNew ? (
                         <button type="button" className="btn btn-mini" onClick={() => unplace(card.uid)}>
-                          ↩ A la mano
+                          A la mano
                         </button>
                       ) : canRetire ? (
                         <button type="button" className="btn btn-mini" onClick={() => retire(card.uid)}>
@@ -137,62 +136,83 @@ function BoardView({ run }: { run: RunState }) {
   )
 }
 
+/** Consejo del cuy según la vista previa del próximo día. */
+function advice(run: RunState, preview: DayResult | null): { mood: CuyMood; say: string } {
+  if (!preview) return { mood: 'normal', say: 'Contrato terminado.' }
+  const missing = run.contract.requiredLayers.filter((l) => run.round.board[l].length === 0)
+  if (missing.length > 0) {
+    return { mood: 'panico', say: `Falta la capa ${LAYER_INFO[missing[0] ?? 'borde'].name}: sin ella no hay servicio.` }
+  }
+  if (preview.notes.includes('sin_bd')) return { mood: 'panico', say: 'S3 no es una base de datos: agrega RDS o DynamoDB.' }
+  if (preview.collapsed) {
+    return { mood: 'panico', say: '¡Con esta demanda tu cómputo colapsa! API Gateway o una cola SQS lo evitan.' }
+  }
+  if (preview.unmet[0]) {
+    const req = REQUIREMENTS[preview.unmet[0]]
+    return { mood: 'normal', say: `El cliente pide «${req.name}»: ${req.how}.` }
+  }
+  if (preview.lost > 0.5) return { mood: 'panico', say: 'No alcanza la capacidad para el próximo día.' }
+  if (preview.notes.includes('ocioso')) return { mood: 'dormido', say: 'Mucha capacidad ociosa… estás pagando de más.' }
+  if (preview.profit < 0) return { mood: 'normal', say: 'Así perderías dinero. Revisa los costos fijos.' }
+  return { mood: 'feliz', say: '¡Se ve bien! Despliega cuando quieras.' }
+}
+
 function SidePanel({ run }: { run: RunState }) {
   const deploy = useGame((s) => s.deploy)
   const preview = useMemo(() => engine.previewDay(run), [run])
   const { round } = run
   const showCost = cardCounter(round.board)('budgets') > 0
   const nextDay = round.deployIndex * BALANCE.daysPerDeploy + 1
+  const tip = advice(run, preview)
   return (
-    <section className="panel side-panel" aria-label="Pronóstico y vista previa">
-      <h3>Pronóstico de demanda</h3>
+    <section className="px-panel side-panel" aria-label="Pronóstico y vista previa">
+      <div className="panel-title">Pronóstico</div>
       <DayChart run={run} />
       {preview && (
         <div className="preview">
           <h3>Vista previa del día {nextDay}</h3>
-          <div className="preview-grid">
+          <div className="preview-grid num">
             <span>Demanda</span>
             <strong>{fmtK(preview.demand + preview.junk)}</strong>
             <span>Capacidad</span>
             <strong className={preview.capacity < preview.originDemand ? 'neg' : ''}>
-              {preview.collapsed ? '¡Colapsa!' : fmtK(preview.capacity + preview.edgeServed)}
+              {preview.collapsed ? 'COLAPSA' : fmtK(preview.capacity + preview.edgeServed)}
             </strong>
             <span>Satisfacción</span>
-            <strong>{fmtMult(preview.satisfaction)}</strong>
-            <span>Costo del día</span>
-            <strong>{showCost ? fmtMoney(preview.cost) : <span className="muted">con AWS Budgets</span>}</strong>
+            <strong className="gold">{fmtMult(preview.satisfaction)}</strong>
+            <span>Costo/día</span>
+            <strong>{showCost ? fmtMoney(preview.cost) : <span className="muted">con Budgets</span>}</strong>
           </div>
           <div className="pillars" aria-label="Pilares cubiertos">
             {PILLARS.map((p) => (
               <span
                 key={p}
-                className={`pillar ${preview.pillars.includes(p) ? 'on' : ''}`}
+                className={`pillar-tag p-${p} ${preview.pillars.includes(p) ? 'on' : 'off'}`}
                 title={PILLAR_INFO[p].name}
               >
-                {PILLAR_INFO[p].icon}
+                {PILLAR_INFO[p].short}
               </span>
             ))}
           </div>
           {preview.combos.length > 0 && (
-            <div className="combos">
+            <div className="chips">
               {preview.combos.map((c) => (
-                <span key={c} className="combo-chip" title={COMBOS[c].concept}>
-                  ✨ {COMBOS[c].name}
+                <span key={c} className="chip chip-combo" title={COMBOS[c].concept}>
+                  {COMBOS[c].name}
                 </span>
               ))}
             </div>
           )}
         </div>
       )}
+      <Cuy mood={tip.mood} size={72} say={tip.say} className="advisor" />
       <button
         type="button"
         className="btn btn-primary btn-deploy"
         onClick={deploy}
         disabled={round.deployIndex >= BALANCE.deploys}
       >
-        {round.deployIndex >= BALANCE.deploys
-          ? 'Contrato terminado'
-          : `🚀 Desplegar y simular días ${nextDay}–${nextDay + 1}`}
+        {round.deployIndex >= BALANCE.deploys ? 'Contrato terminado' : `Desplegar · días ${nextDay}-${nextDay + 1}`}
       </button>
     </section>
   )
@@ -219,8 +239,11 @@ function HandView({ run }: { run: RunState }) {
     <section className="hand" aria-label="Mano">
       <div className="hand-toolbar">
         <span>
-          Mano · coloca hasta {BALANCE.maxPerDeploy} cartas por despliegue ({round.placedNow.length}/
-          {BALANCE.maxPerDeploy}) · mazo {round.drawPile.length}
+          Mano · coloca hasta {BALANCE.maxPerDeploy} por despliegue{' '}
+          <strong className="num gold">
+            {round.placedNow.length}/{BALANCE.maxPerDeploy}
+          </strong>{' '}
+          · mazo <span className="num">{round.drawPile.length}</span>
         </span>
         {selecting ? (
           <span className="hand-actions">
@@ -241,12 +264,12 @@ function HandView({ run }: { run: RunState }) {
             }}
             disabled={round.redesignsLeft <= 0}
           >
-            ♻️ Rediseñar ({round.redesignsLeft})
+            Rediseñar ({round.redesignsLeft})
           </button>
         )}
       </div>
       <div className="hand-cards">
-        {round.hand.map((card) => {
+        {round.hand.map((card, i) => {
           const can = engine.canPlace(run, card.uid)
           const layer = CARDS[card.id].layer
           const full = round.board[layer].length >= engine.slotsOf(run)[layer]
@@ -255,6 +278,8 @@ function HandView({ run }: { run: RunState }) {
               key={card.uid}
               layoutId={card.uid}
               id={card.id}
+              index={i}
+              floating
               selected={selecting && selected.includes(card.uid)}
               dim={!selecting && !can}
               onClick={() => (selecting ? toggle(card.uid) : place(card.uid))}

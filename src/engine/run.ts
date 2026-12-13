@@ -9,7 +9,9 @@ import { allCards, cardCounter, simulateDay } from './simulate.ts'
 import {
   LAYERS,
   type Board,
+  type BossId,
   type CardId,
+  type Contract,
   type CardInstance,
   type DayResult,
   type DeckId,
@@ -20,6 +22,7 @@ import {
   type RunState,
   type ShopItem,
   type ShopState,
+  type SkipBonus,
 } from './types.ts'
 
 export const TOTAL_DAYS = BALANCE.deploys * BALANCE.daysPerDeploy
@@ -65,9 +68,7 @@ function drawCards(state: RunState, round: RoundState, count: number, salt: stri
 
 // ---------- Inicio de partida y de contrato ----------
 
-function startContract(state: RunState): RunState {
-  const boss = state.contractIndex === 2 ? (state.bosses[state.act - 1] ?? null) : null
-  const contract = generateContract(state.seed, state.act, state.contractIndex, boss, state.deckId)
+function startContract(state: RunState, contract: Contract): RunState {
   let drawPile = shuffle(rngFor(state.seed, 'deck', state.act, state.contractIndex), state.deck)
   const board = emptyBoard()
 
@@ -100,8 +101,72 @@ function startContract(state: RunState): RunState {
     days: [],
     queue: 0,
   }
-  const next: RunState = { ...state, contract, phase: 'contrato', review: null, shop: null }
+  const next: RunState = { ...state, contract, offers: [], phase: 'contrato', review: null, shop: null }
   return { ...next, round: drawCards(next, round, BALANCE.handSize, 'inicio') }
+}
+
+// ---------- Tablero de guardia ----------
+
+export function currentBoss(state: RunState): BossId | null {
+  return state.contractIndex === 2 ? (state.bosses[state.act - 1] ?? null) : null
+}
+
+/** Prepara las ofertas del Tablero de guardia: 2 clientes, o el incidente. */
+function prepareSelection(state: RunState): RunState {
+  const boss = currentBoss(state)
+  const { seed, act, contractIndex, deckId } = state
+  let offers: Contract[]
+  if (boss) offers = [generateContract(seed, act, contractIndex, boss, deckId)]
+  else {
+    const first = generateContract(seed, act, contractIndex, null, deckId, 0)
+    const second = generateContract(seed, act, contractIndex, null, deckId, 1, first.clientId)
+    offers = [first, second]
+  }
+  return { ...state, phase: 'seleccion', offers, review: null, shop: null }
+}
+
+export function chooseContract(state: RunState, index: number): RunState {
+  const contract = state.offers[index]
+  if (state.phase !== 'seleccion' || !contract) return state
+  return startContract(state, contract)
+}
+
+/** Bono determinista por delegar el contrato actual (null si es el incidente). */
+export function skipBonus(state: RunState): SkipBonus | null {
+  if (currentBoss(state)) return null
+  const rng = rngFor(state.seed, 'delegar', state.act, state.contractIndex)
+  const roll = rng()
+  const upgrades = UPGRADE_IDS.filter((id) => !state.upgrades.includes(id))
+  if (roll < 0.35 && upgrades.length > 0) return { kind: 'upgrade', upgradeId: pick(rng, upgrades) }
+  if (roll < 0.65) {
+    const rares = CARD_IDS.filter((id) => CARDS[id].rarity === 'rara' || CARDS[id].rarity === 'poco_comun')
+    return { kind: 'card', cardId: pick(rng, rares) }
+  }
+  return { kind: 'credits', amount: 3 + state.act }
+}
+
+/** Delega (salta) el contrato actual a cambio de su bono. El incidente no se puede delegar. */
+export function delegateContract(state: RunState): RunState {
+  const bonus = skipBonus(state)
+  if (state.phase !== 'seleccion' || !bonus) return state
+  let next: RunState = { ...state }
+  if (bonus.kind === 'credits') next = { ...next, credits: next.credits + bonus.amount }
+  if (bonus.kind === 'upgrade') next = { ...next, upgrades: [...next.upgrades, bonus.upgradeId] }
+  if (bonus.kind === 'card') {
+    next = {
+      ...next,
+      deck: [...next.deck, { uid: `c${next.uidCounter}`, id: bonus.cardId }],
+      uidCounter: next.uidCounter + 1,
+    }
+  }
+  next = {
+    ...next,
+    history: [
+      ...next.history,
+      { name: 'Contrato delegado', emoji: '', boss: null, profit: 0, target: 0, won: true, skipped: true },
+    ],
+  }
+  return prepareSelection({ ...next, contractIndex: next.contractIndex + 1 })
 }
 
 export function newRun(seed: string, deckId: DeckId): RunState {
@@ -125,8 +190,9 @@ export function newRun(seed: string, deckId: DeckId): RunState {
     syntheticStacks: 0,
     uidCounter: cards.length,
     bosses,
-    // Se reemplazan en startContract.
+    // Se reemplazan al elegir el contrato.
     contract: generateContract(seed, 1, 0, null, deckId),
+    offers: [],
     round: {
       drawPile: [],
       hand: [],
@@ -143,7 +209,7 @@ export function newRun(seed: string, deckId: DeckId): RunState {
     shop: null,
     history: [],
   }
-  return startContract(base)
+  return prepareSelection(base)
 }
 
 // ---------- Acciones del contrato ----------
@@ -466,7 +532,7 @@ export function reroll(state: RunState): RunState {
 export function leaveShop(state: RunState): RunState {
   if (state.phase !== 'tienda') return state
   const lastOfAct = state.contractIndex === 2
-  return startContract({
+  return prepareSelection({
     ...state,
     act: lastOfAct ? state.act + 1 : state.act,
     contractIndex: lastOfAct ? 0 : state.contractIndex + 1,

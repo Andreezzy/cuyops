@@ -2,7 +2,7 @@
 
 Roguelike deckbuilder en el que las cartas son servicios de AWS: armas la arquitectura que pide un cliente y una simulación día a día calcula demanda, capacidad, costos y ganancias.
 
-> Proyecto del Hackathon AWS desde Cero (Código Facilito). No está afiliado a Amazon Web Services. Los costos del juego son relativos y simplificados.
+> Proyecto del Hackathon AWS desde Cero (Código Facilito). No está afiliado a Amazon Web Services. Los costos del juego son relativos y simplificados. El arte (el Cuy de Guardia, las cartas y los jefes) fue generado con IA (Google Gemini) y procesado con `scripts/procesar_assets.py`.
 
 ## Cómo correrlo
 

@@ -4,6 +4,7 @@ import { COMBOS, NOTES } from '../../content/world.ts'
 import type { DayResult, NoteCode, RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { AnimatedNumber } from './AnimatedNumber.tsx'
+import { Cuy, type CuyMood } from './Sprite.tsx'
 import { fmtK, fmtMoney, fmtMult } from '../format.ts'
 
 const BAD: NoteCode[] = [
@@ -24,6 +25,13 @@ const BAD: NoteCode[] = [
 ]
 
 const AUTO_ADVANCE_MS = 2600
+
+function moodOf(day: DayResult): CuyMood {
+  if (day.collapsed || day.profit < 0) return 'panico'
+  if (day.incident) return 'casco'
+  if (day.notes.includes('ocioso')) return 'dormido'
+  return 'feliz'
+}
 
 export function SimOverlay({ days, run }: { days: DayResult[]; run: RunState }) {
   const dismiss = useGame((s) => s.dismissSim)
@@ -60,9 +68,12 @@ export function SimOverlay({ days, run }: { days: DayResult[]; run: RunState }) 
           transition={{ duration: 0.35 }}
         >
           <div className="sim-head">
-            <h2>Día {day.day + 1}</h2>
-            {day.collapsed && <span className="sim-alert">503 · COLAPSO</span>}
-            {day.incident && !day.collapsed && <span className="sim-alert">💥 INCIDENTE</span>}
+            <Cuy mood={moodOf(day)} size={84} />
+            <div>
+              <h2 className="px-title">Día {day.day + 1}</h2>
+              {day.collapsed && <span className="sim-alert">503 · COLAPSO</span>}
+              {day.incident && !day.collapsed && <span className="sim-alert">INCIDENTE</span>}
+            </div>
           </div>
           <div className="sim-grid">
             <Stat label="Demanda" value={day.demand} format={fmtK} />
@@ -79,16 +90,16 @@ export function SimOverlay({ days, run }: { days: DayResult[]; run: RunState }) 
             <AnimatedNumber value={day.profit} format={fmtMoney} duration={1.1} />
           </div>
           {day.combos.length > 0 && (
-            <div className="combos">
+            <div className="chips">
               {day.combos.map((c) => (
                 <motion.span
                   key={c}
-                  className="combo-chip"
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
+                  className="chip chip-combo"
+                  initial={{ scale: 0, rotate: -8 }}
+                  animate={{ scale: 1, rotate: 0 }}
                   transition={{ type: 'spring', delay: 0.4 }}
                 >
-                  ✨ {COMBOS[c].name} +0,3
+                  {COMBOS[c].name} +0,3
                 </motion.span>
               ))}
             </div>
@@ -103,7 +114,7 @@ export function SimOverlay({ days, run }: { days: DayResult[]; run: RunState }) 
           <div className="sim-actions">
             {!last ? (
               <button type="button" className="btn" onClick={() => setIndex((i) => i + 1)}>
-                Siguiente día →
+                Siguiente día
               </button>
             ) : (
               <button type="button" className="btn btn-primary" onClick={dismiss} autoFocus>

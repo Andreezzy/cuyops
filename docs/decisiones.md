@@ -11,3 +11,12 @@
 - **Primer contrato siempre cumplible:** el cliente del contrato 1 se elige entre los que el mazo inicial puede satisfacer.
 - **Metas calibradas con un bot miope** (planifica solo el día siguiente y compra al azar): llega en general al acto 2–3. Un humano que planifica debería ganar más seguido. Pendiente: balance con partidas reales.
 - **Solo web por ahora:** despliegue, Cognito, ranking (API Gateway + Lambda + DynamoDB) y Bedrock quedan para la fase de backend.
+
+## 2026-12-12 · Fase 3 (rediseño visual)
+
+- **Estilo:** pixel art inspirado en el género (CRT, números grandes, cartas que flotan), con assets 100 % propios y el **Cuy de Guardia** como mascota. Decisión del equipo: el estilo pixel no es exclusivo de ningún juego. Lo que no copiamos son los assets, el nombre ni la presentación concreta de otro juego.
+- **Imágenes:** a pedido del equipo, Claude las genera con Gemini (Nano Banana) desde el navegador y las procesa con `scripts/procesar_assets.py` (Pillow 13: chroma key magenta, reducción a la cuadrícula de pixeles y WebP). Esto reemplaza lo que decía `CLAUDE.md` ("tú no generas las imágenes").
+- **Íconos oficiales de AWS:** no se usan dentro del juego, porque las guías de marca de AWS prohíben alterarlos e imitar el look and feel de sus productos. Sí se usarán en el diagrama de arquitectura del README y del video, que es el uso permitido.
+- **Fuentes:** `@fontsource/pixelify-sans` 5.3.1 para los títulos y `@fontsource/vt323` 5.3.1 para el texto y los números. Pixelify se lee mal en tamaños chicos (la "C" parece "O" y el "3" parece "8").
+- **Tablero de guardia:** antes de cada contrato se elige entre 2 clientes o se delega a cambio de un bono (créditos, una mejora o una carta). El incidente no se puede delegar.
+- **URL de inicio directo:** `?semilla=DEMO&mazo=corporativo&contrato=0` inicia una partida. Sirve para compartir semillas y para grabar el video.

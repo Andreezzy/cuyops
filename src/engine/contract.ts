@@ -47,8 +47,10 @@ export function generateContract(
   index: number,
   boss: BossId | null,
   deckId: DeckId,
+  variant = 0,
+  excludeClientId: string | null = null,
 ): Contract {
-  const rng = rngFor(seed, 'contract', act, index)
+  const rng = rngFor(seed, 'contract', act, index, variant)
   const deck = DECKS[deckId]
   // El primer contrato de la partida siempre se puede cumplir con el mazo inicial.
   const firstContract = act === 1 && index === 0
@@ -57,6 +59,7 @@ export function generateContract(
       c.minAct <= act &&
       c.maxAct >= act &&
       (boss === null || c.kind === 'dinamico') &&
+      c.id !== excludeClientId &&
       (!firstContract ||
         c.requirements.every((req) => REQUIREMENT_CARDS[req].every((id) => deck.cards.includes(id)))),
   )

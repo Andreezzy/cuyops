@@ -1,8 +1,10 @@
 import { motion } from 'motion/react'
 import { BALANCE, EVENTS } from '../../content/world.ts'
 import { TOTAL_DAYS } from '../../engine/run.ts'
-import type { RunState } from '../../engine/types.ts'
+import type { DayEvent, RunState } from '../../engine/types.ts'
 import { fmtK, fmtMoney } from '../format.ts'
+
+const EVENT_TAG: Record<DayEvent, string> = { campana: '×3', viral: '×5', feriado: '÷3', bots: 'BOT' }
 
 /** Pronóstico de demanda y resultados día por día. */
 export function DayChart({ run }: { run: RunState }) {
@@ -22,16 +24,22 @@ export function DayChart({ run }: { run: RunState }) {
           (contract.boss === 'black_friday' && (day === 3 || day === 4)) ||
           (contract.boss === 'falla_az' && day === 2) ||
           (contract.boss === 'region_caida' && day === 3)
-        const isNext = day === round.deployIndex * BALANCE.daysPerDeploy
+        const isNext = !result && day === round.deployIndex * BALANCE.daysPerDeploy
         const demandH = (demand / max) * 100
         const servedH = result ? (Math.min(result.served, demand) / max) * 100 : 0
         return (
           <div key={day} className={`daycol ${isNext ? 'is-next' : ''}`} role="row">
             <div className="daycol-top">
               {event && (
-                <span title={EVENTS[event].name}>{EVENTS[event].emoji}</span>
+                <span className="tag-event" title={EVENTS[event].name}>
+                  {EVENT_TAG[event]}
+                </span>
               )}
-              {bossDay && <span title="Día del incidente">💥</span>}
+              {bossDay && (
+                <span className="tag-boss" title="Día del incidente">
+                  !
+                </span>
+              )}
             </div>
             <div className="daycol-bars">
               <motion.div
@@ -48,10 +56,10 @@ export function DayChart({ run }: { run: RunState }) {
                 />
               )}
             </div>
-            <div className="daycol-label">Día {day + 1}</div>
-            <div className="daycol-value">{revealed ? fmtK(demand) : '?'}</div>
+            <div className="daycol-label">D{day + 1}</div>
+            <div className="daycol-value num">{revealed ? fmtK(demand) : '?'}</div>
             {result && (
-              <div className={`daycol-profit ${result.profit < 0 ? 'neg' : 'pos'}`}>
+              <div className={`daycol-profit num ${result.profit < 0 ? 'neg' : 'pos'}`}>
                 {fmtMoney(result.profit)}
               </div>
             )}

@@ -3,8 +3,15 @@ import { useState } from 'react'
 import { DECKS } from '../../content/world.ts'
 import type { DeckId } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
+import { Cuy, Sprite } from '../components/Sprite.tsx'
 
 const randomSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase()
+
+const DECK_ART: Record<DeckId, string> = {
+  startup: 'cuy-feliz',
+  corporativo: 'carta-computo',
+  fintech: 'carta-seguridad',
+}
 
 export function TitleScreen() {
   const start = useGame((s) => s.start)
@@ -13,25 +20,36 @@ export function TitleScreen() {
 
   return (
     <div className="title-screen">
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="title-hero">
-        <h1>Arquitecto de Guardia</h1>
-        <p className="pitch">
-          Arma con cartas la arquitectura de AWS que pide tu cliente y mira cómo sobrevive una semana de
-          tráfico real. Gana más de lo que gastas, aguanta el Black Friday y no te caigas cuando falle una
-          zona.
-        </p>
+      <motion.div
+        className="title-hero"
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 18 }}
+      >
+        <Cuy mood="normal" size={180} />
+        <div>
+          <h1 className="px-title logo">
+            Arquitecto
+            <br />
+            de Guardia
+          </h1>
+          <p className="pitch">
+            Arma con cartas la arquitectura de AWS que pide tu cliente y mira cómo sobrevive una semana de tráfico
+            real. Gana más de lo que gastas, aguanta el Black Friday y no te caigas cuando falle una zona.
+          </p>
+        </div>
       </motion.div>
 
-      <section className="panel how">
-        <h2>Cómo se juega</h2>
+      <section className="px-panel how">
+        <div className="panel-title">Cómo se juega</div>
         <ol>
-          <li>Cada contrato dura 6 días: tienes 3 despliegues de 2 días.</li>
+          <li>En el Tablero de guardia eliges cliente. Cada contrato dura 6 días: 3 despliegues de 2 días.</li>
           <li>Antes de cada despliegue coloca hasta 4 cartas en el diagrama. Las cartas se quedan.</li>
           <li>
-            Cada día se simula: <strong>ganancia = atendidas × pago × Satisfacción − costos − multas</strong>.
+            Cada día se simula: <strong className="gold">ganancia = atendidas × pago × Satisfacción − costos</strong>.
           </li>
-          <li>Cubre pilares de Well-Architected, cumple los requisitos y arma combos reales para subir la Satisfacción.</li>
-          <li>Supera la meta de ganancia, compra mejoras en la tienda y vence a los 3 incidentes.</li>
+          <li>Cubre pilares de Well-Architected, cumple requisitos y arma combos reales para subir la Satisfacción.</li>
+          <li>Supera la meta, mejora tu mazo en la tienda y sobrevive a los 3 incidentes.</li>
         </ol>
       </section>
 
@@ -40,14 +58,14 @@ export function TitleScreen() {
           <button
             key={id}
             type="button"
-            className={`deck-option ${deck === id ? 'is-selected' : ''}`}
+            className={`deck-option px-panel ${deck === id ? 'is-selected' : ''}`}
             onClick={() => setDeck(id)}
             aria-pressed={deck === id}
           >
-            <span className="deck-emoji">{DECKS[id].emoji}</span>
+            <Sprite name={DECK_ART[id]} size={64} />
             <strong>{DECKS[id].name}</strong>
-            <span>{DECKS[id].description}</span>
-            <span className="muted small">Créditos iniciales: ₵{DECKS[id].credits}</span>
+            <span className="small">{DECKS[id].description}</span>
+            <span className="muted small num">Créditos iniciales: ₵{DECKS[id].credits}</span>
           </button>
         ))}
       </section>
@@ -66,8 +84,8 @@ export function TitleScreen() {
       </div>
 
       <p className="disclaimer">
-        Proyecto educativo creado para el Hackathon AWS desde Cero. No está afiliado a Amazon Web Services. Los
-        costos y capacidades del juego son relativos y simplificados; no son precios reales.
+        Proyecto educativo para el Hackathon AWS desde Cero. No está afiliado a Amazon Web Services. Costos y
+        capacidades relativos y simplificados. Arte generado con IA.
       </p>
     </div>
   )

@@ -9,21 +9,21 @@ export const fmtK = (n: number) => (Number.isFinite(n) ? `${money.format(Math.ro
 export const fmtMult = (n: number) => `×${decimal.format(n)}`
 export const fmtRate = (n: number) => decimal.format(n)
 
-export const LAYER_INFO: Record<Layer, { name: string; icon: string }> = {
-  borde: { name: 'Borde', icon: '🌐' },
-  computo: { name: 'Cómputo', icon: '⚙️' },
-  datos: { name: 'Datos', icon: '🗄️' },
-  integracion: { name: 'Integración', icon: '🔀' },
-  seguridad: { name: 'Seguridad y operación', icon: '🛡️' },
+export const LAYER_INFO: Record<Layer, { name: string; short: string; art: string }> = {
+  borde: { name: 'Borde', short: 'Borde', art: 'carta-borde' },
+  computo: { name: 'Cómputo', short: 'Cómputo', art: 'carta-computo' },
+  datos: { name: 'Datos', short: 'Datos', art: 'carta-datos' },
+  integracion: { name: 'Integración', short: 'Integración', art: 'carta-integracion' },
+  seguridad: { name: 'Seguridad y operación', short: 'Seg. y op.', art: 'carta-seguridad' },
 }
 
-export const PILLAR_INFO: Record<Pillar, { name: string; icon: string }> = {
-  excelencia: { name: 'Excelencia operativa', icon: '🛠️' },
-  seguridad: { name: 'Seguridad', icon: '🔒' },
-  fiabilidad: { name: 'Fiabilidad', icon: '🛟' },
-  rendimiento: { name: 'Eficiencia del rendimiento', icon: '⚡' },
-  costos: { name: 'Optimización de costos', icon: '💰' },
-  sostenibilidad: { name: 'Sostenibilidad', icon: '🌱' },
+export const PILLAR_INFO: Record<Pillar, { name: string; short: string }> = {
+  excelencia: { name: 'Excelencia operativa', short: 'OPS' },
+  seguridad: { name: 'Seguridad', short: 'SEG' },
+  fiabilidad: { name: 'Fiabilidad', short: 'FIA' },
+  rendimiento: { name: 'Eficiencia del rendimiento', short: 'REN' },
+  costos: { name: 'Optimización de costos', short: 'COS' },
+  sostenibilidad: { name: 'Sostenibilidad', short: 'SOS' },
 }
 
 export function costLabel(id: CardId): string {
