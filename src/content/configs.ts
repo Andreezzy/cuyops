@@ -42,7 +42,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'comun',
     pillar: 'costos',
     group: 'tipo',
-    effect: 'Desbloquea el tipo t para todas tus EC2: $8/día, pero sin créditos de CPU rinde 40k. Lo eliges en el tablero.',
+    effect: 'Disponible desde el inicio: con el botón «m ⇄» tu EC2 pasa a t, $8/día, pero sin créditos de CPU rinde 40k.',
     niche: 'Las instancias T acumulan créditos de CPU cuando están tranquilas y los gastan en ráfagas.',
   },
   tipo_c: {
@@ -456,6 +456,9 @@ export const TOGGLE_IDS: ConfigId[] = ['spot', 'multi_az']
 
 /** Tipos de instancia en el orden en que se recorren en el tablero (null = tipo m, el de base). */
 export const TYPE_IDS: ConfigId[] = ['tipo_t', 'tipo_c', 'tipo_r', 'tipo_i', 'tipo_g']
+
+/** Tipos disponibles desde el inicio (sin comprarlos): siempre se puede bajar una EC2 a la barata. */
+export const BASE_TYPES: ConfigId[] = ['tipo_t']
 
 /** Tipo de instancia → carta de EC2 equivalente (para la simulación y el arte). */
 export const TYPE_CARD: Partial<Record<ConfigId, CardId>> = {

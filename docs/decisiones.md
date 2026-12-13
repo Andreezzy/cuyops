@@ -76,3 +76,4 @@
 
 - **Efectos sintetizados con WebAudio**, estilo chiptune (`src/ui/sound.ts`): sin archivos de audio, sin dependencias y sin licencias que revisar. Suenan los clics, colocar y quitar cartas, desplegar, cada día de la simulación (moneda, pérdida, colapso, alarma de evento o escudo si lo defendiste), cumplir o fallar un contrato, comprar, contratar Equipo, victoria, derrota y cada consejo del cuy.
 - **Botón de silencio** en la barra superior («♪ Sí / ♪ No») y casilla «Sonido» en la portada; se guarda en `localStorage` (`cuyops-sonido`). El contexto de audio se crea con el primer clic, como exigen los navegadores.
+- **El tipo t está disponible desde el inicio** (13 dic, prueba de juego: «tengo EC2 m y no puedo bajarle»). Toda EC2 del tablero muestra el botón «m ⇄» desde el primer contrato para bajar a la instancia barata; en la tienda solo se desbloquean los tipos potentes (c, r, i, g). Un consejo del cuy señala el botón la primera vez.

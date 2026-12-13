@@ -3,6 +3,7 @@
 import { CARD_IDS, CARDS, isDebt } from '../content/cards.ts'
 import {
   CONFIG_IDS,
+  BASE_TYPES,
   CONFIGS,
   TOGGLE_IDS,
   TYPE_IDS,
@@ -446,14 +447,14 @@ export function previewDay(state: RunState): DayResult | null {
 
 /** Siguiente tipo para una EC2 del tablero: m → tipos desbloqueados en orden → m. */
 export function nextInstanceType(state: RunState, card: CardInstance): ConfigId | null {
-  const options: (ConfigId | null)[] = [null, ...TYPE_IDS.filter((t) => state.unlocked.includes(t))]
+  const available = TYPE_IDS.filter((t) => BASE_TYPES.includes(t) || state.unlocked.includes(t))
+  const options: (ConfigId | null)[] = [null, ...available]
   const current = card.cfg?.find((c) => CONFIGS[c].group === 'tipo') ?? null
   return options[(options.indexOf(current) + 1) % options.length] ?? null
 }
 
 export function canChangeType(state: RunState, uid: string): boolean {
   if (state.phase !== 'contrato' || state.round.deployIndex >= BALANCE.deploys) return false
-  if (!TYPE_IDS.some((t) => state.unlocked.includes(t))) return false
   return LAYERS.some((layer) => state.round.board[layer].some((c) => c.uid === uid && c.id === 'ec2'))
 }
 
@@ -780,7 +781,9 @@ function generateShop(state: RunState, rerolls: number): ShopState {
   // 3 configuraciones, preferentemente aplicables a tu mazo.
   const useful = CONFIG_IDS.filter((c) =>
     isUnlockable(c)
-      ? !state.unlocked.includes(c) && state.deck.some((card) => CONFIGS[c].cards.includes(card.id))
+      ? !state.unlocked.includes(c) &&
+        !BASE_TYPES.includes(c) &&
+        state.deck.some((card) => CONFIGS[c].cards.includes(card.id))
       : !CONFIGS[c].onlyNew && configTargets(state, c).length > 0,
   )
   const configIds: ConfigId[] = []
