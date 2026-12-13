@@ -24,6 +24,13 @@ export const BALANCE = {
   maxPractices: 5,
   slots: { borde: 2, computo: 2, datos: 2, integracion: 2, seguridad: 3 },
   slaPenaltyPerK: 0.5,
+  /**
+   * Instancias de rendimiento ampliable (EC2 t, RDS db.t) en modo ilimitado, el de AWS por defecto:
+   * si en el día atienden más que su base, no pierden capacidad, pero pagan créditos de CPU excedentes.
+   */
+  burstBaseline: 60,
+  burstSurplusEc2: 9,
+  burstSurplusRds: 8,
   /** S3: guardar (cada mil escrituras) cuesta más que servir (cada mil lecturas, `CARDS.s3.variable`). */
   s3WritePerK: 0.1,
   collapseFactor: 2,
@@ -710,8 +717,8 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
     text: 'Glacier es casi gratis para guardar, pero recuperar un archivo tarda de minutos a horas: no sirve para contenido que se lee a diario.',
   },
   rds_sin_creditos: {
-    title: 'RDS db.t sin créditos',
-    text: 'Ayer hubo mucha demanda y la base de rendimiento ampliable gastó sus créditos de CPU: hoy atiende menos consultas.',
+    title: 'Créditos de CPU excedentes (RDS db.t)',
+    text: 'La base db.t trabajó por encima de su nivel base todo el día. En RDS estas clases funcionan en modo ilimitado: no pierden rendimiento, pero cobran los créditos excedentes. Con carga sostenida, una db.m sale igual o más barata.',
   },
   expuesto: {
     title: 'Servidor expuesto directo a internet',
@@ -754,8 +761,8 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
     text: 'Los costos fijos subieron un 50 %: lo aprovisionado se paga aunque no se use.',
   },
   sin_creditos_cpu: {
-    title: 'EC2 t sin créditos',
-    text: 'Ayer hubo mucha demanda y la EC2 t gastó sus créditos de CPU: hoy rinde poco.',
+    title: 'Créditos de CPU excedentes (EC2 t)',
+    text: 'La EC2 t trabajó por encima de su nivel base todo el día. En modo ilimitado (el de AWS por defecto) no pierde rendimiento, pero cobra los créditos excedentes. En modo estándar, en cambio, bajaría a su rendimiento base.',
   },
   cond_cuota: {
     title: 'Cuota de concurrencia',

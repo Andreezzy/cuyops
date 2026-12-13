@@ -247,16 +247,11 @@ export function simulateDay(ctx: DayContext): DayResult {
   const lambdas = board.computo.filter((c) => c.id === 'lambda')
   const armShare = lambdas.length > 0 ? lambdas.filter((c) => classOf(c.cfg) === 'lambda_arm').length / lambdas.length : 0
   const lambdaDiscount = (p('savings_plans') ? 0.7 : 1) * (1 - 0.2 * armShare)
-  const prevOrigin = day > 0 ? (contract.demand[day - 1] ?? 0) * (1 - cfShare) : 0
   const lambdaBase = cond === 'cuota_concurrencia' ? 100 : 300
   for (const card of board.computo) {
     if (EC2_IDS.includes(card.id)) {
       if (!alive(card)) continue
-      let raw = EC2_CAPACITY[card.id] ?? 100
-      if (card.id === 'ec2_t' && prevOrigin > 60) {
-        raw = 40
-        if (!notes.includes('sin_creditos_cpu')) notes.push('sin_creditos_cpu')
-      }
+      const raw = EC2_CAPACITY[card.id] ?? 100
       const base = raw * (u('ec2_nueva_gen') ? 1.5 : 1) * capBoost
       const scales = hasCfg(card, 'auto_scaling') && hasALB
       units.push({ id: card.id, base, max: scales ? base * 3 : base, overCost: 0.2 * computeDiscount })
@@ -295,13 +290,7 @@ export function simulateDay(ctx: DayContext): DayResult {
   const rdsMaintenance = cond === 'mantenimiento_rds' && day === condDay && has('rds')
   for (const card of board.datos) {
     if (card.id === 'rds' && alive(card) && !(rdsMaintenance && !hasCfg(card, 'multi_az'))) {
-      const cls = classOf(card.cfg)
-      let base = cls === 'rds_r' ? 220 : 120
-      // db.t: rendimiento ampliable; tras un día de mucha demanda se queda sin créditos de CPU.
-      if (cls === 'rds_t' && prevOrigin > 60) {
-        base = 50
-        if (!notes.includes('rds_sin_creditos')) notes.push('rds_sin_creditos')
-      }
+      const base = classOf(card.cfg) === 'rds_r' ? 220 : 120
       rdsCap += base + (hasCfg(card, 'replica') ? 100 : 0)
     }
     if (card.id === 'dynamodb') dynamoCap += classOf(card.cfg) === 'ddb_aprov' ? 200 : 400
@@ -481,6 +470,21 @@ export function simulateDay(ctx: DayContext): DayResult {
     }
     if (card.id === expensive) cost *= 3
     fixedCost += cost + configCost(card.cfg)
+  }
+  // Rendimiento ampliable en modo ilimitado: por encima de la base se pagan créditos excedentes.
+  const fixedCount = counted.filter((x) => FIXED_COMPUTE.includes(x.id)).length
+  const perServer = fixedCount > 0 ? fixedUsed / fixedCount : 0
+  const tServers = counted.filter((x) => x.id === 'ec2_t').length
+  if (tServers > 0 && perServer > BALANCE.burstBaseline) {
+    fixedCost += BALANCE.burstSurplusEc2 * tServers
+    notes.push('sin_creditos_cpu')
+  }
+  const rdsCards = board.datos.filter((c) => c.id === 'rds' && alive(c))
+  const tDatabases = rdsCards.filter((c) => classOf(c.cfg) === 'rds_t').length
+  const perDatabase = rdsCards.length > 0 ? Math.min(rdsLoad, rdsCap * ec2rMult) / rdsCards.length : 0
+  if (tDatabases > 0 && perDatabase > BALANCE.burstBaseline) {
+    fixedCost += BALANCE.burstSurplusRds * tDatabases
+    notes.push('rds_sin_creditos')
   }
   if (boss === 'factura') fixedCost *= 1.5
   if (t('microservicios')) fixedCost *= 1.1

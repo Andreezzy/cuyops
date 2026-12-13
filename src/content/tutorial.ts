@@ -87,7 +87,7 @@ export const TIPS: TipDef[] = [
   {
     id: 'tipo_ec2',
     title: 'Configura tu EC2',
-    text: 'Antes de colocar una EC2 eliges su tipo: t es barata, pero se queda sin CPU tras un día de mucha demanda; m es de uso general. Los tipos potentes (c, r, i, g) y las opciones Spot y Multi-AZ se desbloquean en la tienda y luego aparecen aquí.',
+    text: 'Antes de colocar una EC2 eliges su tipo: t es barata con poca carga, pero si un día atiende mucho paga créditos de CPU extra; m es de uso general. Los tipos potentes (c, r, i, g) y las opciones Spot y Multi-AZ se desbloquean en la tienda y luego aparecen aquí.',
     target: '.place-panel',
     at: 'left',
   },
