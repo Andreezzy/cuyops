@@ -460,6 +460,16 @@ export const TYPE_IDS: ConfigId[] = ['tipo_t', 'tipo_c', 'tipo_r', 'tipo_i', 'ti
 /** Tipos disponibles desde el inicio (sin comprarlos): siempre se puede bajar una EC2 a la barata. */
 export const BASE_TYPES: ConfigId[] = ['tipo_t']
 
+/** Lo especial de cada tipo en una línea, para la ventana de la carta (m = el de base). */
+export const TYPE_SUMMARY: Record<string, string> = {
+  m: 'Uso general: capacidad fija en una sola zona.',
+  tipo_t: 'Barata, pero tras un día de más de 60k se queda sin CPU y rinde 40k.',
+  tipo_c: 'El doble de capacidad que m.',
+  tipo_r: 'Mucha memoria: tu capa de Datos atiende ×1,5.',
+  tipo_i: 'Disco local rápido: cumple «analítica» sin Athena.',
+  tipo_g: 'GPU: poca capacidad, pero cumple «IA».',
+}
+
 /** Para qué sirve cada tipo de instancia, en pocas palabras (null = m, el de base). */
 export const TYPE_ROLE: Record<string, string> = {
   m: 'uso general',

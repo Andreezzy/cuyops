@@ -1,7 +1,15 @@
 import { motion } from 'motion/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { CARDS } from '../../content/cards.ts'
-import { BASE_TYPES, CONFIGS, TYPE_ROLE, TYPE_IDS, effectiveId } from '../../content/configs.ts'
+import {
+  BASE_TYPES,
+  CONFIGS,
+  TYPE_CARD,
+  TYPE_SUMMARY,
+  TYPE_IDS,
+  TYPE_ROLE,
+  effectiveId,
+} from '../../content/configs.ts'
 import type { CardId, ConfigId } from '../../engine/types.ts'
 import { LAYER_INFO, PILLAR_INFO, costLabel } from '../format.ts'
 import { Sprite } from './Sprite.tsx'
@@ -59,27 +67,29 @@ export function Card({
         ))}
       </span>
     ) : null
-  // El tipo de instancia se explica en su propia fila (con los demás tipos), no como configuración.
+  // La ventana de una EC2 muestra la lista de tipos (con capacidad y costo) en vez del concepto.
   const tipList = cfg.filter((c) => CONFIGS[c].group !== 'tipo')
   const currentType = cfg.find((c) => CONFIGS[c].group === 'tipo') ?? null
-  const typeRow =
-    baseId === 'ec2' && unlocked ? (
-      <span className="tip-types" aria-label="Tipos de instancia">
-        <span className="tip-types-label">Tipos (botón «⇄» en el tablero):</span>
-        {[null, ...TYPE_IDS].map((t) => {
-          const key = t ?? 'm'
-          const letter = t ? CONFIGS[t].short : 'm'
-          const available = t === null || BASE_TYPES.includes(t) || unlocked.includes(t)
-          const state = t === currentType ? 'is-current' : available ? 'is-available' : 'is-locked'
-          return (
-            <span key={key} className={`tip-type ${state}`}>
-              {available ? '' : '🔒 '}
-              <b>{letter}</b> {TYPE_ROLE[key]}
-            </span>
-          )
-        })}
-      </span>
-    ) : null
+  const isEc2Tip = baseId === 'ec2' && unlocked !== undefined
+  const typeRow = isEc2Tip ? (
+    <span className="ec2-types" aria-label="Tipos de instancia">
+      {[null, ...TYPE_IDS].map((t) => {
+        const key = t ?? 'm'
+        const card = CARDS[t ? (TYPE_CARD[t] ?? 'ec2') : 'ec2']
+        const available = t === null || BASE_TYPES.includes(t) || (unlocked?.includes(t) ?? false)
+        const state = t === currentType ? 'is-current' : available ? 'is-available' : 'is-locked'
+        return (
+          <span key={key} className={`ec2-type ${state}`}>
+            <b>{t ? CONFIGS[t].short : 'm'}</b>
+            <span>{TYPE_ROLE[key]}</span>
+            <span className="num">{card.capacityText.replace(' fija', '')}</span>
+            <span className="num">${card.fixed}</span>
+          </span>
+        )
+      })}
+      <span className="tip-hint">Cámbialo con «⇄» en el tablero. En gris: se desbloquea en la tienda.</span>
+    </span>
+  ) : null
   const tipCfg =
     tipList.length > 0 ? (
       <span className="tip-cfgs">
@@ -132,10 +142,10 @@ export function Card({
       <span className="card-effect">{def.effect}</span>
       <span className="card-tip" role="tooltip">
         <strong>{def.name}</strong>
-        {def.effect}
+        {isEc2Tip ? TYPE_SUMMARY[currentType ?? 'm'] : def.effect}
         {typeRow}
         {tipCfg}
-        <em>{def.concept}</em>
+        {!isEc2Tip && <em>{def.concept}</em>}
       </span>
     </span>
   )

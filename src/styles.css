@@ -3316,30 +3316,50 @@ button.catalog-pillar-btn.is-picked {
 .workbench-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-/* Ventana de una EC2: todos los tipos, con el actual marcado y los bloqueados con candado. */
-.tip-types {
+}
+
+/* Ventana de una EC2: lista de tipos con capacidad y costo. */
+.ec2-types {
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  margin: 0.3rem 0;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0.35rem 0 0.2rem;
 }
-.tip-types-label {
-  flex-basis: 100%;
-  font-size: 0.8rem;
-  color: #45507a;
+.ec2-type {
+  display: grid;
+  grid-template-columns: 1rem 1fr auto 2.2rem;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 1px 5px;
+  font-size: 0.85rem;
+  border-left: 4px solid transparent;
 }
-.tip-type {
-  font-size: 0.8rem;
-  padding: 1px 4px;
-  border: 2px solid var(--ink);
-  background: #fff;
-  color: var(--ink);
+.ec2-type b {
+  font-family: var(--num);
+  font-size: 1rem;
 }
-.tip-type.is-current {
+.ec2-type .num {
+  font-size: 0.85rem;
+}
+.ec2-type.is-current {
   background: var(--l-computo);
+  border-left-color: var(--ink);
 }
-.tip-type.is-locked {
-  border-style: dashed;
-  color: #8a8f9e;
-  background: transparent;
+.ec2-type.is-locked {
+  color: #9aa0ad;
+}
+.ec2-type.is-locked b {
+  text-decoration: line-through;
+}
+.ec2-type .num:last-child {
+  text-align: right;
+}
+/* La ventana de una EC2 es más ancha para que la lista entre en una línea por tipo. */
+.hand .card:hover .card-tip:has(.ec2-types),
+.hand .card:focus-within .card-tip:has(.ec2-types) {
+  width: 280px;
+}
+.tip-hint {
+  font-size: 0.78rem;
+  color: #45507a;
 }
