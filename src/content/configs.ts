@@ -35,15 +35,15 @@ const EC2: CardId[] = ['ec2']
 export const CONFIGS: Record<ConfigId, ConfigDef> = {
   tipo_t: {
     id: 'tipo_t',
-    name: 'Tipo t (ráfaga)',
+    name: 'Tipo t (económica)',
     short: 't',
     cards: EC2,
     fixed: 0,
     rarity: 'comun',
     pillar: 'costos',
     group: 'tipo',
-    effect: 'Disponible desde el inicio: con el botón «m ⇄» tu EC2 pasa a t, $8/día, pero sin créditos de CPU rinde 40k.',
-    niche: 'Las instancias T acumulan créditos de CPU cuando están tranquilas y los gastan en ráfagas.',
+    effect: '$8/día. Si el día anterior la demanda superó 60k, se queda sin créditos de CPU y rinde 40k.',
+    niche: 'Las instancias T son de «rendimiento ampliable»: acumulan créditos de CPU cuando están tranquilas y los gastan en los picos.',
   },
   tipo_c: {
     id: 'tipo_c',
@@ -459,6 +459,16 @@ export const TYPE_IDS: ConfigId[] = ['tipo_t', 'tipo_c', 'tipo_r', 'tipo_i', 'ti
 
 /** Tipos disponibles desde el inicio (sin comprarlos): siempre se puede bajar una EC2 a la barata. */
 export const BASE_TYPES: ConfigId[] = ['tipo_t']
+
+/** Para qué sirve cada tipo de instancia, en pocas palabras (null = m, el de base). */
+export const TYPE_ROLE: Record<string, string> = {
+  m: 'uso general',
+  tipo_t: 'económica',
+  tipo_c: 'cómputo',
+  tipo_r: 'memoria',
+  tipo_i: 'almacenamiento',
+  tipo_g: 'GPU',
+}
 
 /** Tipo de instancia → carta de EC2 equivalente (para la simulación y el arte). */
 export const TYPE_CARD: Partial<Record<ConfigId, CardId>> = {

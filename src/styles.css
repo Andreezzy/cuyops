@@ -2335,3 +2335,31 @@ button.card-button:disabled {
 .board .card-action {
   bottom: -15px;
 }
+
+/* Ventana de una EC2: todos los tipos, con el actual marcado y los bloqueados con candado. */
+.tip-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0.3rem 0;
+}
+.tip-types-label {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  color: #45507a;
+}
+.tip-type {
+  font-size: 0.8rem;
+  padding: 1px 4px;
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+}
+.tip-type.is-current {
+  background: var(--l-computo);
+}
+.tip-type.is-locked {
+  border-style: dashed;
+  color: #8a8f9e;
+  background: transparent;
+}

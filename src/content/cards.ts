@@ -95,9 +95,9 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'comun',
     art: 'carta-ec2-t',
-    capacityText: '100k en ráfaga',
+    capacityText: '40–100k',
     effect: 'Barata. Si el día anterior la demanda superó 60k, se queda sin créditos de CPU y rinde 40k.',
-    concept: 'Instancias T (ráfaga): acumulan créditos de CPU cuando están tranquilas y los gastan en picos.',
+    concept: 'Instancias T, de rendimiento ampliable: acumulan créditos de CPU cuando están tranquilas y los gastan en los picos.',
   },
   ec2_r: {
     id: 'ec2_r',

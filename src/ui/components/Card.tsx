@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { CARDS } from '../../content/cards.ts'
-import { CONFIGS, effectiveId } from '../../content/configs.ts'
+import { BASE_TYPES, CONFIGS, TYPE_ROLE, TYPE_IDS, effectiveId } from '../../content/configs.ts'
 import type { CardId, ConfigId } from '../../engine/types.ts'
 import { LAYER_INFO, PILLAR_INFO, costLabel } from '../format.ts'
 import { Sprite } from './Sprite.tsx'
@@ -10,6 +10,8 @@ interface CardProps {
   id: CardId
   /** Configuraciones de esta carta (cambian el servicio efectivo, por ejemplo EC2 + tipo c). */
   cfg?: readonly ConfigId[]
+  /** Opciones desbloqueadas en la partida: la ventana de una EC2 muestra qué tipos tienes. */
+  unlocked?: readonly ConfigId[]
   compact?: boolean
   selected?: boolean
   disabled?: boolean
@@ -28,6 +30,7 @@ interface CardProps {
 export function Card({
   id: baseId,
   cfg = [],
+  unlocked,
   compact,
   selected,
   disabled,
@@ -56,10 +59,31 @@ export function Card({
         ))}
       </span>
     ) : null
+  // El tipo de instancia se explica en su propia fila (con los demás tipos), no como configuración.
+  const tipList = cfg.filter((c) => CONFIGS[c].group !== 'tipo')
+  const currentType = cfg.find((c) => CONFIGS[c].group === 'tipo') ?? null
+  const typeRow =
+    baseId === 'ec2' && unlocked ? (
+      <span className="tip-types" aria-label="Tipos de instancia">
+        <span className="tip-types-label">Tipos (botón «⇄» en el tablero):</span>
+        {[null, ...TYPE_IDS].map((t) => {
+          const key = t ?? 'm'
+          const letter = t ? CONFIGS[t].short : 'm'
+          const available = t === null || BASE_TYPES.includes(t) || unlocked.includes(t)
+          const state = t === currentType ? 'is-current' : available ? 'is-available' : 'is-locked'
+          return (
+            <span key={key} className={`tip-type ${state}`}>
+              {available ? '' : '🔒 '}
+              <b>{letter}</b> {TYPE_ROLE[key]}
+            </span>
+          )
+        })}
+      </span>
+    ) : null
   const tipCfg =
-    cfg.length > 0 ? (
+    tipList.length > 0 ? (
       <span className="tip-cfgs">
-        {cfg.map((c) => (
+        {tipList.map((c) => (
           <span key={c}>
             ⚙ <b>{CONFIGS[c].name}.</b> {CONFIGS[c].effect}
           </span>
@@ -109,6 +133,7 @@ export function Card({
       <span className="card-tip" role="tooltip">
         <strong>{def.name}</strong>
         {def.effect}
+        {typeRow}
         {tipCfg}
         <em>{def.concept}</em>
       </span>

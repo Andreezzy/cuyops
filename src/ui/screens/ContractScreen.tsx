@@ -449,6 +449,7 @@ function HandView({ run }: { run: RunState }) {
               layoutId={card.uid}
               id={card.id}
               cfg={card.cfg}
+              unlocked={run.unlocked}
               index={i}
               floating
               selected={selecting && selected.includes(card.uid)}

@@ -722,7 +722,7 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
   },
   sin_creditos_cpu: {
     title: 'EC2 t sin créditos',
-    text: 'Ayer hubo mucha demanda y la instancia de ráfaga gastó sus créditos de CPU: hoy rinde poco.',
+    text: 'Ayer hubo mucha demanda y la EC2 t gastó sus créditos de CPU: hoy rinde poco.',
   },
   cond_cuota: {
     title: 'Cuota de concurrencia',
