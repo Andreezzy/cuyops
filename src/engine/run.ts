@@ -2,11 +2,12 @@
 // Las acciones inválidas devuelven el mismo estado (la interfaz ya las deshabilita).
 import { CARD_IDS, CARDS, isDebt } from '../content/cards.ts'
 import { CONFIG_IDS, CONFIGS, configBlocker, effectiveId } from '../content/configs.ts'
-import { INCIDENTS } from '../content/incidents.ts'
+import { INCIDENT_IDS, INCIDENTS } from '../content/incidents.ts'
 import { PRACTICE_IDS, PRACTICES, UPGRADE_IDS } from '../content/practices.ts'
 import { CONSULTANT_FEE, TEAM, TEAM_IDS, TEAM_SLOTS } from '../content/team.ts'
 import { BALANCE, BOSS_POOL, DECKS } from '../content/world.ts'
 import { generateContract } from './contract.ts'
+import { resolveIncident } from './incidents.ts'
 import { pick, rngFor, shuffle } from './rng.ts'
 import { allCards, cardCounter, effectiveBoard, simulateDay } from './simulate.ts'
 import {
@@ -18,6 +19,7 @@ import {
   type CardInstance,
   type ConfigId,
   type DayResult,
+  type IncidentId,
   type IncidentRecord,
   type DeckId,
   type Layer,
@@ -63,6 +65,22 @@ export function visibleUntil(state: RunState): number {
   const next = state.round.deployIndex * BALANCE.daysPerDeploy
   const n = cardCounter(state.round.board)
   return Math.min(TOTAL_DAYS, next + 1 + (n('cloudwatch') > 0 ? 2 : 0))
+}
+
+/**
+ * Security Hub: eventos sorpresa del acto a los que la arquitectura desplegada es vulnerable hoy.
+ * (Solo los que golpearían; los de demanda y los que no aplican quedan fuera.)
+ */
+export function vulnerabilities(state: RunState): IncidentId[] {
+  const board = effectiveBoard(state.round.board)
+  if (!cardCounter(board)('securityhub')) return []
+  const ctx = { act: state.act, seed: state.seed, contractIndex: state.contractIndex, day: 0, practices: state.practices }
+  return INCIDENT_IDS.filter((id) => {
+    const def = INCIDENTS[id]
+    if (def.minAct > state.act || id === 'interplanetario' || id === 'mundial') return false
+    if (state.contract.kind === 'estatico' && !def.staticOk) return false
+    return resolveIncident(id, board, ctx).outcome === 'golpe'
+  })
 }
 
 /** GuardDuty revela los días con bots o ataques. */
@@ -166,7 +184,7 @@ function guaranteeLayers(round: RoundState, contract: Contract, handSize: number
   // En apps dinámicas la capa de Datos necesita una base de datos, no solo S3.
   const fits = (id: CardId, layer: Layer) =>
     CARDS[id].layer === layer &&
-    (layer !== 'datos' || contract.kind === 'estatico' ? true : id === 'rds' || id === 'dynamodb')
+    (layer !== 'datos' || contract.kind === 'estatico' ? true : id === 'rds' || id === 'dynamodb' || id === 'aurora')
   for (const layer of missing) {
     const inHand = pile.slice(0, handSize).some((c) => fits(c.id, layer))
     if (inHand) continue
@@ -501,13 +519,15 @@ function closeContract(state: RunState): RunState {
   const grossProfit = round.days.reduce((sum, d) => sum + d.profit, 0)
   let auditPenalty = 0
   if (contract.boss === 'auditoria' && grossProfit > 0) {
-    const rdsOk = !n('rds') || cards.filter((c) => c.id === 'rds').every((c) => c.cfg?.includes('cifrado'))
+    const relational = cards.filter((c) => c.id === 'rds' || c.id === 'aurora')
+    const rdsOk = relational.every((c) => c.cfg?.includes('cifrado'))
     const controls = [withCfg('iam', 'mfa'), withCfg('kms', 'rotacion'), n('cloudtrail') > 0, rdsOk]
     const missing = controls.filter((ok) => !ok).length
     auditPenalty = grossProfit * 0.1 * missing * (n('guardduty') ? 0.5 : 1)
   }
   let conditionPenalty = 0
-  const protectedData = (n('kms') && n('iam')) || n('macie') || withCfg('rds', 'cifrado')
+  const protectedData =
+    (n('kms') && n('iam')) || n('macie') || withCfg('rds', 'cifrado') || withCfg('aurora', 'cifrado')
   if (contract.condition === 'filtracion_datos' && !protectedData && grossProfit > 0) {
     conditionPenalty = grossProfit * 0.3
   }

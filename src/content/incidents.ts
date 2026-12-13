@@ -350,6 +350,36 @@ export const INCIDENTS: Record<IncidentId, IncidentDef> = {
     hit: 'Demanda ×0,3: la capacidad fija queda ociosa.',
     lesson: 'Con capacidad fija pagas aunque no haya usuarios. Lo elástico baja su costo junto con la demanda.',
   },
+  sandbox_ses: {
+    id: 'sandbox_ses',
+    name: 'Sigues en el sandbox de SES',
+    domain: 'facturacion',
+    ficcion: false,
+    detector: 'cloudwatch',
+    minAct: 1,
+    staticOk: true,
+    weight: 2,
+    what: 'Los correos a tus clientes rebotan: la cuenta solo puede escribir a direcciones verificadas.',
+    defense: 'Configuración «Acceso a producción» en SES',
+    hit: 'SES no envía ese día: no cumples «correos».',
+    lesson:
+      'SES empieza en sandbox para frenar el spam. Salir es un trámite con el soporte de AWS: conviene pedirlo antes del lanzamiento, no el día del lanzamiento.',
+  },
+  cuota_tokens: {
+    id: 'cuota_tokens',
+    name: 'Cuota de tokens agotada',
+    domain: 'tecnologia',
+    ficcion: false,
+    detector: 'cloudwatch',
+    minAct: 2,
+    staticOk: false,
+    weight: 2,
+    what: 'Todos los usuarios usaron la IA a la vez y Bedrock empezó a responder «demasiadas solicitudes».',
+    defense: 'Configuración «Throughput aprovisionado» en Bedrock',
+    hit: 'Bedrock no responde ese día: no cumples «IA».',
+    lesson:
+      'Los modelos de Bedrock tienen cuotas de tokens por minuto. Con throughput aprovisionado reservas capacidad; también se pueden pedir aumentos de cuota.',
+  },
 }
 
 export const INCIDENT_IDS = Object.keys(INCIDENTS) as IncidentId[]

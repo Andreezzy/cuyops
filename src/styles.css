@@ -2173,3 +2173,21 @@ button.card-button:disabled {
 .team-bar + .practices-bar {
   margin-left: 0.5rem;
 }
+
+/* ---------- v5 Fase C: Security Hub ---------- */
+.securityhub-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0.4rem 0;
+  padding: 0.35rem 0.5rem;
+  background: #172238;
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--l-seguridad);
+  max-height: 9rem;
+  overflow-y: auto;
+}
+.securityhub-box ul {
+  margin: 0;
+  padding-left: 1rem;
+}

@@ -15,18 +15,20 @@ import type {
   Requirement,
 } from './types.ts'
 
-/** Cartas mínimas que cumplen cada requisito. */
-const REQUIREMENT_CARDS: Record<Requirement, CardId[]> = {
-  archivos: ['s3'],
-  relacional: ['rds'],
-  global: ['cloudfront'],
-  usuarios: ['cognito'],
-  asincrono: ['sqs'],
-  tiempo_real: ['kinesis'],
-  analitica: ['s3', 'athena'],
-  cumplimiento: ['kms', 'cloudtrail'],
-  alta_disponibilidad: [],
-  ia: ['ec2_g'],
+/** Formas de cumplir cada requisito: basta con tener todas las cartas de una alternativa. */
+const REQUIREMENT_CARDS: Record<Requirement, CardId[][]> = {
+  archivos: [['s3']],
+  relacional: [['rds'], ['aurora']],
+  global: [['cloudfront']],
+  usuarios: [['cognito']],
+  asincrono: [['sqs'], ['eventbridge']],
+  tiempo_real: [['kinesis']],
+  analitica: [['s3', 'athena'], ['ec2_i']],
+  cumplimiento: [['kms', 'cloudtrail']],
+  alta_disponibilidad: [[]],
+  ia: [['ec2_g'], ['bedrock']],
+  busqueda: [['opensearch']],
+  correos: [['ses']],
 }
 
 const DAYS = BALANCE.deploys * BALANCE.daysPerDeploy
@@ -71,7 +73,7 @@ export function generateContract(
   const firstContract = act === 1 && index === 0
   const startIds = deck.cards.map(deckCardId)
   const servable = (reqs: Requirement[], ids: readonly CardId[]) =>
-    reqs.every((req) => REQUIREMENT_CARDS[req].every((id) => ids.includes(id)))
+    reqs.every((req) => REQUIREMENT_CARDS[req].some((alt) => alt.every((id) => ids.includes(id))))
   const candidates = CLIENTS.filter(
     (c) =>
       c.minAct <= act &&

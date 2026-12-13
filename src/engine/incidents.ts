@@ -20,7 +20,7 @@ export interface IncidentImpact {
   azDown: boolean
   computeZero: boolean
   /** Factor de capacidad de cada base de datos (1 = normal, 0 = caída). */
-  dbFactor: { rds: number; dynamodb: number }
+  dbFactor: { rds: number; dynamodb: number; aurora: number }
   queueBlocked: boolean
   lambdaCostMult: number
   computeCostMult: number
@@ -45,7 +45,7 @@ const noImpact = (): IncidentImpact => ({
   removeUids: new Set(),
   azDown: false,
   computeZero: false,
-  dbFactor: { rds: 1, dynamodb: 1 },
+  dbFactor: { rds: 1, dynamodb: 1, aurora: 1 },
   queueBlocked: false,
   lambdaCostMult: 1,
   computeCostMult: 1,
@@ -62,7 +62,7 @@ const hasCfg = (card: CardInstance, cfg: ConfigId) => card.cfg?.includes(cfg) ??
 /** Cartas zonales: viven en una sola AZ salvo que tengan Multi-AZ. */
 export function isZonal(card: CardInstance, board: Board): boolean {
   if (EC2_IDS.includes(card.id) || card.id === 'rds' || card.id === 'elasticache') return true
-  return card.id === 'fargate' && board.borde.every((c) => c.id !== 'alb')
+  return (card.id === 'fargate' || card.id === 'eks') && board.borde.every((c) => c.id !== 'alb')
 }
 
 export function resolveIncident(id: IncidentId | null, board: Board, ctx: IncidentContext): IncidentImpact {
@@ -75,7 +75,7 @@ export function resolveIncident(id: IncidentId | null, board: Board, ctx: Incide
   const fine = BALANCE.incidentFine * ctx.act
   const ec2 = of(EC2_IDS)
   const compute = board.computo
-  const dbs = (['rds', 'dynamodb'] as const).filter((db) => has(db))
+  const dbs = (['rds', 'dynamodb', 'aurora'] as const).filter((db) => has(db))
   const wafActive =
     (has('waf') && (has('cloudfront') || has('alb') || has('apigateway'))) || has('shield')
   const set = (outcome: IncidentOutcome) => {
@@ -125,7 +125,8 @@ export function resolveIncident(id: IncidentId | null, board: Board, ctx: Incide
     case 'caida_az': {
       impact.azDown = true
       const zonal = cards.filter((c) => isZonal(c, board))
-      return set(zonal.every((c) => hasCfg(c, 'multi_az') && c.id !== 'fargate') ? 'defendido' : 'golpe')
+      const safe = zonal.every((c) => hasCfg(c, 'multi_az') && c.id !== 'fargate' && c.id !== 'eks')
+      return set(safe ? 'defendido' : 'golpe')
     }
     case 'bucle_lambda': {
       if (!has('lambda')) return set('no_aplica')
@@ -168,7 +169,7 @@ export function resolveIncident(id: IncidentId | null, board: Board, ctx: Incide
       return set('golpe')
     }
     case 'secreto_filtrado': {
-      if (!has('rds')) return set('no_aplica')
+      if (!has('rds') && !has('aurora')) return set('no_aplica')
       if (has('secretsmanager')) return set('defendido')
       impact.fine = fine
       impact.satDelta = -0.3
@@ -188,7 +189,7 @@ export function resolveIncident(id: IncidentId | null, board: Board, ctx: Incide
       return set('golpe')
     }
     case 'factura_nat': {
-      const servers = ec2.length > 0 || has('fargate')
+      const servers = ec2.length > 0 || has('fargate') || has('eks')
       if (!servers || !(has('s3') || has('dynamodb'))) return set('no_aplica')
       if (has('vpc_endpoint')) return set('defendido')
       impact.natPerK = 0.15
@@ -219,6 +220,18 @@ export function resolveIncident(id: IncidentId | null, board: Board, ctx: Incide
       if (ec2.length === 0) return set('no_aplica')
       for (const c of ec2) impact.removeUids.add(c.uid)
       return set(compute.some((c) => !EC2_IDS.includes(c.id)) ? 'defendido' : 'golpe')
+    }
+    case 'sandbox_ses': {
+      if (!has('ses')) return set('no_aplica')
+      if (anyCfg(['ses'], 'acceso_produccion')) return set('defendido')
+      for (const c of of(['ses'])) impact.removeUids.add(c.uid)
+      return set('golpe')
+    }
+    case 'cuota_tokens': {
+      if (!has('bedrock')) return set('no_aplica')
+      if (anyCfg(['bedrock'], 'throughput')) return set('defendido')
+      for (const c of of(['bedrock'])) impact.removeUids.add(c.uid)
+      return set('golpe')
     }
     case 'interplanetario': {
       impact.demandMult = 4

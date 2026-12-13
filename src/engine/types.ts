@@ -69,6 +69,13 @@ export type CardId =
   | 'backup'
   | 'ssm'
   | 'vpc_endpoint'
+  | 'aurora'
+  | 'opensearch'
+  | 'ses'
+  | 'bedrock'
+  | 'eks'
+  | 'compute_optimizer'
+  | 'securityhub'
 
 /** Configuración de una carta concreta (backup, Multi-AZ, versionado…). Vive en la carta. */
 export type ConfigId =
@@ -105,6 +112,8 @@ export type ConfigId =
   | 'mfa'
   | 'roles'
   | 'rotacion'
+  | 'acceso_produccion'
+  | 'throughput'
 
 /** Evento sorpresa de un día: se revela al ocurrir (o antes, con CloudWatch o GuardDuty). */
 export type IncidentId =
@@ -130,6 +139,8 @@ export type IncidentId =
   | 'aws_cierra_ec2'
   | 'interplanetario'
   | 'mundial'
+  | 'sandbox_ses'
+  | 'cuota_tokens'
 
 /** Integrante del Equipo: los comodines con poderes pasivos. */
 export type TeamId =
@@ -160,6 +171,8 @@ export type Requirement =
   | 'cumplimiento'
   | 'alta_disponibilidad'
   | 'ia'
+  | 'busqueda'
+  | 'correos'
 
 export type PracticeId =
   | 'menor_privilegio'

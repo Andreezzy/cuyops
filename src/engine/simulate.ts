@@ -67,9 +67,9 @@ export function detectCombos(n: CardCounter): ComboId[] {
   if (has('apigateway') && has('lambda') && has('dynamodb')) combos.push('serverless')
   if (has('cloudfront') && has('s3')) combos.push('estatico')
   const hasEc2 = EC2_IDS.some(has)
-  if (has('alb') && hasEc2 && has('rds')) combos.push('tres_capas')
-  if (has('alb') && has('fargate')) combos.push('contenedores')
-  if (has('sqs') && (hasEc2 || has('lambda') || has('fargate'))) combos.push('desacoplado')
+  if (has('alb') && hasEc2 && (has('rds') || has('aurora'))) combos.push('tres_capas')
+  if (has('alb') && (has('fargate') || has('eks'))) combos.push('contenedores')
+  if (has('sqs') && (hasEc2 || has('lambda') || has('fargate') || has('eks'))) combos.push('desacoplado')
   if (has('sns') && has('sqs')) combos.push('fanout')
   if (has('stepfunctions') && n('lambda') >= 2) combos.push('orquestacion')
   if (has('cloudfront') && has('waf')) combos.push('perimetro')
@@ -86,7 +86,7 @@ export function isRequirementMet(req: Requirement, board: Board): boolean {
     case 'archivos':
       return has('s3')
     case 'relacional':
-      return has('rds')
+      return has('rds') || has('aurora')
     case 'global':
       return has('cloudfront')
     case 'usuarios':
@@ -98,13 +98,17 @@ export function isRequirementMet(req: Requirement, board: Board): boolean {
     case 'analitica':
       return (has('s3') && has('athena')) || has('ec2_i')
     case 'ia':
-      return has('ec2_g')
+      return has('ec2_g') || has('bedrock')
+    case 'busqueda':
+      return has('opensearch')
+    case 'correos':
+      return has('ses')
     case 'cumplimiento':
       return has('kms') && has('cloudtrail')
     case 'alta_disponibilidad':
       return allCards(board)
         .filter((c) => isZonal(c, board))
-        .every((c) => c.id !== 'fargate' && hasCfg(c, 'multi_az'))
+        .every((c) => c.id !== 'fargate' && c.id !== 'eks' && hasCfg(c, 'multi_az'))
   }
 }
 
@@ -248,6 +252,11 @@ export function simulateDay(ctx: DayContext): DayResult {
       if (azDown && !hasALB) continue
       const base = 80 * capBoost
       units.push({ id: 'fargate', base, max: hasALB ? 240 * capBoost : base, overCost: 0.25 * computeDiscount })
+    } else if (card.id === 'eks') {
+      // Kubernetes: los pods se reparten en nodos de varias AZ detrás del ALB.
+      if (azDown && !hasALB) continue
+      const base = 150 * capBoost
+      units.push({ id: 'eks', base, max: hasALB ? 450 * capBoost : base, overCost: 0.15 * computeDiscount })
     } else if (card.id === 'lambda') {
       units.push({
         id: 'lambda',
@@ -279,11 +288,14 @@ export function simulateDay(ctx: DayContext): DayResult {
     if (card.id === 'dynamodb') dynamoCap += dynamoProvisioned ? 200 : 400
   }
   rdsCap *= impact.dbFactor.rds
+  // Aurora: 6 copias en 3 AZ, sobrevive a la caída de una zona y al mantenimiento sin configurar nada.
+  const auroraCap = board.datos.filter((c) => c.id === 'aurora').length * 300 * impact.dbFactor.aurora
+  rdsCap += auroraCap
   dynamoCap *= impact.dbFactor.dynamodb
   if (rdsMaintenance) {
     notes.push(board.datos.some((c) => c.id === 'rds' && hasCfg(c, 'multi_az')) ? 'cond_mitigada' : 'cond_mantenimiento')
   }
-  if (cond === 'conexiones_agotadas' && has('lambda') && has('rds')) {
+  if (cond === 'conexiones_agotadas' && has('lambda') && (has('rds') || has('aurora'))) {
     if (has('rds_proxy') || anyCfg('proxy')) {
       if (day === 0) notes.push('cond_mitigada')
     } else {
@@ -303,9 +315,11 @@ export function simulateDay(ctx: DayContext): DayResult {
   const cacheActive =
     board.datos.some((c) => c.id === 'elasticache' && alive(c)) ||
     board.datos.some((c) => c.id === 'dynamodb' && hasCfg(c, 'dax'))
-  const cacheHit = cacheActive ? (p('cache_agresiva') ? 0.8 : 0.6) : 0
+  // OpenSearch responde las búsquedas (una parte de las lecturas) antes de la base de datos.
+  const searchHit = has('opensearch') ? 0.2 : 0
+  const cacheHit = 1 - (1 - (cacheActive ? (p('cache_agresiva') ? 0.8 : 0.6) : 0)) * (1 - searchHit)
   const ec2rMult = board.computo.some((c) => c.id === 'ec2_r' && alive(c)) ? 1.5 : 1
-  const hasDb = has('rds') || has('dynamodb')
+  const hasDb = has('rds') || has('dynamodb') || has('aurora')
   const dbCap = (rdsCap + dynamoCap) * ec2rMult
 
   // ---- ¿Hay servicio? ----
@@ -416,6 +430,7 @@ export function simulateDay(ctx: DayContext): DayResult {
 
   // ---- Costos ----
   const rightsizing = has('trustedadvisor')
+  const optimizer = has('compute_optimizer') && computeUse < 0.7
   const expensive = boss === 'savings_vencido' ? mostRepeated(cards) : null
   if (expensive) notes.push('jefe_savings')
   let fixedCost = 0
@@ -424,11 +439,13 @@ export function simulateDay(ctx: DayContext): DayResult {
     if (EC2_IDS.includes(card.id)) {
       cost *= computeDiscount * (p('reservadas') ? 0.5 : 1) * (hasCfg(card, 'spot') ? 0.3 : 1)
       if (rightsizing && computeUse < BALANCE.rightsizingMaxUse) cost *= 0.5
+      if (optimizer) cost *= 0.75
       cost *= impact.computeCostMult
-    } else if (card.id === 'fargate') {
+    } else if (card.id === 'fargate' || card.id === 'eks') {
       cost *= computeDiscount * impact.computeCostMult
       if (rightsizing && computeUse < BALANCE.rightsizingMaxUse) cost *= 0.5
-    } else if (card.id === 'rds') {
+      if (optimizer) cost *= 0.75
+    } else if (card.id === 'rds' || card.id === 'aurora') {
       cost *= p('reservadas') ? 0.5 : 1
       if (rightsizing && rdsUse < BALANCE.rightsizingMaxUse) cost *= 0.5
     } else if (card.id === 'trustedadvisor' && p('soporte_business')) {
@@ -463,6 +480,9 @@ export function simulateDay(ctx: DayContext): DayResult {
     varCost += served * CARDS.s3.variable * s3Mult + (cond === 'avalancha_fotos' && s3Mult >= 4 ? served * 0.05 : 0)
   }
   if (has('athena')) varCost += served * CARDS.athena.variable
+  // Bedrock cobra por uso (tokens) cada solicitud que llega a tu origen.
+  if (has('bedrock')) varCost += servedOrigin * CARDS.bedrock.variable * impact.lambdaCostMult
+  if (has('ses')) varCost += served * CARDS.ses.variable
   if (has('sqs')) varCost += Math.max(0, servedWrites + queuedOut - freeTier) * CARDS.sqs.variable
   if (has('sns')) varCost += servedOrigin * CARDS.sns.variable
   if (has('eventbridge')) varCost += servedOrigin * CARDS.eventbridge.variable

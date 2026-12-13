@@ -50,3 +50,9 @@
 - **El Equipo como comodines:** 5 puestos, 10 personajes ficticios, 1 oferta por tienda. Las buenas prácticas se quedan como mejoras globales permanentes.
 - **Metas exponenciales recalibradas** para compensar los multiplicadores del Equipo. Bot: Startup 22 %, Corporativo 19 %, Fintech 6 %.
 - **Retratos propios** del Equipo generados con Gemini: un cuy distinto por personaje (pelaje y atuendo), a 64 px.
+
+## 2026-12-13 · v5 Fase C: cartas con mecánica propia
+
+- **Aurora, OpenSearch, SES, Bedrock, EKS, Compute Optimizer y Security Hub.** Los requisitos ahora admiten alternativas: «relacional» se cumple con RDS o Aurora, e «IA» con EC2 g o Bedrock.
+- **Bedrock no tiene capacidad propia:** es una API que llama tu cómputo. Así se enseña que la IA generativa administrada no reemplaza a la aplicación.
+- **SES empieza en sandbox,** como en AWS: salir requiere la configuración *Acceso a producción*, que en la vida real es un caso de soporte.

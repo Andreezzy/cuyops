@@ -1,4 +1,4 @@
-# Diseño del juego (v5 Fases A y B implementadas; ver §8)
+# Diseño del juego (v5 implementada: fases A, B y C; ver §8)
 
 > **Nombre:** *CuyOps*.
 > **Qué es:** un roguelike deckbuilder en el que las cartas son servicios de AWS. Cada ronda es un **contrato** con un cliente: armas la arquitectura con las cartas que te tocan y luego la **simulación corre los días** del contrato, con demanda, capacidad, costos y ganancias.
@@ -465,7 +465,7 @@ Antes del segundo despliegue, botón **"Escalar SLA"**: los días 3 a 6 el clien
 
 ---
 
-## 8. v5: configura, sobrevive y escala (13 dic 2026; Fases A y B implementadas, ver §8.12 y §8.13)
+## 8. v5: configura, sobrevive y escala (13 dic 2026; fases A, B y C implementadas, ver §8.12 a §8.14)
 
 ### 8.0 Por qué cambiar
 Lo que encontramos al jugar la v4:
@@ -741,7 +741,7 @@ Implementado y con diferencias respecto de la propuesta:
   - El bot miope (300 partidas por mazo, compra lo que piden los clientes) gana el 11 % con Startup, el 11 % con Corporativo y el 3 % con Fintech.
   - En el acto 1 el bot gana entre 1,3 y 1,7 veces la meta (antes, 2,6 veces). El jefe final es el gran filtro: lo supera el 42 % de quienes llegan.
 - **Ejemplo de referencia de §2.4 recalculado** (100 % lecturas, sin eventos): serverless **$611,6** y EC2 **$171,1**. Baja por la nueva Satisfacción.
-- **Pendiente:** las cartas con mecánica propia (Fase C).
+- **Cartas con mecánica propia:** ver §8.14 (Fase C).
 
 ### 8.13 Estado de la implementación (Fase B: el Equipo, 13 dic 2026)
 - **5 puestos.** La tienda ofrece **1 integrante** por visita, en primer lugar y con rareza: común $100, poco común $150 y rara $200 en el acto 1, multiplicado por el acto. Despedir devuelve la mitad del precio.
@@ -771,3 +771,24 @@ Implementado y con diferencias respecto de la propuesta:
   - Gana el 22 % con Startup, el 19 % con Corporativo y el 6 % con Fintech.
   - Con el Consultor gana el 51 % y con El que no documenta el 42 % (son raros). Con la Arquitecta minimalista gana el 17 %: el bot no planifica tableros chicos.
 - **El ejemplo de referencia** sigue igual, porque se calcula sin Equipo: $611,6 y $171,1.
+
+### 8.14 Estado de la implementación (Fase C: cartas con mecánica propia, 13 dic 2026)
+
+| Carta | Capa | Rareza | Mecánica implementada |
+|---|---|---|---|
+| Aurora | Datos | Legendaria | 300k de capacidad relacional ($32/día). Cumple «relacional», sobrevive a la caída de una AZ y al mantenimiento sin configurar nada. Admite PITR, Protección contra borrado, Cifrado y RDS Proxy |
+| OpenSearch | Datos | Poco común | Cumple el requisito nuevo «búsqueda» y responde el 20 % de las lecturas antes de la base |
+| SES | Integración | Común | Cumple el requisito nuevo «correos». Evento *Sigues en el sandbox*, defensa: configuración *Acceso a producción* |
+| Bedrock | Cómputo | Rara | Cumple «IA» pagando por uso ($0,25 por mil), sin capacidad propia: necesita otro cómputo. Evento *Cuota de tokens agotada*, defensa: *Throughput aprovisionado* ($10/día) |
+| EKS | Cómputo | Rara | 150k de base (450k con ALB, $0,15 por mil extra) y $30/día por el clúster. Con ALB sobrevive a la caída de una AZ |
+| Compute Optimizer | Seguridad y operación | Común | Si el cómputo fijo se usa a menos del 70 %, EC2, Fargate y EKS cuestan −25 % |
+| Security Hub | Seguridad y operación | Rara | El contrato muestra a qué eventos sorpresa del acto es vulnerable la arquitectura desplegada, con su defensa |
+
+- **Requisitos nuevos:** «búsqueda» (OpenSearch) y «correos» (SES).
+- **Requisitos con alternativas:** «relacional» se cumple con RDS o Aurora, e «IA» con EC2 g o Bedrock. La oferta segura del Tablero ya considera estas alternativas.
+- **Clientes nuevos:**
+  - *Boletín de ofertas* (correos y archivos; actos 1 a 3).
+  - *Bolsa de empleo* (búsqueda y usuarios; actos 2 y 3).
+- **Eventos nuevos (2):** *Sigues en el sandbox de SES* (facturación y soporte) y *Cuota de tokens agotada* (tecnología). En total son 24 eventos.
+- **Balance (bot, 300 partidas por mazo):** gana el 22 % con Startup, el 26 % con Corporativo y el 8 % con Fintech. El ejemplo de referencia no cambia: $611,6 y $171,1.
+- **Arte:** las 14 cartas nuevas de la v5 (las 7 de la Fase A y las 7 de esta fase) todavía usan la ilustración de su capa.

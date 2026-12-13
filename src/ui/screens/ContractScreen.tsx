@@ -51,6 +51,7 @@ function ContractPanel({ run }: { run: RunState }) {
       )}
       <MixBar mix={contract.mix} />
       <ConditionBox contract={contract} />
+      <SecurityHubBox run={run} />
       <dl className="facts">
         <dt>Pago</dt>
         <dd className="num">{fmtMoney(contract.valuePerK)} / mil</dd>
@@ -96,6 +97,31 @@ function ContractPanel({ run }: { run: RunState }) {
         simula {BALANCE.daysPerDeploy} días.
       </p>
     </section>
+  )
+}
+
+/** Security Hub en el tablero: a qué eventos sorpresa es vulnerable la arquitectura desplegada. */
+function SecurityHubBox({ run }: { run: RunState }) {
+  if (!cardCounter(run.round.board)('securityhub')) return null
+  const list = engine.vulnerabilities(run)
+  return (
+    <div className="securityhub-box">
+      <span className="condition-label">Security Hub</span>
+      {list.length === 0 ? (
+        <span className="pos small">Sin vulnerabilidades conocidas para este acto.</span>
+      ) : (
+        <>
+          <span className="small">Vulnerable a:</span>
+          <ul>
+            {list.map((id) => (
+              <li key={id} className="small" title={`Defensa: ${INCIDENTS[id].defense}`}>
+                {INCIDENTS[id].name} <span className="muted">· {INCIDENTS[id].defense}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   )
 }
 

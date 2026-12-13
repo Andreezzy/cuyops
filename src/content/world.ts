@@ -154,7 +154,7 @@ export const COMBOS: Record<ComboId, ComboDef> = {
 // ---------- Requisitos ----------
 export const REQUIREMENTS: Record<Requirement, { name: string; how: string }> = {
   archivos: { name: 'Archivos', how: 'S3' },
-  relacional: { name: 'Relacional', how: 'RDS' },
+  relacional: { name: 'Relacional', how: 'RDS o Aurora' },
   global: { name: 'Global', how: 'CloudFront' },
   usuarios: { name: 'Usuarios', how: 'Cognito' },
   asincrono: { name: 'Asíncrono', how: 'SQS o EventBridge' },
@@ -162,7 +162,9 @@ export const REQUIREMENTS: Record<Requirement, { name: string; how: string }> = 
   analitica: { name: 'Analítica', how: 'S3 + Athena, o EC2 tipo i' },
   cumplimiento: { name: 'Cumplimiento', how: 'KMS + CloudTrail' },
   alta_disponibilidad: { name: 'Alta disponibilidad', how: 'Multi-AZ en cada EC2, RDS y ElastiCache' },
-  ia: { name: 'IA', how: 'EC2 tipo g (GPU)' },
+  ia: { name: 'IA', how: 'EC2 tipo g (GPU) o Bedrock' },
+  busqueda: { name: 'Búsqueda', how: 'OpenSearch' },
+  correos: { name: 'Correos', how: 'SES' },
 }
 
 // ---------- Clientes ----------
@@ -324,6 +326,32 @@ export const CLIENTS: ClientDef[] = [
     shape: 'picos',
     mix: { reads: 0.45, writes: 0.55, bots: 0 },
     valueMult: 1.6,
+    minAct: 2,
+    maxAct: 3,
+  },
+  {
+    id: 'newsletter',
+    name: 'Boletín de ofertas',
+    emoji: '',
+    description: 'Envía ofertas por correo y recibe visitas cada vez que sale un boletín.',
+    kind: 'dinamico',
+    requirements: ['correos', 'archivos'],
+    shape: 'picos',
+    mix: { reads: 0.8, writes: 0.2, bots: 0 },
+    valueMult: 1.1,
+    minAct: 1,
+    maxAct: 3,
+  },
+  {
+    id: 'empleos',
+    name: 'Bolsa de empleo',
+    emoji: '',
+    description: 'Miles de avisos que la gente filtra por cargo, ciudad y sueldo.',
+    kind: 'dinamico',
+    requirements: ['busqueda', 'usuarios'],
+    shape: 'estable',
+    mix: { reads: 0.85, writes: 0.15, bots: 0 },
+    valueMult: 1.25,
     minAct: 2,
     maxAct: 3,
   },
@@ -627,7 +655,7 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
   },
   cache_lecturas: {
     title: 'Lecturas desde caché',
-    text: 'ElastiCache respondió lecturas repetidas y alivió la base de datos. Con escrituras no puede ayudar.',
+    text: 'Una caché (ElastiCache o DAX) u OpenSearch respondió lecturas y alivió la base de datos. Con escrituras no pueden ayudar.',
   },
   bots_cobrados: {
     title: 'Bots que te cobraron',
