@@ -9,6 +9,7 @@ import { Sprite } from './Sprite.tsx'
 
 export function TopBar({ run }: { run: RunState }) {
   const quit = useGame((s) => s.quit)
+  const openCatalog = useGame((s) => s.openCatalog)
   const [confirming, setConfirming] = useState(false)
   const boss = run.bosses[run.act - 1]
   return (
@@ -70,6 +71,14 @@ export function TopBar({ run }: { run: RunState }) {
           )
         })}
       </div>
+      <button
+        type="button"
+        className="btn btn-small btn-topbar-catalog"
+        onClick={openCatalog}
+        title="Abrir el Manual de Guardia para consultar cartas, especialidades y configuraciones"
+      >
+        Cartas
+      </button>
       {confirming ? (
         <span className="quit-confirm">
           <button type="button" className="btn btn-danger btn-small" onClick={quit}>
