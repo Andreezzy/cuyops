@@ -26,7 +26,7 @@ export function TopBar({ run }: { run: RunState }) {
         <div className="stat stat-boss" title={BOSSES[boss].rule}>
           <Sprite name={`jefe-${boss}`} size={30} />
           <span>
-            <span className="stat-label">Incidente</span>
+            <span className="stat-label">Jefe</span>
             <strong>{BOSSES[boss].name}</strong>
           </span>
         </div>

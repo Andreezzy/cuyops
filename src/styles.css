@@ -1928,3 +1928,179 @@ button.card-button:disabled {
 .sim-actions {
   margin-top: 0.5rem;
 }
+
+/* ---------- v5: configuraciones por carta ---------- */
+.card-cfgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: center;
+}
+.card-compact .card-cfgs {
+  justify-content: flex-start;
+}
+.cfg-chip {
+  font-family: var(--num);
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 1px 3px;
+  color: var(--ink);
+  background: var(--cyan);
+  border: 1px solid var(--ink);
+}
+.tip-cfgs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0.25rem 0;
+  color: var(--cyan);
+}
+.shop-card {
+  position: relative;
+  display: flex;
+}
+.rarity-tag {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  padding: 0 0.35rem;
+  color: var(--ink);
+  background: var(--muted);
+  border: 2px solid var(--ink);
+  white-space: nowrap;
+}
+.rarity-poco_comun .rarity-tag {
+  background: var(--green);
+}
+.rarity-rara .rarity-tag {
+  background: var(--l-borde);
+}
+.rarity-legendaria .rarity-tag {
+  background: var(--gold);
+}
+.config-tile {
+  background: #162a3a;
+  box-shadow:
+    inset 0 0 0 3px var(--cyan),
+    0 5px 0 var(--ink);
+}
+.config-tile .practice-label {
+  color: var(--cyan);
+}
+.config-tile.rarity-rara {
+  box-shadow:
+    inset 0 0 0 3px var(--l-borde),
+    0 5px 0 var(--ink);
+}
+.btn-buy.is-active {
+  background: var(--cyan);
+  color: var(--ink);
+}
+.chip-safe {
+  background: #1f4a37;
+  color: #b8f5d6;
+}
+.chip-risk {
+  background: #5a2430;
+  color: #ffc2c9;
+}
+
+/* ---------- v5: eventos sorpresa ---------- */
+.tag-safe {
+  background: var(--green);
+}
+.incident-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0.4rem 0;
+  padding: 0.35rem 0.5rem;
+  background: #3a1d24;
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--amber);
+  font-size: 0.85rem;
+}
+.incident-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0.4rem 0;
+  padding: 0.45rem 0.6rem;
+  border: 3px solid var(--ink);
+  background: #2a2140;
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+.incident-banner.is-golpe {
+  background: #3a1d24;
+  box-shadow: inset 0 0 0 2px var(--red);
+}
+.incident-banner.is-defendido {
+  background: #173528;
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.incident-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.tag-ficcion {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  padding: 0 0.3rem;
+  color: var(--ink);
+  background: var(--l-integracion);
+  border: 2px solid var(--ink);
+}
+.incident-domain {
+  font-size: 0.72rem;
+  color: var(--cyan);
+}
+.incident-list {
+  list-style: none;
+  margin: 0.3rem 0 0.6rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.incident-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem 0.5rem;
+  border-left: 4px solid var(--muted);
+  background: var(--bg-2);
+  font-size: 0.9rem;
+}
+.incident-list li.is-golpe {
+  border-left-color: var(--red);
+}
+.incident-list li.is-defendido {
+  border-left-color: var(--green);
+}
+.domains {
+  width: min(720px, 100%);
+  text-align: left;
+}
+.domains ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.domains li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 0.8rem;
+}
+.domains li .small {
+  flex-basis: 100%;
+}

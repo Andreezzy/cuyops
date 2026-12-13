@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { COMBOS, NOTES } from '../../content/world.ts'
+import { DOMAINS, INCIDENTS } from '../../content/incidents.ts'
+import { BALANCE, COMBOS, NOTES } from '../../content/world.ts'
 import type { DayResult, NoteCode, RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { AnimatedNumber } from './AnimatedNumber.tsx'
@@ -18,8 +19,10 @@ const BAD: NoteCode[] = [
   'cola_perdida',
   'az_caida',
   'region_caida',
-  'spot_interrumpida',
   'bots',
+  'jefe_savings',
+  'jefe_ceo',
+  'jefe_reves',
   'sin_costos',
   'ocioso',
   'requisito',
@@ -77,6 +80,7 @@ export function SimOverlay({ days, run }: { days: DayResult[]; run: RunState }) 
               {day.escalated && <span className="sla-badge inline">SLA escalado</span>}
             </div>
           </div>
+          {day.incidentId && <IncidentBanner day={day} />}
           <PacketFlow day={day} />
           <div className="sim-grid">
             <Stat label="Demanda" value={day.demand} format={fmtK} />
@@ -102,7 +106,7 @@ export function SimOverlay({ days, run }: { days: DayResult[]; run: RunState }) 
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ type: 'spring', delay: 0.4 }}
                 >
-                  {COMBOS[c].name} +0,3
+                  {COMBOS[c].name} +{String(BALANCE.comboBonus).replace('.', ',')}
                 </motion.span>
               ))}
             </div>
@@ -127,6 +131,35 @@ export function SimOverlay({ days, run }: { days: DayResult[]; run: RunState }) 
           </div>
         </motion.div>
       </AnimatePresence>
+    </motion.div>
+  )
+}
+
+function IncidentBanner({ day }: { day: DayResult }) {
+  if (!day.incidentId) return null
+  const def = INCIDENTS[day.incidentId]
+  const outcome = day.incidentOutcome
+  const verdict =
+    outcome === 'defendido'
+      ? `Defendido · ${def.defense}`
+      : outcome === 'golpe'
+        ? `${def.hit} Te habría salvado: ${def.defense}.`
+        : 'No te afectó: no usas lo que atacó.'
+  return (
+    <motion.div
+      className={`incident-banner is-${outcome ?? 'no_aplica'}`}
+      initial={{ scale: 0.6, opacity: 0, rotate: -3 }}
+      animate={{ scale: 1, opacity: 1, rotate: 0 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 16, delay: 0.2 }}
+    >
+      <div className="incident-head">
+        <strong>{outcome === 'golpe' ? '⚠' : outcome === 'defendido' ? '🛡' : '·'} {def.name}</strong>
+        {def.ficcion && <span className="tag-ficcion">Ficción</span>}
+        <span className="incident-domain">{DOMAINS[def.domain]}</span>
+      </div>
+      <span className="small">{def.what}</span>
+      <span className={`small ${outcome === 'golpe' ? 'neg' : outcome === 'defendido' ? 'pos' : 'muted'}`}>{verdict}</span>
+      {day.incidentFine > 0 && <span className="small neg">Multa del evento: {fmtMoney(-day.incidentFine)}</span>}
     </motion.div>
   )
 }

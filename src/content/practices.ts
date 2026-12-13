@@ -12,22 +12,6 @@ export interface PracticeDef {
 }
 
 export const PRACTICES: Record<PracticeId, PracticeDef> = {
-  multi_az: {
-    id: 'multi_az',
-    name: 'Multi-AZ',
-    price: 6,
-    kind: '⚡',
-    effect: 'EC2, RDS y ElastiCache resisten la falla de una AZ. Cumple «alta disponibilidad».',
-    concept: 'Desplegar en varias zonas de disponibilidad elimina el punto único de falla zonal.',
-  },
-  auto_scaling: {
-    id: 'auto_scaling',
-    name: 'Auto Scaling',
-    price: 5,
-    kind: '⚡',
-    effect: 'Con ALB, cada EC2 escala hasta 3× su capacidad pagando 0,20 por mil extra.',
-    concept: 'Agrega o quita instancias según la demanda: elasticidad con servidores.',
-  },
   menor_privilegio: {
     id: 'menor_privilegio',
     name: 'Menor privilegio',
@@ -51,14 +35,6 @@ export const PRACTICES: Record<PracticeId, PracticeDef> = {
     kind: '⚡',
     effect: 'EC2 y RDS cuestan −50 %, pero no puedes retirarlas del tablero.',
     concept: 'Reservar capacidad a largo plazo abarata, a cambio de compromiso.',
-  },
-  spot: {
-    id: 'spot',
-    name: 'Instancias Spot',
-    price: 4,
-    kind: '⚡',
-    effect: 'EC2 cuesta −70 %, pero cada día puede interrumpirse (1 en 6) y dar 0.',
-    concept: 'Capacidad sobrante con gran descuento que AWS puede recuperar con poco aviso.',
   },
   nivel_gratuito: {
     id: 'nivel_gratuito',
@@ -172,14 +148,6 @@ export const PRACTICES: Record<PracticeId, PracticeDef> = {
     effect: '×2 Satisfacción los días en que cubres los 6 pilares.',
     concept: 'La herramienta Well-Architected revisa tu carga contra los 6 pilares.',
   },
-  backup: {
-    id: 'backup',
-    name: 'AWS Backup',
-    price: 4,
-    kind: '⚡',
-    effect: 'Los días de incidente no pagan multa SLA.',
-    concept: 'Copias de seguridad centralizadas para recuperarte de incidentes.',
-  },
   startup_credits: {
     id: 'startup_credits',
     name: 'Créditos de startup',
@@ -230,12 +198,6 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
     effect: 'EC2 +50 % de capacidad.',
     concept: 'Las familias de instancias nuevas rinden más por el mismo precio.',
   },
-  rds_replica: {
-    id: 'rds_replica',
-    name: 'Réplica de lectura',
-    effect: 'RDS +100k de capacidad y +$6 fijos.',
-    concept: 'Las réplicas de lectura reparten las consultas de solo lectura.',
-  },
   lambda_cuota: {
     id: 'lambda_cuota',
     name: 'Aumento de cuota de Lambda',
@@ -253,12 +215,6 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
     name: 'TTL de caché más largo',
     effect: 'CloudFront sirve el 70 % de las lecturas desde caché.',
     concept: 'Un TTL mayor aumenta los aciertos de caché de la CDN.',
-  },
-  s3_tiering: {
-    id: 's3_tiering',
-    name: 'S3 Intelligent-Tiering',
-    effect: 'S3 cuesta −50 %.',
-    concept: 'Mueve objetos automáticamente a la clase de almacenamiento más económica.',
   },
 }
 

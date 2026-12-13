@@ -21,6 +21,7 @@ interface GameStore {
   dismissSim: () => void
   continueReview: () => void
   buy: (index: number) => void
+  buyConfig: (index: number, uid: string) => void
   sell: (id: PracticeId) => void
   removeCard: (uid: string) => void
   reroll: () => void
@@ -58,6 +59,7 @@ export const useGame = create<GameStore>()(
         dismissSim: () => set({ simDays: null }),
         continueReview: () => update(engine.continueAfterReview),
         buy: (index) => update((r) => engine.buy(r, index)),
+        buyConfig: (index, uid) => update((r) => engine.buyConfig(r, index, uid)),
         sell: (id) => update((r) => engine.sellPractice(r, id)),
         removeCard: (uid) => update((r) => engine.removeCard(r, uid)),
         reroll: () => update(engine.reroll),
@@ -67,8 +69,8 @@ export const useGame = create<GameStore>()(
     },
     {
       name: 'cuyops',
-      // v4: tráfico por tipos, deuda técnica y escalada de SLA. Las partidas guardadas con versiones anteriores se descartan.
-      version: 4,
+      // v5: configuraciones por carta y eventos sorpresa. Las partidas guardadas con versiones anteriores se descartan.
+      version: 5,
       migrate: () => ({ run: null }),
       partialize: (state) => ({ run: state.run }),
     },

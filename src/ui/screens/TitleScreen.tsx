@@ -45,8 +45,15 @@ export function TitleScreen() {
             Cada día se simula: <strong className="gold">ganancia = atendidas × pago × Satisfacción − costos</strong>.
           </li>
           <li>Cubre pilares de Well-Architected, cumple requisitos y arma combos reales para subir la Satisfacción.</li>
-          <li>La ganancia entra a la caja de tu empresa; con ella compras servicios y buenas prácticas. Si la caja queda en negativo, quiebras.</li>
-          <li>Cada cliente trae una condición que castiga algo. Supera las metas y sobrevive a los 3 incidentes.</li>
+          <li>
+            Empiezas con una arquitectura clásica. En la tienda compras servicios y <strong>configuraciones</strong> para
+            cada carta: backup, Multi-AZ, versionado, MFA… Si la caja queda en negativo, quiebras.
+          </li>
+          <li>
+            Cada día puede llegar un <strong>evento sorpresa</strong> (DROP TABLE, ransomware, una AZ caída…). Solo lo
+            aguantas si configuraste la defensa. CloudWatch y GuardDuty te avisan un día antes.
+          </li>
+          <li>Supera las metas y a los 3 jefes. Al final ves qué dominios del examen Cloud Practitioner dominaste.</li>
         </ol>
       </section>
 

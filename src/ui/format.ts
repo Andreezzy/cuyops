@@ -1,5 +1,6 @@
 import { CARDS } from '../content/cards.ts'
-import type { CardId, Layer, Pillar } from '../engine/types.ts'
+import { configCost } from '../content/configs.ts'
+import type { CardId, ConfigId, Layer, Pillar } from '../engine/types.ts'
 
 const money = new Intl.NumberFormat('es', { maximumFractionDigits: 0 })
 const decimal = new Intl.NumberFormat('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -26,10 +27,11 @@ export const PILLAR_INFO: Record<Pillar, { name: string; short: string }> = {
   sostenibilidad: { name: 'Sostenibilidad', short: 'SOS' },
 }
 
-export function costLabel(id: CardId): string {
+export function costLabel(id: CardId, cfg: readonly ConfigId[] = []): string {
   const def = CARDS[id]
   const parts: string[] = []
-  if (def.fixed > 0) parts.push(`$${def.fixed}/día`)
+  const fixed = def.fixed + configCost(cfg)
+  if (fixed > 0) parts.push(`$${fixed}/día`)
   if (def.variable > 0) parts.push(`$${fmtRate(def.variable)}/mil`)
   return parts.length > 0 ? parts.join(' + ') : 'Sin costo'
 }

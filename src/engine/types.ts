@@ -21,7 +21,7 @@ export const PILLARS: readonly Pillar[] = [
   'sostenibilidad',
 ]
 
-export type Rarity = 'inicial' | 'comun' | 'poco_comun' | 'rara'
+export type Rarity = 'inicial' | 'comun' | 'poco_comun' | 'rara' | 'legendaria'
 
 export type CardId =
   | 'cloudfront'
@@ -62,6 +62,79 @@ export type CardId =
   | 'deuda_hotfix'
   | 'deuda_cve'
   | 'deuda_fatiga'
+  | 'secretsmanager'
+  | 'shield'
+  | 'inspector'
+  | 'awsconfig'
+  | 'backup'
+  | 'ssm'
+  | 'vpc_endpoint'
+
+/** Configuración de una carta concreta (backup, Multi-AZ, versionado…). Vive en la carta. */
+export type ConfigId =
+  | 'tipo_t'
+  | 'tipo_c'
+  | 'tipo_r'
+  | 'tipo_i'
+  | 'tipo_g'
+  | 'multi_az'
+  | 'auto_scaling'
+  | 'spot'
+  | 'imdsv2'
+  | 'pitr'
+  | 'replica'
+  | 'cifrado'
+  | 'proteccion_borrado'
+  | 'proxy'
+  | 'dax'
+  | 'tablas_globales'
+  | 'sharding'
+  | 'versionado'
+  | 'ciclo_glacier'
+  | 'bloqueo_publico'
+  | 'object_lock'
+  | 'replicacion'
+  | 'conc_reservada'
+  | 'conc_aprovisionada'
+  | 'dlq'
+  | 'fifo'
+  | 'health_checks'
+  | 'cache_api'
+  | 'oac'
+  | 'invalidacion'
+  | 'mfa'
+  | 'roles'
+  | 'rotacion'
+
+/** Evento sorpresa de un día: se revela al ocurrir (o antes, con CloudWatch o GuardDuty). */
+export type IncidentId =
+  | 'drop_table'
+  | 'script_limpieza'
+  | 'ransomware'
+  | 'bucket_expuesto'
+  | 'caida_az'
+  | 'bucle_lambda'
+  | 'mensaje_veneno'
+  | 'cobro_duplicado'
+  | 'despliegue_roto'
+  | 'llave_github'
+  | 'ssrf'
+  | 'secreto_filtrado'
+  | 'phishing'
+  | 'puerto_22'
+  | 'factura_nat'
+  | 'spot_recuperado'
+  | 'ola_bots'
+  | 'ddos'
+  | 'error_cache'
+  | 'aws_cierra_ec2'
+  | 'interplanetario'
+  | 'mundial'
+
+export type IncidentOutcome = 'defendido' | 'golpe' | 'no_aplica'
+
+/** Dominio del examen AWS Cloud Practitioner (CLF-C02) al que pertenece un evento. */
+export type ExamDomain = 'conceptos' | 'seguridad' | 'tecnologia' | 'facturacion'
 
 export type Requirement =
   | 'archivos'
@@ -76,12 +149,9 @@ export type Requirement =
   | 'ia'
 
 export type PracticeId =
-  | 'multi_az'
-  | 'auto_scaling'
   | 'menor_privilegio'
   | 'savings_plans'
   | 'reservadas'
-  | 'spot'
   | 'nivel_gratuito'
   | 'iac'
   | 'graviton'
@@ -96,21 +166,22 @@ export type PracticeId =
   | 'mvp'
   | 'pruebas_carga'
   | 'revision_wa'
-  | 'backup'
   | 'startup_credits'
   | 'landing_zone'
   | 'region_cercana'
   | 'monitoreo_sintetico'
 
-export type UpgradeId =
-  | 'ec2_nueva_gen'
-  | 'rds_replica'
-  | 'lambda_cuota'
-  | 'dynamo_aprovisionada'
-  | 'cloudfront_ttl'
-  | 's3_tiering'
+export type UpgradeId = 'ec2_nueva_gen' | 'lambda_cuota' | 'dynamo_aprovisionada' | 'cloudfront_ttl'
 
-export type BossId = 'black_friday' | 'factura' | 'falla_az' | 'auditoria' | 'region_caida'
+export type BossId =
+  | 'black_friday'
+  | 'factura'
+  | 'falla_az'
+  | 'auditoria'
+  | 'region_caida'
+  | 'savings_vencido'
+  | 'ceo_blog'
+  | 'mundo_reves'
 
 export type DeckId = 'startup' | 'corporativo' | 'fintech'
 
@@ -121,14 +192,11 @@ export type ConditionId =
   | 'particion_caliente'
   | 'mantenimiento_rds'
   | 'conexiones_agotadas'
-  | 'incidente_servicio'
-  | 'despliegue_defectuoso'
   | 'cambio_requisitos'
-  | 'ddos'
   | 'avalancha_fotos'
   | 'filtracion_datos'
 
-export type DayEvent = 'campana' | 'viral' | 'feriado' | 'bots'
+export type DayEvent = 'campana' | 'viral' | 'feriado'
 
 export type ComboId =
   | 'serverless'
@@ -147,6 +215,8 @@ export type CurveShape = 'estable' | 'creciente' | 'finde' | 'picos'
 export interface CardInstance {
   uid: string
   id: CardId
+  /** Configuraciones de esta carta (máximo 2 ranuras). */
+  cfg?: ConfigId[]
 }
 
 export type Board = Record<Layer, CardInstance[]>
@@ -169,13 +239,13 @@ export interface Contract {
   requirements: Requirement[]
   demand: number[]
   events: (DayEvent | null)[]
+  /** Eventos sorpresa por día (ocultos hasta que ocurren). */
+  incidents: (IncidentId | null)[]
   target: number
   boss: BossId | null
   act: number
   index: number
   condition: ConditionId | null
-  /** Servicio afectado por «Incidente de servicio». */
-  conditionTarget: CardId | null
   /** Requisito que agrega «Cambio de requisitos» desde `conditionDay`. */
   extraRequirement: Requirement | null
   /** Día (índice 0-5) en que golpea la condición, si aplica. */
@@ -208,7 +278,6 @@ export type NoteCode =
   | 'az_caida'
   | 'region_caida'
   | 'region_inmune'
-  | 'spot_interrumpida'
   | 'bots'
   | 'bots_filtrados'
   | 'sin_costos'
@@ -225,11 +294,11 @@ export type NoteCode =
   | 'cond_particion'
   | 'cond_mantenimiento'
   | 'cond_conexiones'
-  | 'cond_incidente'
-  | 'cond_despliegue'
   | 'cond_requisito'
-  | 'cond_ddos'
   | 'cond_fotos'
+  | 'jefe_savings'
+  | 'jefe_ceo'
+  | 'jefe_reves'
   | 'cond_mitigada'
   | 'cache_lecturas'
   | 'bots_cobrados'
@@ -274,6 +343,11 @@ export interface DayResult {
   profit: number
   notes: NoteCode[]
   incident: boolean
+  /** Evento sorpresa del día y cómo le fue a tu arquitectura. */
+  incidentId: IncidentId | null
+  incidentOutcome: IncidentOutcome | null
+  /** Multa fija del evento sorpresa (ya incluida en `penalty`). */
+  incidentFine: number
 }
 
 export type Phase = 'seleccion' | 'contrato' | 'revision' | 'tienda' | 'victoria' | 'derrota'
@@ -319,8 +393,14 @@ export interface Review {
   debtAdded: CardId[]
 }
 
+export interface IncidentRecord {
+  id: IncidentId
+  outcome: IncidentOutcome
+}
+
 export type ShopItem =
-  | { kind: 'card'; cardId: CardId; price: number; sold: boolean }
+  | { kind: 'card'; cardId: CardId; cfg?: ConfigId[]; price: number; sold: boolean }
+  | { kind: 'config'; configId: ConfigId; price: number; sold: boolean }
   | { kind: 'practice'; practiceId: PracticeId; price: number; sold: boolean }
   | { kind: 'upgrade'; upgradeId: UpgradeId; price: number; sold: boolean }
 
@@ -372,4 +452,6 @@ export interface RunState {
   review: Review | null
   shop: ShopState | null
   history: ContractRecord[]
+  /** Eventos sorpresa de toda la partida (para el resumen por dominio del examen). */
+  incidentLog: IncidentRecord[]
 }

@@ -1,4 +1,4 @@
-# Diseño del juego (v4 implementada; v5 propuesta en §8)
+# Diseño del juego (v5 Fase A implementada; ver §8)
 
 > **Nombre:** *CuyOps*.
 > **Qué es:** un roguelike deckbuilder en el que las cartas son servicios de AWS. Cada ronda es un **contrato** con un cliente: armas la arquitectura con las cartas que te tocan y luego la **simulación corre los días** del contrato, con demanda, capacidad, costos y ganancias.
@@ -465,7 +465,7 @@ Antes del segundo despliegue, botón **"Escalar SLA"**: los días 3 a 6 el clien
 
 ---
 
-## 8. Propuesta v5: configura, sobrevive y escala (13 dic 2026, pendiente de aprobación)
+## 8. v5: configura, sobrevive y escala (13 dic 2026; Fase A implementada, ver §8.12)
 
 ### 8.0 Por qué cambiar
 Lo que encontramos al jugar la v4:
@@ -675,7 +675,19 @@ El jefe del acto **se ve antes de entrar a la tienda**, así puedes comprar para
 
 Sin construir nada, se pierde en el acto 2. Con una buena combinación de configuraciones y Equipo, las ganancias crecen más rápido que las metas.
 
-### 8.10 Fases de implementación
+### 8.10 Los dominios del examen Cloud Practitioner como columna del contenido
+Cada evento sale de un "¿por qué usarías X?" del examen CLF-C02. La revisión del contrato muestra el **dominio** de cada evento junto al porqué real. El final de la partida resume qué dominios dominó el jugador y en cuáles cayó: es lo que le conviene repasar.
+
+| Dominio del examen | Eventos | Cómo te cuidas |
+|---|---|---|
+| **Conceptos de nube** | Pico viral, Black Friday, caída de una AZ o de una región, tráfico interplanetario | Elasticidad (Auto Scaling), alta disponibilidad (Multi-AZ), varias regiones, colas |
+| **Seguridad y cumplimiento** | Phishing, llave filtrada, contraseña en un log, DDoS, bucket público, ransomware, auditoría | MFA, roles de IAM, Secrets Manager, Shield o WAF, bloqueo de acceso público, versionado, Config, Inspector, Macie. El **modelo de responsabilidad compartida** explica qué parte del incidente te toca a ti y cuál es de AWS |
+| **Tecnología y servicios** | `DROP TABLE`, despliegue roto, mensaje veneno, cobro duplicado, AWS cerró EC2 | PITR o AWS Backup, health checks o CodeDeploy, DLQ, colas FIFO, cómputo variado |
+| **Facturación, precios y soporte** | Bucle infinito en Lambda, factura del NAT Gateway, venció tu Savings Plan, recuperación de Spot | Concurrencia reservada, VPC Endpoint, Savings Plans o Spot bien usados, Budgets, planes de soporte |
+
+Servicios del temario para fases siguientes: Artifact (reportes de cumplimiento), Organizations y SCP, Snowball, Storage Gateway, DMS, Direct Connect o VPN, Elastic Beanstalk, Lightsail, Global Accelerator y AWS Health.
+
+### 8.11 Fases de implementación
 - **Fase A:**
   1. configuraciones (motor e interfaz);
   2. eventos sorpresa con su defensa;
@@ -685,3 +697,48 @@ Sin construir nada, se pierde en el acto 2. Con una buena combinación de config
   6. cartas nuevas cuya mecánica es solo "anula el evento X" (baratas de agregar).
 - **Fase B:** el Equipo.
 - **Fase C:** el resto de las cartas nuevas con mecánica propia (Aurora, EKS, Bedrock, OpenSearch, SES).
+
+### 8.12 Estado de la implementación (Fase A, 13 dic 2026)
+Implementado y con diferencias respecto de la propuesta:
+
+- **Configuraciones (33):** las de la tabla §8.3, salvo el *Savings Plan* por carta. *Compute Savings Plans* se queda como buena práctica global, porque en AWS el compromiso es a nivel de cuenta, no de instancia. *Cifrado de RDS* solo llega con bases nuevas de la tienda o en el mazo Fintech.
+- **Pasaron a ser configuraciones:**
+  - los tipos de EC2 (t, c, r, i, g);
+  - Glacier (ciclo de vida de S3);
+  - RDS Proxy;
+  - Multi-AZ, Auto Scaling y Spot, que eran prácticas;
+  - la réplica de lectura, que era una mejora.
+
+  *AWS Backup* pasó a ser una carta, que aplica PITR y versionado a todo el mazo. Se quitaron la práctica *Backup* y la mejora *S3 Intelligent-Tiering*.
+- **Eventos sorpresa (22):** los de §8.5, más *Script de limpieza*, *SSRF*, *Ola de bots* y *DDoS*. El evento «Un influencer te mencionó» no se agregó porque ya existe *Viral*.
+  - **Frecuencia por día:** 20 % en el acto 1, 33 % en el 2 y 45 % en el 3. Nunca hay evento el día 1; en el primer contrato la probabilidad es la mitad, y en los jefes también.
+  - **Las condiciones del cliente** «Incidente de servicio», «Despliegue defectuoso» y «DDoS» pasaron a ser eventos.
+- **Cartas nuevas (7):** Secrets Manager, Shield Advanced, Inspector, AWS Config, AWS Backup, Systems Manager y VPC Endpoint. Quedan para la Fase C: Security Hub, Compute Optimizer, Aurora, OpenSearch, Bedrock, SES y EKS.
+- **Jefes nuevos:**
+  - *Venció tu descuento*: el servicio más repetido triplica su costo fijo.
+  - *El CEO leyó un blog*: desde el día 3, con menos de 6 cartas en el tablero la Satisfacción cae a la mitad.
+  - *Mundo al revés* (ficción).
+
+  Reparto por acto: en el acto 1, Black Friday o el CEO; en el acto 2, Falla de AZ, Auditoría, Factura sorpresa, Venció tu descuento o Mundo al revés; en el acto 3, Región caída. *Factura sorpresa* pasó al acto 2: con una arquitectura de costo fijo no tenía defensa en el acto 1.
+- **Auditoría:** cada control que falte cuesta el 10 % de la ganancia. Los controles son IAM con MFA, KMS con rotación, CloudTrail y la RDS cifrada; GuardDuty reduce la multa a la mitad.
+- **Oferta segura:** en el Tablero de guardia una de las dos ofertas, y siempre el cliente del jefe, puede atenderse con el mazo actual. Sin esto, la mitad de las partidas morían en el contrato 2 por falta de cartas.
+- **Tienda:**
+  - 2 servicios (35 % llegan con una configuración ya puesta);
+  - 3 configuraciones aplicables a tu mazo;
+  - 1 buena práctica;
+  - 1 mejora;
+  - la opción de desmantelar.
+- **Rarezas por acto:** las de la tabla §8.8. Lambda, API Gateway y DynamoDB son raras; Shield Advanced es legendaria.
+- **Mazos:**
+  - Base de todos: ALB, EC2 m ×2, RDS, S3, SQS, IAM y CloudWatch.
+  - Startup: $100 y créditos de startup.
+  - Corporativo: $150, +1 cupo de Seguridad y RDS con PITR.
+  - Fintech: $100, KMS, CloudTrail, RDS cifrada y pago ×1,3.
+- **Mano** de 6 cartas.
+- **Balance:**
+  - Satisfacción: +0,05 por pilar y +0,15 por combo. Las configuraciones también suman pilares.
+  - Las metas siguen siendo un factor de la demanda: acto 1 = 0,7 / 0,8 / 0,8; acto 2 = 0,6 / 0,7 / 0,7; acto 3 = 0,5 / 0,55 / 0,6.
+  - El bot miope (300 partidas por mazo, compra lo que piden los clientes) gana el 11 % con Startup, el 11 % con Corporativo y el 3 % con Fintech.
+  - En el acto 1 el bot gana entre 1,3 y 1,7 veces la meta (antes, 2,6 veces). El jefe final es el gran filtro: lo supera el 42 % de quienes llegan.
+- **Ejemplo de referencia de §2.4 recalculado** (100 % lecturas, sin eventos): serverless **$611,6** y EC2 **$171,1**. Baja por la nueva Satisfacción.
+- **Pendiente:** el Equipo (Fase B) y las cartas con mecánica propia (Fase C).

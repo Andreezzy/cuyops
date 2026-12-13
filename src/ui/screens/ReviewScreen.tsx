@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { CARDS } from '../../content/cards.ts'
+import { DOMAINS, INCIDENTS } from '../../content/incidents.ts'
 import { COMBOS, NOTES } from '../../content/world.ts'
 import type { ComboId, NoteCode, RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
@@ -14,6 +15,7 @@ export function ReviewScreen({ run }: { run: RunState }) {
   const { days } = run.round
   const notes = [...new Set(days.flatMap((d) => d.notes))] as NoteCode[]
   const combos = [...new Set(days.flatMap((d) => d.combos))] as ComboId[]
+  const incidents = days.filter((d) => d.incidentId && d.incidentOutcome)
   const final = run.act === 3 && run.contractIndex === 2
 
   let action = 'Ir a la tienda'
@@ -77,7 +79,8 @@ export function ReviewScreen({ run }: { run: RunState }) {
           )}
           {review.auditPenalty > 0 && (
             <p className="neg">
-              Auditoría: −{fmtMoney(review.auditPenalty)} por no tener IAM + KMS + CloudTrail.
+              Auditoría: −{fmtMoney(review.auditPenalty)} por controles faltantes (IAM con MFA, KMS con rotación,
+              CloudTrail, RDS cifrada).
             </p>
           )}
           {review.debtAdded.length > 0 && (
@@ -91,6 +94,35 @@ export function ReviewScreen({ run }: { run: RunState }) {
                 ))}
               </ul>
             </div>
+          )}
+          {incidents.length > 0 && (
+            <>
+              <h3>Eventos sorpresa</h3>
+              <ul className="incident-list">
+                {incidents.map((d) => {
+                  const def = INCIDENTS[d.incidentId ?? 'mundial']
+                  return (
+                    <li key={d.day} className={`is-${d.incidentOutcome}`}>
+                      <div className="incident-head">
+                        <strong>
+                          Día {d.day + 1} · {def.name}
+                        </strong>
+                        {def.ficcion && <span className="tag-ficcion">Ficción</span>}
+                        <span className="incident-domain">{DOMAINS[def.domain]}</span>
+                      </div>
+                      <span>
+                        {d.incidentOutcome === 'defendido'
+                          ? 'Lo defendiste.'
+                          : d.incidentOutcome === 'golpe'
+                            ? `Te golpeó. Defensa: ${def.defense}.`
+                            : 'No te afectó.'}{' '}
+                        {def.lesson}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
           )}
           <h3>Qué pasó y por qué</h3>
           <ul className="lessons">

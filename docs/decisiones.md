@@ -35,8 +35,12 @@
 - **Arte propio** para 10 cartas: los 6 tipos de EC2, Glacier, Macie, CodeDeploy y RDS Proxy. Si falta la imagen de una carta, se usa la de su capa.
 - **Balance tras agregarlas (bot, 200 partidas por mazo):** Startup gana el 47 %, Corporativo el 20 % y Fintech el 2,5 %.
 
-## 2026-12-13 · Propuesta v5 (pendiente de aprobación)
+## 2026-12-13 · v5 (Fase A implementada)
 
 - **Los servicios son reales, el mundo es una caricatura.** Los eventos y jefes pueden ser ficción si se marcan como tal y dejan una lección real. Se actualizó `.claude/rules/contenido-y-aws.md`.
 - **Configuraciones por carta** (backup, Multi-AZ, versionado, rotación…) como tercera línea de progresión. Cada evento sorpresa tiene una configuración o carta que lo anula. Detalle en `docs/diseno-juego.md` §8.
 - **Corrección técnica:** el material de una clave KMS no sale del servicio, así que "se filtró la clave KMS" no es un evento correcto. Lo que se filtra son los secretos (Secrets Manager); la rotación de KMS se pide en una auditoría.
+- **Compute Savings Plans sigue siendo global:** en AWS el compromiso es por cuenta, así que no se volvió una configuración por carta.
+- **Oferta segura en el Tablero de guardia:** una oferta, y el cliente del jefe, siempre se pueden atender con el mazo actual. Con el mazo inicial clásico, sin esto la mitad de las partidas morían en el contrato 2.
+- **Factura sorpresa pasa al acto 2:** en el acto 1 todos tienen costos fijos y no había defensa posible.
+- **Balance v5** (bot miope, 300 partidas por mazo): Startup 11 %, Corporativo 11 %, Fintech 3 %. El ejemplo de referencia queda en $611,6 (serverless) y $171,1 (EC2).

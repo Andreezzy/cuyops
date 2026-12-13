@@ -3,7 +3,8 @@ import { CARDS } from '../../content/cards.ts'
 import { UPGRADES } from '../../content/practices.ts'
 import { BOSSES, CONDITIONS, REQUIREMENTS } from '../../content/world.ts'
 import * as engine from '../../engine/run.ts'
-import type { Contract, RunState, SkipBonus } from '../../engine/types.ts'
+import { effectiveBoard, isRequirementMet } from '../../engine/simulate.ts'
+import type { Board, Contract, RunState, SkipBonus } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { Cuy, Sprite } from '../components/Sprite.tsx'
 import { MixBar } from '../components/MixBar.tsx'
@@ -11,7 +12,7 @@ import { fmtK, fmtMoney } from '../format.ts'
 
 const SHAPE_LABEL = { estable: 'Estable', creciente: 'Creciente', finde: 'Sube el fin de semana', picos: 'Con picos' } as const
 
-const SLOT_LABEL = ['Contrato 1', 'Contrato 2', 'Incidente']
+const SLOT_LABEL = ['Contrato 1', 'Contrato 2', 'Jefe']
 
 function bonusText(bonus: SkipBonus): string {
   if (bonus.kind === 'cash') return `+${fmtMoney(bonus.amount)}`
@@ -24,6 +25,10 @@ export function GuardBoardScreen({ run }: { run: RunState }) {
   const delegate = useGame((s) => s.delegate)
   const bonus = engine.skipBonus(run)
   const boss = run.bosses[run.act - 1]
+  // El mazo completo como si estuviera desplegado: ¿qué requisitos puede cumplir?
+  const deckBoard: Board = { borde: [], computo: [], datos: [], integracion: [], seguridad: [] }
+  for (const card of run.deck) deckBoard[CARDS[card.id].layer].push(card)
+  const fullDeck = effectiveBoard(deckBoard)
 
   return (
     <div className="guard">
@@ -33,13 +38,13 @@ export function GuardBoardScreen({ run }: { run: RunState }) {
           size={88}
           say={
             run.contractIndex === 2
-              ? '¡Llegó el incidente! Revisa sus contramedidas.'
+              ? '¡Llegó el jefe! Revisa sus contramedidas.'
               : 'Elige un cliente o delega el contrato.'
           }
         />
         <div>
           <h1 className="px-title">Tablero de guardia · Acto {run.act}</h1>
-          <p className="muted">Cada acto: dos contratos y un incidente. Elige con qué cliente trabajar.</p>
+          <p className="muted">Cada acto: dos contratos y un jefe. Una oferta siempre la puede atender tu mazo.</p>
         </div>
       </header>
 
@@ -52,7 +57,7 @@ export function GuardBoardScreen({ run }: { run: RunState }) {
               <div className="ticket-label">{label}</div>
               {slot === 2 && boss && (
                 <div className="ticket-boss">
-                  <Sprite name={`jefe-${boss}`} size={72} />
+                  <Sprite name={`jefe-${boss}`} fallback="cuy-panico" size={72} />
                   <strong>{BOSSES[boss].name}</strong>
                   <p>{BOSSES[boss].rule}</p>
                 </div>
@@ -66,7 +71,12 @@ export function GuardBoardScreen({ run }: { run: RunState }) {
               {status === 'current' && (
                 <div className="offers">
                   {run.offers.map((contract, i) => (
-                    <Offer key={contract.clientId} contract={contract} onChoose={() => choose(i)} />
+                    <Offer
+                      key={contract.clientId}
+                      contract={contract}
+                      safe={contract.requirements.every((r) => isRequirementMet(r, fullDeck))}
+                      onChoose={() => choose(i)}
+                    />
                   ))}
                   {bonus && (
                     <button type="button" className="btn btn-ghost" onClick={delegate}>
@@ -83,7 +93,7 @@ export function GuardBoardScreen({ run }: { run: RunState }) {
   )
 }
 
-function Offer({ contract, onChoose }: { contract: Contract; onChoose: () => void }) {
+function Offer({ contract, safe, onChoose }: { contract: Contract; safe: boolean; onChoose: () => void }) {
   const total = contract.demand.reduce((a, b) => a + b, 0)
   return (
     <motion.div className="offer" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
@@ -108,6 +118,15 @@ function Offer({ contract, onChoose }: { contract: Contract; onChoose: () => voi
           </span>
         ))}
         {contract.kind === 'estatico' && <span className="chip chip-alt">Estático</span>}
+        {safe ? (
+          <span className="chip chip-safe" title="Tu mazo tiene las cartas que pide este cliente">
+            Tu mazo puede
+          </span>
+        ) : (
+          <span className="chip chip-risk" title="Te faltan cartas para algún requisito: cómpralas o pierdes Satisfacción">
+            Te faltan cartas
+          </span>
+        )}
       </div>
       <button type="button" className="btn btn-primary" onClick={onChoose}>
         Aceptar contrato
@@ -120,12 +139,8 @@ export function ConditionBox({ contract }: { contract: Contract }) {
   if (!contract.condition) return null
   const def = CONDITIONS[contract.condition]
   let detail = ''
-  if (contract.condition === 'incidente_servicio' && contract.conditionTarget) {
-    detail = ` Afecta a ${CARDS[contract.conditionTarget].name} el día ${contract.conditionDay + 1}.`
-  } else if (contract.condition === 'cambio_requisitos' && contract.extraRequirement) {
+  if (contract.condition === 'cambio_requisitos' && contract.extraRequirement) {
     detail = ` Pedirá «${REQUIREMENTS[contract.extraRequirement].name}» (${REQUIREMENTS[contract.extraRequirement].how}).`
-  } else if (contract.condition === 'ddos') {
-    detail = ` Días ${contract.conditionDay + 1} y ${contract.conditionDay + 2}.`
   }
   return (
     <div className="condition-box" title={def.concept}>

@@ -1,6 +1,6 @@
 // Generación determinista de contratos (cliente + curva de demanda + eventos + meta).
-import { CARDS } from '../content/cards.ts'
-import { BALANCE, BOSSES, CLIENTS, CONDITIONS, DECKS, EVENTS } from '../content/world.ts'
+import { INCIDENTS, INCIDENT_IDS } from '../content/incidents.ts'
+import { BALANCE, BOSSES, CLIENTS, CONDITIONS, DECKS, EVENTS, deckCardId } from '../content/world.ts'
 import { between, pick, rngFor } from './rng.ts'
 import type {
   BossId,
@@ -10,6 +10,7 @@ import type {
   CurveShape,
   DayEvent,
   DeckId,
+  IncidentId,
   Layer,
   Requirement,
 } from './types.ts'
@@ -61,21 +62,27 @@ export function generateContract(
   deckId: DeckId,
   variant = 0,
   excludeClientId: string | null = null,
-  deckCards: readonly CardId[] = [],
+  /** Si se pasa, el cliente debe poder atenderse con estas cartas (la oferta «segura»). */
+  safeWith: readonly CardId[] | null = null,
 ): Contract {
   const rng = rngFor(seed, 'contract', act, index, variant)
   const deck = DECKS[deckId]
   // El primer contrato de la partida siempre se puede cumplir con el mazo inicial.
   const firstContract = act === 1 && index === 0
-  const pool = CLIENTS.filter(
+  const startIds = deck.cards.map(deckCardId)
+  const servable = (reqs: Requirement[], ids: readonly CardId[]) =>
+    reqs.every((req) => REQUIREMENT_CARDS[req].every((id) => ids.includes(id)))
+  const candidates = CLIENTS.filter(
     (c) =>
       c.minAct <= act &&
       c.maxAct >= act &&
       (boss === null || c.kind === 'dinamico') &&
       c.id !== excludeClientId &&
       (!firstContract ||
-        c.requirements.every((req) => REQUIREMENT_CARDS[req].every((id) => deck.cards.includes(id)))),
+        servable(c.requirements, startIds)),
   )
+  const safe = safeWith ? candidates.filter((c) => servable(c.requirements, safeWith)) : []
+  const pool = safe.length > 0 ? safe : candidates
   const client = pick(rng, pool)
   const base = (BALANCE.baseDemandByAct[act - 1] ?? 50) * between(rng, 0.85, 1.15)
   const demand = curve(client.shape, base, rng)
@@ -96,6 +103,7 @@ export function generateContract(
     events[3] = null
     events[4] = null
   }
+  const incidents = rollIncidents(seed, act, index, variant, boss, client.kind)
 
   // La meta se calcula con la demanda antes de los eventos.
   const baseSum = demand.reduce((a, b) => a + b, 0)
@@ -119,7 +127,7 @@ export function generateContract(
   }
   const requiredLayers: Layer[] =
     client.kind === 'estatico' ? ['borde', 'datos'] : ['borde', 'computo', 'datos']
-  const picked = pickCondition(rng, act, index, boss, client.kind, requirements, deckCards)
+  const picked = pickCondition(rng, act, index, boss, client.kind, requirements)
 
   return {
     clientId: client.id,
@@ -132,6 +140,7 @@ export function generateContract(
     requirements,
     demand: finalDemand,
     events,
+    incidents,
     target,
     boss,
     act,
@@ -142,32 +151,44 @@ export function generateContract(
   }
 }
 
-const LAYER_PRIORITY: Layer[] = ['computo', 'datos', 'borde', 'integracion', 'seguridad']
 const EXTRA_REQUIREMENTS: Requirement[] = ['archivos', 'usuarios', 'asincrono', 'global', 'relacional', 'cumplimiento']
 const CONDITION_DAY: Partial<Record<ConditionId, number>> = {
   mantenimiento_rds: 3,
-  despliegue_defectuoso: 2,
   cambio_requisitos: 2,
 }
 
-/** El servicio más repetido del mazo (desempata por importancia de la capa). */
-export function mostRepeatedCard(deckCards: readonly CardId[]): CardId | null {
-  const counts = new Map<CardId, number>()
-  for (const id of deckCards) if (!CARDS[id].debt) counts.set(id, (counts.get(id) ?? 0) + 1)
-  let best: CardId | null = null
-  for (const [id, count] of counts) {
-    if (best === null) {
-      best = id
+/**
+ * Eventos sorpresa del contrato: como mucho uno por día y nunca el primero.
+ * Se sortean con su propia semilla para no alterar la demanda.
+ */
+function rollIncidents(
+  seed: string,
+  act: number,
+  index: number,
+  variant: number,
+  boss: BossId | null,
+  kind: 'dinamico' | 'estatico',
+): (IncidentId | null)[] {
+  const rng = rngFor(seed, 'incidentes', act, index, variant)
+  let chance = BALANCE.incidentChance[act - 1] ?? 0.5
+  if (act === 1 && index === 0) chance *= 0.5
+  if (boss) chance *= 0.5
+  const used = new Set<IncidentId>()
+  const out: (IncidentId | null)[] = []
+  for (let d = 0; d < DAYS; d++) {
+    if (d === 0 || rng() > chance) {
+      out.push(null)
       continue
     }
-    const bestCount = counts.get(best) ?? 0
-    const better =
-      count > bestCount ||
-      (count === bestCount &&
-        LAYER_PRIORITY.indexOf(CARDS[id].layer) < LAYER_PRIORITY.indexOf(CARDS[best].layer))
-    if (better) best = id
+    const options = INCIDENT_IDS.filter(
+      (id) => INCIDENTS[id].minAct <= act && !used.has(id) && (kind === 'dinamico' || INCIDENTS[id].staticOk),
+    )
+    const weighted = options.flatMap((id) => Array<IncidentId>(INCIDENTS[id].weight).fill(id))
+    const id = weighted.length > 0 ? pick(rng, weighted) : null
+    if (id) used.add(id)
+    out.push(id)
   }
-  return best
+  return out
 }
 
 function pickCondition(
@@ -177,24 +198,21 @@ function pickCondition(
   boss: BossId | null,
   kind: 'dinamico' | 'estatico',
   requirements: Requirement[],
-  deckCards: readonly CardId[],
-): Pick<Contract, 'condition' | 'conditionTarget' | 'extraRequirement' | 'conditionDay'> {
-  const none = { condition: null, conditionTarget: null, extraRequirement: null, conditionDay: 0 }
+): Pick<Contract, 'condition' | 'extraRequirement' | 'conditionDay'> {
+  const none = { condition: null, extraRequirement: null, conditionDay: 0 }
   // El primer contrato de la partida y los incidentes no traen condición.
   if (boss || (act === 1 && index === 0)) return none
   if (rng() > (BALANCE.conditionChance[act - 1] ?? 1)) return none
   const pool = (Object.keys(CONDITIONS) as ConditionId[]).filter((id) => {
     if (CONDITIONS[id].minAct > act) return false
-    if (kind === 'estatico') return id === 'ddos' || id === 'avalancha_fotos' || id === 'filtracion_datos'
+    if (kind === 'estatico') return id === 'avalancha_fotos' || id === 'filtracion_datos'
     if (id === 'avalancha_fotos') return requirements.includes('archivos') || requirements.includes('analitica')
-    if (id === 'incidente_servicio') return deckCards.length > 0
     return true
   })
   const condition = pick(rng, pool)
   const extraOptions = EXTRA_REQUIREMENTS.filter((r) => !requirements.includes(r))
   return {
     condition,
-    conditionTarget: condition === 'incidente_servicio' ? mostRepeatedCard(deckCards) : null,
     extraRequirement: condition === 'cambio_requisitos' && extraOptions.length > 0 ? pick(rng, extraOptions) : null,
     conditionDay: CONDITION_DAY[condition] ?? 1 + Math.floor(rng() * 4),
   }

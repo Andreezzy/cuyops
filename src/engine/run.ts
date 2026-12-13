@@ -1,11 +1,13 @@
 // Máquina de estados de la partida. Cada acción recibe un estado y devuelve uno nuevo.
 // Las acciones inválidas devuelven el mismo estado (la interfaz ya las deshabilita).
 import { CARD_IDS, CARDS, isDebt } from '../content/cards.ts'
+import { CONFIG_IDS, CONFIGS, configBlocker, effectiveId } from '../content/configs.ts'
+import { INCIDENTS } from '../content/incidents.ts'
 import { PRACTICE_IDS, PRACTICES, UPGRADE_IDS } from '../content/practices.ts'
 import { BALANCE, BOSS_POOL, DECKS } from '../content/world.ts'
 import { generateContract } from './contract.ts'
 import { pick, rngFor, shuffle } from './rng.ts'
-import { allCards, cardCounter, simulateDay } from './simulate.ts'
+import { allCards, cardCounter, effectiveBoard, simulateDay } from './simulate.ts'
 import {
   LAYERS,
   type Board,
@@ -13,7 +15,9 @@ import {
   type CardId,
   type Contract,
   type CardInstance,
+  type ConfigId,
   type DayResult,
+  type IncidentRecord,
   type DeckId,
   type Layer,
   type Modifiers,
@@ -55,6 +59,16 @@ export function visibleUntil(state: RunState): number {
 /** GuardDuty revela los días con bots o ataques. */
 export function revealsThreats(state: RunState): boolean {
   return cardCounter(state.round.board)('guardduty') > 0
+}
+
+/**
+ * ¿Se ve de antemano el evento sorpresa de ese día? Solo si el día está en el pronóstico y tienes
+ * la carta que lo detecta: CloudWatch (alarmas operativas) o GuardDuty (amenazas de seguridad).
+ */
+export function incidentRevealed(state: RunState, day: number): boolean {
+  const id = state.contract.incidents[day]
+  if (!id || day >= visibleUntil(state)) return false
+  return cardCounter(state.round.board)(INCIDENTS[id].detector) > 0
 }
 
 export function slotsOf(state: RunState): Record<Layer, number> {
@@ -174,11 +188,12 @@ function prepareSelection(state: RunState): RunState {
   const boss = currentBoss(state)
   const { seed, act, contractIndex, deckId } = state
   let offers: Contract[]
-  if (boss) offers = [generateContract(seed, act, contractIndex, boss, deckId)]
+  // El incidente y una de las dos ofertas son «seguros»: clientes que tu mazo actual puede atender.
+  const owned = state.deck.map((c) => effectiveId(c.id, c.cfg))
+  if (boss) offers = [generateContract(seed, act, contractIndex, boss, deckId, 0, null, owned)]
   else {
-    const deckCards = state.deck.map((c) => c.id)
-    const first = generateContract(seed, act, contractIndex, null, deckId, 0, null, deckCards)
-    const second = generateContract(seed, act, contractIndex, null, deckId, 1, first.clientId, deckCards)
+    const first = generateContract(seed, act, contractIndex, null, deckId, 0, null)
+    const second = generateContract(seed, act, contractIndex, null, deckId, 1, first.clientId, owned)
     offers = [first, second]
   }
   return { ...state, phase: 'seleccion', offers, review: null, shop: null }
@@ -230,7 +245,9 @@ export function delegateContract(state: RunState): RunState {
 
 export function newRun(seed: string, deckId: DeckId): RunState {
   const deck = DECKS[deckId]
-  const cards: CardInstance[] = deck.cards.map((id, i) => ({ uid: `c${i}`, id }))
+  const cards: CardInstance[] = deck.cards.map((card, i) =>
+    typeof card === 'string' ? { uid: `c${i}`, id: card } : { uid: `c${i}`, id: card.id, cfg: [...card.cfg] },
+  )
   const bossRng = rngFor(seed, 'bosses')
   const bosses = BOSS_POOL.map((pool) => pick(bossRng, pool))
   const base: RunState = {
@@ -271,6 +288,7 @@ export function newRun(seed: string, deckId: DeckId): RunState {
     review: null,
     shop: null,
     history: [],
+    incidentLog: [],
   }
   return prepareSelection(base)
 }
@@ -381,6 +399,7 @@ export function previewDay(state: RunState): DayResult | null {
     seed: state.seed,
     isLastDay: day === TOTAL_DAYS - 1,
     escalated: round.escalated,
+    hideIncident: !incidentRevealed(state, day),
   })
 }
 
@@ -463,14 +482,20 @@ export function deploy(state: RunState): RunState {
 
 function closeContract(state: RunState): RunState {
   const { round, contract } = state
-  const n = cardCounter(round.board)
+  const board = effectiveBoard(round.board)
+  const n = cardCounter(board)
+  const cards = allCards(board)
+  const withCfg = (id: CardInstance['id'], cfg: ConfigId) => cards.some((c) => c.id === id && c.cfg?.includes(cfg))
   const grossProfit = round.days.reduce((sum, d) => sum + d.profit, 0)
   let auditPenalty = 0
-  if (contract.boss === 'auditoria' && !(n('iam') && n('kms') && n('cloudtrail')) && grossProfit > 0) {
-    auditPenalty = grossProfit * (n('guardduty') ? 0.15 : 0.3)
+  if (contract.boss === 'auditoria' && grossProfit > 0) {
+    const rdsOk = !n('rds') || cards.filter((c) => c.id === 'rds').every((c) => c.cfg?.includes('cifrado'))
+    const controls = [withCfg('iam', 'mfa'), withCfg('kms', 'rotacion'), n('cloudtrail') > 0, rdsOk]
+    const missing = controls.filter((ok) => !ok).length
+    auditPenalty = grossProfit * 0.1 * missing * (n('guardduty') ? 0.5 : 1)
   }
   let conditionPenalty = 0
-  const protectedData = (n('kms') && n('iam')) || n('macie')
+  const protectedData = (n('kms') && n('iam')) || n('macie') || withCfg('rds', 'cifrado')
   if (contract.condition === 'filtracion_datos' && !protectedData && grossProfit > 0) {
     conditionPenalty = grossProfit * 0.3
   }
@@ -483,7 +508,7 @@ function closeContract(state: RunState): RunState {
   const rewards: Reward[] = []
   let practices = state.practices
   if (won) {
-    rewards.push({ label: contract.boss ? 'Bono por superar el incidente' : 'Bono del cliente', amount: Math.round(contract.target * BALANCE.clientBonus * (contract.boss ? 2 : 1)) })
+    rewards.push({ label: contract.boss ? 'Bono por vencer al jefe' : 'Bono del cliente', amount: Math.round(contract.target * BALANCE.clientBonus * (contract.boss ? 2 : 1)) })
     if (noLossDay && practices.includes('etiquetas') && profit > 0) {
       rewards.push({ label: 'Etiquetas de costos', amount: Math.round(profit * BALANCE.tagsBonus) })
     }
@@ -502,8 +527,23 @@ function closeContract(state: RunState): RunState {
   if (anyCollapse) debtAdded.push('deuda_hotfix')
   if (computeOnBoard && !n('iam')) debtAdded.push('deuda_cve')
   if (n('lambda') >= 2 && !n('cloudwatch')) debtAdded.push('deuda_fatiga')
+  const hits = round.days.filter((d) => d.incidentOutcome === 'golpe').map((d) => d.incidentId)
+  if (hits.includes('ssrf')) debtAdded.push('deuda_cve')
+  if (hits.includes('puerto_22')) debtAdded.push('deuda_cve')
   let uidCounter = state.uidCounter
   const debtCards: CardInstance[] = debtAdded.map((id) => ({ uid: `c${uidCounter++}`, id }))
+  // Inspector encuentra y parchea una vulnerabilidad conocida del mazo.
+  let deck = [...state.deck, ...debtCards]
+  if (n('inspector')) {
+    const cve = deck.find((c) => c.id === 'deuda_cve')
+    if (cve) deck = deck.filter((c) => c.uid !== cve.uid)
+  }
+  const incidentLog: IncidentRecord[] = [
+    ...state.incidentLog,
+    ...round.days.flatMap((d) =>
+      d.incidentId && d.incidentOutcome ? [{ id: d.incidentId, outcome: d.incidentOutcome }] : [],
+    ),
+  ]
 
   const cashBefore = state.cash
   const cashAfter = Math.round(cashBefore + profit + rewards.reduce((sum, r) => sum + r.amount, 0))
@@ -518,7 +558,8 @@ function closeContract(state: RunState): RunState {
     cash: cashAfter,
     practices,
     syntheticStacks,
-    deck: [...state.deck, ...debtCards],
+    deck,
+    incidentLog,
     uidCounter,
     totalProfit: state.totalProfit + profit,
     lastBoard: allCards(round.board),
@@ -582,40 +623,85 @@ export function callSupport(state: RunState): RunState {
 
 // ---------- Tienda ----------
 
-const RARITY_WEIGHT = { inicial: 6, comun: 6, poco_comun: 3, rara: 1 } as const
+type ShopRarity = 'comun' | 'poco_comun' | 'rara' | 'legendaria'
+const SHOP_RARITIES: ShopRarity[] = ['comun', 'poco_comun', 'rara', 'legendaria']
+
+function rollRarity(rng: () => number, act: number): ShopRarity {
+  const odds = BALANCE.rarityOdds[act - 1] ?? BALANCE.rarityOdds[0] ?? [1, 0, 0, 0]
+  let roll = rng()
+  for (let i = 0; i < SHOP_RARITIES.length; i++) {
+    roll -= odds[i] ?? 0
+    if (roll < 0) return SHOP_RARITIES[i] ?? 'comun'
+  }
+  return 'comun'
+}
+
+const cardRarity = (id: CardInstance['id']): ShopRarity => {
+  const rarity = CARDS[id].rarity
+  return rarity === 'inicial' ? 'comun' : rarity
+}
+
+/** Cartas del mazo a las que se les puede aplicar esta configuración. */
+export function configTargets(state: RunState, configId: ConfigId): CardInstance[] {
+  return state.deck.filter((c) => configBlocker(c, configId) === null)
+}
 
 function generateShop(state: RunState, rerolls: number): ShopState {
   const rng = rngFor(state.seed, 'shop', state.act, state.contractIndex, rerolls)
-  const weighted: CardId[] = CARD_IDS.flatMap((id) => Array<CardId>(RARITY_WEIGHT[CARDS[id].rarity]).fill(id))
-  const cardIds: CardId[] = []
-  while (cardIds.length < 2) {
-    const id = pick(rng, weighted)
-    if (!cardIds.includes(id)) cardIds.push(id)
-  }
-  const available = PRACTICE_IDS.filter((id) => !state.practices.includes(id))
-  const practiceIds = shuffle(rng, available).slice(0, 2)
+  const items: ShopItem[] = []
 
-  // Antes del jefe final, la tienda siempre ofrece una contramedida.
-  const beforeFinal = state.act === 3 && state.contractIndex === 1
-  if (beforeFinal && !cardIds.includes('route53') && !practiceIds.includes('multi_region')) {
-    if (!state.practices.includes('multi_region')) practiceIds[0] = 'multi_region'
-    else cardIds[0] = 'route53'
+  // 2 servicios, a veces ya configurados (la única forma de conseguir lo que se elige al crear).
+  const cardIds: CardInstance['id'][] = []
+  for (let tries = 0; cardIds.length < 2 && tries < 50; tries++) {
+    const rarity = rollRarity(rng, state.act)
+    const pool = CARD_IDS.filter((id) => cardRarity(id) === rarity && !cardIds.includes(id))
+    if (pool.length > 0) cardIds.push(pick(rng, pool))
   }
-
-  const items: ShopItem[] = [
-    ...cardIds.map((cardId): ShopItem => ({
+  for (const cardId of cardIds) {
+    let cfg: ConfigId[] | undefined
+    if (rng() < 0.35) {
+      const options = CONFIG_IDS.filter((c) => configBlocker({ id: cardId }, c, true) === null)
+      if (options.length > 0) cfg = [pick(rng, options)]
+    }
+    const cfgPrice = cfg ? (BALANCE.configPrice[CONFIGS[cfg[0] as ConfigId].rarity] ?? 2) : 0
+    items.push({
       kind: 'card',
       cardId,
-      price: priceOf(state, BALANCE.cardPrice[CARDS[cardId].rarity]),
+      ...(cfg ? { cfg } : {}),
+      price: priceOf(state, BALANCE.cardPrice[CARDS[cardId].rarity] + cfgPrice),
       sold: false,
-    })),
-    ...practiceIds.map((practiceId): ShopItem => ({
-      kind: 'practice',
-      practiceId,
-      price: priceOf(state, PRACTICES[practiceId].price),
+    })
+  }
+
+  // 3 configuraciones, preferentemente aplicables a tu mazo.
+  const useful = CONFIG_IDS.filter((c) => !CONFIGS[c].onlyNew && configTargets(state, c).length > 0)
+  const configIds: ConfigId[] = []
+  for (let tries = 0; configIds.length < 3 && tries < 60; tries++) {
+    const rarity = rollRarity(rng, state.act)
+    const pool = useful.filter((c) => CONFIGS[c].rarity === rarity && !configIds.includes(c))
+    if (pool.length > 0) configIds.push(pick(rng, pool))
+  }
+  for (const configId of configIds) {
+    items.push({
+      kind: 'config',
+      configId,
+      price: priceOf(state, BALANCE.configPrice[CONFIGS[configId].rarity]),
       sold: false,
-    })),
-  ]
+    })
+  }
+
+  // 1 buena práctica (antes del jefe final, la contramedida de región).
+  const available = PRACTICE_IDS.filter((id) => !state.practices.includes(id))
+  let practiceId = available.length > 0 ? pick(rng, available) : null
+  const beforeFinal = state.act === 3 && state.contractIndex === 1
+  if (beforeFinal && !state.practices.includes('multi_region')) practiceId = 'multi_region'
+  if (practiceId) {
+    items.push({ kind: 'practice', practiceId, price: priceOf(state, PRACTICES[practiceId].price), sold: false })
+  }
+  if (beforeFinal && !state.deck.some((c) => c.id === 'route53') && !cardIds.includes('route53')) {
+    items.push({ kind: 'card', cardId: 'route53', price: priceOf(state, BALANCE.cardPrice.comun), sold: false })
+  }
+
   const upgrades = UPGRADE_IDS.filter((id) => !state.upgrades.includes(id))
   if (upgrades.length > 0) {
     items.push({
@@ -636,21 +722,37 @@ export function canBuy(state: RunState, index: number): boolean {
   const item = state.shop?.items[index]
   if (state.phase !== 'tienda' || !item || item.sold || state.cash < item.price) return false
   if (item.kind === 'practice' && state.practices.length >= BALANCE.maxPractices) return false
+  if (item.kind === 'config' && configTargets(state, item.configId).length === 0) return false
   return true
+}
+
+/** Compra una configuración y la aplica a una carta del mazo. */
+export function buyConfig(state: RunState, index: number, uid: string): RunState {
+  const shop = state.shop
+  const item = shop?.items[index]
+  if (!shop || !item || item.kind !== 'config' || !canBuy(state, index)) return state
+  const card = state.deck.find((c) => c.uid === uid)
+  if (!card || configBlocker(card, item.configId) !== null) return state
+  const items = shop.items.map((it, i) => (i === index ? { ...it, sold: true } : it))
+  return {
+    ...state,
+    cash: state.cash - item.price,
+    shop: { ...shop, items },
+    deck: state.deck.map((c) => (c.uid === uid ? { ...c, cfg: [...(c.cfg ?? []), item.configId] } : c)),
+  }
 }
 
 export function buy(state: RunState, index: number): RunState {
   const shop = state.shop
   const item = shop?.items[index]
   if (!shop || !item || !canBuy(state, index)) return state
+  if (item.kind === 'config') return state
   const items = shop.items.map((it, i) => (i === index ? { ...it, sold: true } : it))
   let next: RunState = { ...state, cash: state.cash - item.price, shop: { ...shop, items } }
   if (item.kind === 'card') {
-    next = {
-      ...next,
-      deck: [...next.deck, { uid: `c${next.uidCounter}`, id: item.cardId }],
-      uidCounter: next.uidCounter + 1,
-    }
+    const card: CardInstance = { uid: `c${next.uidCounter}`, id: item.cardId }
+    if (item.cfg) card.cfg = [...item.cfg]
+    next = { ...next, deck: [...next.deck, card], uidCounter: next.uidCounter + 1 }
   } else if (item.kind === 'practice') {
     next = {
       ...next,

@@ -14,6 +14,8 @@ export interface CardDef {
   debt?: number
   /** Ilustración propia (si no, se usa la de su capa). */
   art?: string
+  /** Variante que se obtiene con una configuración (no se vende como carta suelta). */
+  variant?: boolean
   capacityText: string
   effect: string
   concept: string
@@ -53,7 +55,7 @@ export const CARDS: Record<CardId, CardDef> = {
     pillar: 'seguridad',
     fixed: 0,
     variable: 0.05,
-    rarity: 'inicial',
+    rarity: 'rara',
     capacityText: '—',
     effect: 'Throttling: tu servicio nunca colapsa por sobrecarga.',
     concept: 'Puerta de entrada de APIs con limitación de solicitudes (HTTP 429) y autorización.',
@@ -80,11 +82,12 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'inicial',
     art: 'carta-ec2-m',
     capacityText: '100k fija',
-    effect: 'Propósito general. Capacidad fija y zonal: barata si la usas a fondo, cara si está ociosa.',
+    effect: 'Propósito general. Capacidad fija y zonal. Configúrala: tipo (t, c, r, i, g), Auto Scaling, Spot, Multi-AZ.',
     concept: 'Servidores virtuales: pagas por hora encendida, uses o no su capacidad.',
   },
   ec2_t: {
     id: 'ec2_t',
+    variant: true,
     name: 'EC2 t',
     layer: 'computo',
     pillar: 'rendimiento',
@@ -98,6 +101,7 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   ec2_r: {
     id: 'ec2_r',
+    variant: true,
     name: 'EC2 r',
     layer: 'computo',
     pillar: 'rendimiento',
@@ -111,6 +115,7 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   ec2_i: {
     id: 'ec2_i',
+    variant: true,
     name: 'EC2 i',
     layer: 'computo',
     pillar: 'rendimiento',
@@ -124,6 +129,7 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   ec2_g: {
     id: 'ec2_g',
+    variant: true,
     name: 'EC2 g',
     layer: 'computo',
     pillar: 'rendimiento',
@@ -137,6 +143,7 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   ec2_c: {
     id: 'ec2_c',
+    variant: true,
     name: 'EC2 c',
     layer: 'computo',
     pillar: 'rendimiento',
@@ -155,7 +162,7 @@ export const CARDS: Record<CardId, CardDef> = {
     pillar: 'excelencia',
     fixed: 0,
     variable: 0.35,
-    rarity: 'inicial',
+    rarity: 'rara',
     capacityText: 'Escala hasta 300k',
     effect: 'Elástica y regional. Nunca colapsa: al llegar a su cuota limita solicitudes.',
     concept: 'Cómputo serverless: pagas por invocación; escala solo hasta la cuota de concurrencia.',
@@ -191,7 +198,7 @@ export const CARDS: Record<CardId, CardDef> = {
     pillar: 'rendimiento',
     fixed: 0,
     variable: 0.1,
-    rarity: 'inicial',
+    rarity: 'rara',
     capacityText: 'Escala hasta 400k',
     effect: 'Base de datos elástica y regional, se paga por solicitud.',
     concept: 'NoSQL clave-valor administrada; en modo bajo demanda pagas por lectura y escritura.',
@@ -205,7 +212,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'inicial',
     capacityText: '120k fija',
-    effect: 'Cumple «relacional». Capacidad fija y zonal (salvo con Multi-AZ).',
+    effect: 'Cumple «relacional». Capacidad fija y zonal. Configúrala: PITR, Multi-AZ, réplica, Proxy.',
     concept: 'Base de datos relacional administrada; una instancia Single-AZ vive en una sola zona.',
   },
   elasticache: {
@@ -390,6 +397,7 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   glacier: {
     id: 'glacier',
+    variant: true,
     name: 'S3 Glacier',
     layer: 'datos',
     pillar: 'sostenibilidad',
@@ -403,6 +411,7 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   rds_proxy: {
     id: 'rds_proxy',
+    variant: true,
     name: 'RDS Proxy',
     layer: 'datos',
     pillar: 'fiabilidad',
@@ -482,6 +491,90 @@ export const CARDS: Record<CardId, CardDef> = {
     effect: 'Deuda técnica: −0,15 Satisfacción mientras esté en tu mano. Refactorízala o desmantélala.',
     concept: 'Muchas funciones sin monitoreo: el equipo apaga incendios a ciegas y se agota.',
   },
+  secretsmanager: {
+    id: 'secretsmanager',
+    name: 'Secrets Manager',
+    layer: 'seguridad',
+    pillar: 'seguridad',
+    fixed: 1,
+    variable: 0,
+    rarity: 'poco_comun',
+    capacityText: '—',
+    effect: 'Anula «Contraseña de la base en un log».',
+    concept: 'Guarda contraseñas y tokens fuera del código y los rota de forma automática.',
+  },
+  shield: {
+    id: 'shield',
+    name: 'Shield Advanced',
+    layer: 'seguridad',
+    pillar: 'seguridad',
+    fixed: 20,
+    variable: 0,
+    rarity: 'legendaria',
+    capacityText: '—',
+    effect: 'Bloquea bots y DDoS aunque no tengas WAF, y no pagas el tráfico basura. Muy caro.',
+    concept: 'Protección DDoS avanzada con protección de costos. Shield Standard ya viene gratis con todas las cuentas.',
+  },
+  inspector: {
+    id: 'inspector',
+    name: 'Inspector',
+    layer: 'seguridad',
+    pillar: 'seguridad',
+    fixed: 1,
+    variable: 0,
+    rarity: 'poco_comun',
+    capacityText: '—',
+    effect: 'Al cerrar el contrato elimina una carta «CVE sin parchear» de tu mazo.',
+    concept: 'Escanea vulnerabilidades conocidas en EC2, imágenes de contenedores y Lambda.',
+  },
+  awsconfig: {
+    id: 'awsconfig',
+    name: 'AWS Config',
+    layer: 'seguridad',
+    pillar: 'excelencia',
+    fixed: 2,
+    variable: 0,
+    rarity: 'poco_comun',
+    capacityText: '—',
+    effect: 'Anula «Puerto 22 abierto al mundo».',
+    concept: 'Registra cada cambio de configuración y evalúa reglas de cumplimiento; puede corregir solo.',
+  },
+  backup: {
+    id: 'backup',
+    name: 'AWS Backup',
+    layer: 'seguridad',
+    pillar: 'fiabilidad',
+    fixed: 2,
+    variable: 0,
+    rarity: 'rara',
+    capacityText: '—',
+    effect: 'Respaldo de todas tus bases y buckets: cuenta como PITR y Versionado ante los eventos.',
+    concept: 'Centraliza los respaldos de RDS, DynamoDB, EBS, S3 y otros servicios con una sola política.',
+  },
+  ssm: {
+    id: 'ssm',
+    name: 'Systems Manager',
+    layer: 'seguridad',
+    pillar: 'excelencia',
+    fixed: 0,
+    variable: 0,
+    rarity: 'comun',
+    capacityText: '—',
+    effect: 'Anula «Puerto 22 abierto al mundo»: entras a tus EC2 sin SSH.',
+    concept: 'Session Manager da acceso a las instancias sin abrir puertos ni usar llaves SSH.',
+  },
+  vpc_endpoint: {
+    id: 'vpc_endpoint',
+    name: 'VPC Endpoint',
+    layer: 'integracion',
+    pillar: 'costos',
+    fixed: 0,
+    variable: 0,
+    rarity: 'comun',
+    capacityText: '—',
+    effect: 'Anula «La factura del NAT Gateway».',
+    concept: 'Conecta tu VPC con S3 y DynamoDB sin pasar por internet; los de tipo gateway son gratis.',
+  },
   budgets: {
     id: 'budgets',
     name: 'AWS Budgets',
@@ -498,8 +591,8 @@ export const CARDS: Record<CardId, CardDef> = {
 
 export const ALL_CARD_IDS = Object.keys(CARDS) as CardId[]
 
-/** Cartas de servicio (sin las de deuda técnica): las que aparecen en tienda y bonos. */
-export const CARD_IDS = ALL_CARD_IDS.filter((id) => !CARDS[id].debt)
+/** Cartas de servicio que se venden en la tienda (sin deuda ni variantes de configuración). */
+export const CARD_IDS = ALL_CARD_IDS.filter((id) => !CARDS[id].debt && !CARDS[id].variant)
 
 export const isDebt = (id: CardId) => (CARDS[id].debt ?? 0) > 0
 

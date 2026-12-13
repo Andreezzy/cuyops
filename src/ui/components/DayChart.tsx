@@ -1,16 +1,16 @@
 import { motion } from 'motion/react'
+import { INCIDENTS } from '../../content/incidents.ts'
 import { BALANCE, EVENTS } from '../../content/world.ts'
-import { revealsThreats, visibleUntil } from '../../engine/run.ts'
+import { incidentRevealed, visibleUntil } from '../../engine/run.ts'
 import type { DayEvent, RunState } from '../../engine/types.ts'
 import { fmtK, fmtMoney } from '../format.ts'
 
-const EVENT_TAG: Record<DayEvent, string> = { campana: '×3', viral: '×5', feriado: '÷3', bots: 'BOT' }
+const EVENT_TAG: Record<DayEvent, string> = { campana: '×3', viral: '×5', feriado: '÷3' }
 
 /** Pronóstico de demanda y resultados día por día. */
 export function DayChart({ run }: { run: RunState }) {
   const { contract, round } = run
   const revealedUntil = visibleUntil(run)
-  const threats = revealsThreats(run)
   const max = Math.max(...contract.demand, 1)
 
   return (
@@ -20,10 +20,11 @@ export function DayChart({ run }: { run: RunState }) {
         const revealed = day < revealedUntil || result !== undefined
         const revealedEvent = day < revealedUntil || round.days[day] !== undefined
         const rawEvent = contract.events[day]
-        const isThreat =
-          rawEvent === 'bots' ||
-          (contract.condition === 'ddos' && (day === contract.conditionDay || day === contract.conditionDay + 1))
-        const event = revealedEvent || (threats && rawEvent === 'bots') ? rawEvent : null
+        const event = revealedEvent ? rawEvent : null
+        // El evento sorpresa: se ve antes solo con su detector; después, con su resultado.
+        const incidentId = contract.incidents[day]
+        const warned = !result && incidentId && incidentRevealed(run, day) ? INCIDENTS[incidentId] : null
+        const past = result?.incidentId ? INCIDENTS[result.incidentId] : null
         const bossDay =
           (contract.boss === 'black_friday' && (day === 3 || day === 4)) ||
           (contract.boss === 'falla_az' && day === 2) ||
@@ -39,9 +40,20 @@ export function DayChart({ run }: { run: RunState }) {
                   {EVENT_TAG[event]}
                 </span>
               )}
-              {threats && isThreat && !event && (
-                <span className="tag-event tag-threat" title="GuardDuty detectó amenazas este día">
-                  BOT
+              {warned && (
+                <span
+                  className="tag-event tag-threat"
+                  title={`${warned.detector === 'guardduty' ? 'GuardDuty' : 'CloudWatch'} avisa: ${warned.name}`}
+                >
+                  ⚠
+                </span>
+              )}
+              {past && result && (
+                <span
+                  className={`tag-event ${result.incidentOutcome === 'golpe' ? 'tag-threat' : 'tag-safe'}`}
+                  title={`${past.name}: ${result.incidentOutcome === 'golpe' ? 'te golpeó' : result.incidentOutcome === 'defendido' ? 'defendido' : 'no te afectó'}`}
+                >
+                  {result.incidentOutcome === 'golpe' ? '⚠' : '✓'}
                 </span>
               )}
               {bossDay && (

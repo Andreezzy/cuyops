@@ -1,12 +1,15 @@
 import { motion } from 'motion/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { CARDS } from '../../content/cards.ts'
-import type { CardId } from '../../engine/types.ts'
+import { CONFIGS, effectiveId } from '../../content/configs.ts'
+import type { CardId, ConfigId } from '../../engine/types.ts'
 import { LAYER_INFO, PILLAR_INFO, costLabel } from '../format.ts'
 import { Sprite } from './Sprite.tsx'
 
 interface CardProps {
   id: CardId
+  /** Configuraciones de esta carta (cambian el servicio efectivo, por ejemplo EC2 + tipo c). */
+  cfg?: readonly ConfigId[]
   compact?: boolean
   selected?: boolean
   disabled?: boolean
@@ -21,7 +24,8 @@ interface CardProps {
 }
 
 export function Card({
-  id,
+  id: baseId,
+  cfg = [],
   compact,
   selected,
   disabled,
@@ -33,8 +37,31 @@ export function Card({
   corner,
   layoutId,
 }: CardProps) {
+  const id = effectiveId(baseId, cfg)
   const def = CARDS[id]
   const layer = LAYER_INFO[def.layer]
+  // El tipo de instancia ya se ve en el nombre (EC2 c); el resto de configuraciones va en chips.
+  const chips = cfg.filter((c) => CONFIGS[c].group !== 'tipo')
+  const chipList =
+    chips.length > 0 ? (
+      <span className="card-cfgs">
+        {chips.map((c) => (
+          <span key={c} className="cfg-chip" title={`${CONFIGS[c].name}: ${CONFIGS[c].effect}`}>
+            {CONFIGS[c].short}
+          </span>
+        ))}
+      </span>
+    ) : null
+  const tipCfg =
+    cfg.length > 0 ? (
+      <span className="tip-cfgs">
+        {cfg.map((c) => (
+          <span key={c}>
+            ⚙ <b>{CONFIGS[c].name}.</b> {CONFIGS[c].effect}
+          </span>
+        ))}
+      </span>
+    ) : null
   const className = [
     'card',
     `layer-${def.layer}`,
@@ -54,7 +81,7 @@ export function Card({
       </span>
       <span className="card-text">
         <span className="card-name">{def.name}</span>
-        <span className="card-cost">{costLabel(id)}</span>
+        {chipList ?? <span className="card-cost">{costLabel(id, cfg)}</span>}
       </span>
     </span>
   ) : (
@@ -71,12 +98,14 @@ export function Card({
         <Sprite name={def.art ?? layer.art} fallback={layer.art} size={56} />
       </span>
       <span className="card-name">{def.name}</span>
+      {chipList}
       {def.capacityText !== '—' && <span className="card-cap">{def.capacityText}</span>}
-      <span className="card-cost">{costLabel(id)}</span>
+      <span className="card-cost">{costLabel(id, cfg)}</span>
       <span className="card-effect">{def.effect}</span>
       <span className="card-tip" role="tooltip">
         <strong>{def.name}</strong>
         {def.effect}
+        {tipCfg}
         <em>{def.concept}</em>
       </span>
     </span>
@@ -87,7 +116,7 @@ export function Card({
       layout
       layoutId={layoutId}
       className={className}
-      title={`${def.name}: ${def.concept}`}
+      title={`${def.name}${cfg.length > 0 ? ` (${cfg.map((c) => CONFIGS[c].name).join(', ')})` : ''}: ${def.concept}`}
       initial={{ opacity: 0, y: 24, rotate: tilt }}
       animate={{ opacity: 1, y: selected ? -14 : 0, rotate: selected ? 0 : tilt * 0.4 }}
       whileHover={onClick && !disabled ? { y: -10, rotate: -tilt, scale: 1.04 } : undefined}

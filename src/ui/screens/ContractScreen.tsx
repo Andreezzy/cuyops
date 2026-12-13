@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { CARDS } from '../../content/cards.ts'
+import { INCIDENTS } from '../../content/incidents.ts'
 import { BALANCE, BOSSES, COMBOS, REQUIREMENTS } from '../../content/world.ts'
 import * as engine from '../../engine/run.ts'
-import { cardCounter, isRequirementMet } from '../../engine/simulate.ts'
+import { cardCounter, effectiveBoard, isRequirementMet } from '../../engine/simulate.ts'
 import { LAYERS, PILLARS, type DayResult, type RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { Card } from '../components/Card.tsx'
@@ -30,7 +31,7 @@ export function ContractScreen({ run }: { run: RunState }) {
 
 function ContractPanel({ run }: { run: RunState }) {
   const { contract, round } = run
-  const n = cardCounter(round.board)
+  const board = effectiveBoard(round.board)
   const profit = round.days.reduce((sum, d) => sum + d.profit, 0)
   const progress = Math.max(0, Math.min(1, profit / contract.target))
   return (
@@ -40,7 +41,7 @@ function ContractPanel({ run }: { run: RunState }) {
       <p className="muted small">{contract.description}</p>
       {contract.boss && (
         <div className="boss-box">
-          <Sprite name={`jefe-${contract.boss}`} size={56} />
+          <Sprite name={`jefe-${contract.boss}`} fallback="cuy-panico" size={56} />
           <div>
             <strong>{BOSSES[contract.boss].name}</strong>
             <p>{BOSSES[contract.boss].rule}</p>
@@ -62,7 +63,7 @@ function ContractPanel({ run }: { run: RunState }) {
       {contract.requirements.length === 0 && <p className="muted">Ninguno.</p>}
       <ul className="reqs">
         {contract.requirements.map((req) => {
-          const met = isRequirementMet(req, n, engine.modifiersOf(run))
+          const met = isRequirementMet(req, board)
           return (
             <li key={req} className={met ? 'met' : 'unmet'}>
               <span className="req-mark">{met ? '✓' : '✗'}</span> {REQUIREMENTS[req].name}
@@ -71,9 +72,9 @@ function ContractPanel({ run }: { run: RunState }) {
           )
         })}
         {contract.condition === 'cambio_requisitos' && contract.extraRequirement && (
-          <li className={isRequirementMet(contract.extraRequirement, n, engine.modifiersOf(run)) ? 'met' : 'unmet'}>
+          <li className={isRequirementMet(contract.extraRequirement, board) ? 'met' : 'unmet'}>
             <span className="req-mark">
-              {isRequirementMet(contract.extraRequirement, n, engine.modifiersOf(run)) ? '✓' : '✗'}
+              {isRequirementMet(contract.extraRequirement, board) ? '✓' : '✗'}
             </span>{' '}
             {REQUIREMENTS[contract.extraRequirement].name}
             <span className="muted"> · desde el día {contract.conditionDay + 1}</span>
@@ -126,6 +127,7 @@ function BoardView({ run }: { run: RunState }) {
                     key={card.uid}
                     layoutId={card.uid}
                     id={card.id}
+                    cfg={card.cfg}
                     compact
                     index={i}
                     corner={
@@ -204,10 +206,21 @@ function SidePanel({ run }: { run: RunState }) {
   const supported = round.supportAt === round.deployIndex
   const tip = supported ? advice(run, preview) : reaction(run, preview)
   const supportCost = engine.supportPrice(run)
+  const nextIndex = round.deployIndex * BALANCE.daysPerDeploy
+  const nextIncident = run.contract.incidents[nextIndex]
+  const warned = nextIncident && engine.incidentRevealed(run, nextIndex) ? INCIDENTS[nextIncident] : null
   return (
     <section className="px-panel side-panel" aria-label="Pronóstico y vista previa">
       <div className="panel-title">Pronóstico</div>
       <DayChart run={run} />
+      {preview && warned && (
+        <div className="incident-warning" role="status">
+          <strong>
+            ⚠ {warned.detector === 'guardduty' ? 'GuardDuty' : 'CloudWatch'} avisa para el día {nextDay}: {warned.name}
+          </strong>
+          <span className="small">Defensa: {warned.defense}</span>
+        </div>
+      )}
       {preview && (
         <div className="preview">
           <h3>Vista previa del día {nextDay}</h3>
@@ -369,6 +382,7 @@ function HandView({ run }: { run: RunState }) {
               key={card.uid}
               layoutId={card.uid}
               id={card.id}
+              cfg={card.cfg}
               index={i}
               floating
               selected={selecting && selected.includes(card.uid)}
