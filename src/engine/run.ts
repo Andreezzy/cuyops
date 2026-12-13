@@ -14,7 +14,7 @@ import {
 import { INCIDENT_IDS, INCIDENTS } from '../content/incidents.ts'
 import { PRACTICE_IDS, PRACTICES, UPGRADE_IDS } from '../content/practices.ts'
 import { CONSULTANT_FEE, TEAM, TEAM_IDS, TEAM_SLOTS } from '../content/team.ts'
-import { BALANCE, BOSS_POOL, DECKS } from '../content/world.ts'
+import { BALANCE, BOSS_POOL, DECKS, priceForAct } from '../content/world.ts'
 import { generateContract } from './contract.ts'
 import { resolveIncident } from './incidents.ts'
 import { pick, rngFor, shuffle } from './rng.ts'
@@ -115,7 +115,7 @@ export function slotsOf(state: RunState): Record<Layer, number> {
 
 /** Precio en $ de algo que vale `units` unidades, según el acto actual. */
 export function priceOf(state: RunState, units: number): number {
-  return Math.round(units * BALANCE.priceUnit * (BALANCE.actPriceMult[state.act - 1] ?? 1))
+  return priceForAct(state.act, units)
 }
 
 export function isFinalContract(state: RunState): boolean {
@@ -856,7 +856,12 @@ export function canBuy(state: RunState, index: number): boolean {
 }
 
 export function teamSellValue(state: RunState, id: TeamId): number {
-  return Math.floor(priceOf(state, TEAM[id].price) / 2)
+  return teamSellValueForAct(state.act, id)
+}
+
+/** Lo que devuelve despedir a un integrante en un acto: la mitad de su precio. */
+export function teamSellValueForAct(act: number, id: TeamId): number {
+  return Math.floor(priceForAct(act, TEAM[id].price) / 2)
 }
 
 /**

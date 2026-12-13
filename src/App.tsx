@@ -1,8 +1,9 @@
-import { MotionConfig } from 'motion/react'
+import { AnimatePresence, MotionConfig } from 'motion/react'
 import { useEffect } from 'react'
 import type { DeckId } from './engine/types.ts'
 import { useGame } from './store/game.ts'
 import { TopBar } from './ui/components/TopBar.tsx'
+import { CatalogScreen } from './ui/screens/CatalogScreen.tsx'
 import { TutorialCoach } from './ui/components/TutorialCoach.tsx'
 import { useGameSounds } from './ui/useGameSounds.ts'
 import { ContractScreen } from './ui/screens/ContractScreen.tsx'
@@ -33,11 +34,13 @@ function useUrlStart() {
 export default function App() {
   const run = useGame((s) => s.run)
   const simDays = useGame((s) => s.simDays)
+  const catalogOpen = useGame((s) => s.catalogOpen)
   useUrlStart()
   useGameSounds()
 
   let screen
   const fit = !!run && (run.phase === 'contrato' || !!simDays)
+  const mainClass = fit ? 'is-fit' : !run ? 'is-title-fit' : ''
   if (!run) screen = <TitleScreen />
   else if (run.phase === 'seleccion') screen = <GuardBoardScreen run={run} />
   else if (run.phase === 'contrato' || simDays) screen = <ContractScreen run={run} />
@@ -49,8 +52,9 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="app">
         {run && run.phase !== 'victoria' && run.phase !== 'derrota' && <TopBar run={run} />}
-        <main className={fit ? 'is-fit' : ''}>{screen}</main>
-        <TutorialCoach run={run} simDays={simDays} />
+        <main className={mainClass}>{screen}</main>
+        <AnimatePresence>{catalogOpen && <CatalogScreen />}</AnimatePresence>
+        <TutorialCoach run={catalogOpen ? null : run} simDays={simDays} />
       </div>
     </MotionConfig>
   )

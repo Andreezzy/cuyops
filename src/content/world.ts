@@ -80,6 +80,16 @@ export const BALANCE = {
   conditionChance: [0.6, 1, 1],
 }
 
+/** Precio en $ de algo que vale `units` unidades en un acto (la tienda, refactorizar, desmantelar…). */
+export function priceForAct(act: number, units: number): number {
+  return Math.round(units * BALANCE.priceUnit * (BALANCE.actPriceMult[act - 1] ?? 1))
+}
+
+/** «$25 / $63 / $150»: el precio en los actos 1, 2 y 3. */
+export function pricesByActText(units: number): string {
+  return BALANCE.actPriceMult.map((_, i) => `$${priceForAct(i + 1, units)}`).join(' / ')
+}
+
 // ---------- Combos ----------
 export interface ComboDef {
   id: ComboId

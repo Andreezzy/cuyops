@@ -446,7 +446,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'comun',
     art: 'carta-codedeploy',
     capacityText: '—',
-    effect: 'Despliegue azul/verde con rollback: anula «Despliegue defectuoso».',
+    effect: 'Despliegue azul/verde con rollback: anula el evento «Despliegue roto».',
     concept: 'Automatiza despliegues y revierte solo si algo sale mal.',
   },
   deuda_hotfix: {

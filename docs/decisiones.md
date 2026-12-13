@@ -76,6 +76,15 @@
 
 - **Efectos sintetizados con WebAudio**, estilo chiptune (`src/ui/sound.ts`): sin archivos de audio, sin dependencias y sin licencias que revisar. Suenan los clics, colocar y quitar cartas, desplegar, cada día de la simulación (moneda, pérdida, colapso, alarma de evento o escudo si lo defendiste), cumplir o fallar un contrato, comprar, contratar Equipo, victoria, derrota y cada consejo del cuy.
 - **Botón de silencio** en la barra superior («♪ Sí / ♪ No») y casilla «Sonido» en la portada; se guarda en `localStorage` (`cuyops-sonido`). El contexto de audio se crea con el primer clic, como exigen los navegadores.
+
+## 2026-12-13 · Manual de cartas y portada en dos columnas (PR #1, Noe)
+
+- **Manual de Guardia:** catálogo de los servicios, el Equipo, la deuda técnica, los jefes y las buenas prácticas, con un visor 3D y una mesa para probar configuraciones. Se abre desde la portada o desde la barra superior durante una partida, sin perderla.
+- **Una sola fuente de verdad:** el manual toma nombres, efectos, costos y configuraciones de `src/content/`. Los precios por acto usan `priceForAct` (la misma fórmula del motor) y la mesa usa `configBlocker`, las mismas reglas de ranuras que el juego. Las tablas de qué carta defiende cada evento (`src/content/catalog.ts`) replican los matices de `src/engine/incidents.ts` (defiende, solo atenúa o defiende con una condición): si cambia el motor, hay que actualizarlas.
+- **Portada en dos columnas** que entra sin scroll a 1268×728; si la ventana es más baja, se desplaza en vez de cortarse.
+
+## 2026-12-13 · Ajustes de EC2 y mazos tras la prueba de juego
+
 - **El tipo t está disponible desde el inicio** (13 dic, prueba de juego: «tengo EC2 m y no puedo bajarle»). Toda EC2 del tablero muestra el botón «m ⇄» desde el primer contrato para bajar a la instancia barata; en la tienda solo se desbloquean los tipos potentes (c, r, i, g). Un consejo del cuy señala el botón la primera vez.
 - **Mazos iniciales con EC2 t** (13 dic, prueba de juego: «¿no deberíamos comenzar con el tipo t?»). En el acto 1 la demanda ronda 50k por día y dos EC2 m (200k) era pagar de más. Startup empieza con 2 EC2 t; Corporativo y Fintech, con 1 EC2 m y 1 EC2 t. Para compensar, la meta del acto 1 sube a 0,8 / 0,95 / 1,4. Bot (300 partidas): Startup 20 %, Corporativo 20 %, Fintech 2 %.
 - **Todos los mazos empiezan con la misma arquitectura base** (13 dic, prueba de juego: el mazo no debe decidir qué instancias «puedes pagar»). Todos traen ALB, 2 EC2 t, RDS, S3, SQS, IAM y CloudWatch, sin configuraciones; lo que se mejora se compra en la tienda. El mazo solo cambia la caja y una ventaja:

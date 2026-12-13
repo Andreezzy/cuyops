@@ -7,6 +7,10 @@ interface GameStore {
   run: RunState | null
   /** Días recién simulados que la interfaz está animando. */
   simDays: DayResult[] | null
+  /** Visor interactivo del catálogo de cartas («Manual de Guardia»). */
+  catalogOpen: boolean
+  openCatalog: () => void
+  closeCatalog: () => void
   start: (seed: string, deckId: DeckId) => void
   choose: (index: number) => void
   delegate: () => void
@@ -42,7 +46,10 @@ export const useGame = create<GameStore>()(
       return {
         run: null,
         simDays: null,
-        start: (seed, deckId) => set({ run: engine.newRun(seed, deckId), simDays: null }),
+        catalogOpen: false,
+        openCatalog: () => set({ catalogOpen: true }),
+        closeCatalog: () => set({ catalogOpen: false }),
+        start: (seed, deckId) => set({ run: engine.newRun(seed, deckId), simDays: null, catalogOpen: false }),
         choose: (index) => update((r) => engine.chooseContract(r, index)),
         delegate: () => update(engine.delegateContract),
         place: (uid) => update((r) => engine.placeCard(r, uid)),
@@ -70,7 +77,7 @@ export const useGame = create<GameStore>()(
         removeCard: (uid) => update((r) => engine.removeCard(r, uid)),
         reroll: () => update(engine.reroll),
         leaveShop: () => update(engine.leaveShop),
-        quit: () => set({ run: null, simDays: null }),
+        quit: () => set({ run: null, simDays: null, catalogOpen: false }),
       }
     },
     {
