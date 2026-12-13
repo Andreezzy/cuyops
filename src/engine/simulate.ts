@@ -1,5 +1,5 @@
 // Simulación de un día de operación. Función pura y determinista.
-import { CARDS, FIXED_COMPUTE, MANAGED } from '../content/cards.ts'
+import { CARDS, EC2_IDS, FIXED_COMPUTE, MANAGED } from '../content/cards.ts'
 import { BALANCE, BOTS_JUNK } from '../content/world.ts'
 import { rngFor } from './rng.ts'
 import {
@@ -43,9 +43,10 @@ export function detectCombos(n: CardCounter): ComboId[] {
   const combos: ComboId[] = []
   if (has('apigateway') && has('lambda') && has('dynamodb')) combos.push('serverless')
   if (has('cloudfront') && has('s3')) combos.push('estatico')
-  if (has('alb') && has('ec2') && has('rds')) combos.push('tres_capas')
+  const hasEc2 = EC2_IDS.some(has)
+  if (has('alb') && hasEc2 && has('rds')) combos.push('tres_capas')
   if (has('alb') && has('fargate')) combos.push('contenedores')
-  if (has('sqs') && (has('ec2') || has('lambda') || has('fargate'))) combos.push('desacoplado')
+  if (has('sqs') && (hasEc2 || has('lambda') || has('fargate'))) combos.push('desacoplado')
   if (has('sns') && has('sqs')) combos.push('fanout')
   if (has('stepfunctions') && n('lambda') >= 2) combos.push('orquestacion')
   if (has('cloudfront') && has('waf')) combos.push('perimetro')
@@ -75,7 +76,8 @@ export function isRequirementMet(req: Requirement, n: CardCounter, mods: Modifie
       return has('kms') && has('cloudtrail')
     case 'alta_disponibilidad': {
       const multiAz = mods.practices.includes('multi_az')
-      const zonal = has('ec2') || has('rds') || has('elasticache') || (has('fargate') && !has('alb'))
+      const zonal =
+        EC2_IDS.some(has) || has('rds') || has('elasticache') || (has('fargate') && !has('alb'))
       return !zonal || multiAz
     }
   }
@@ -89,9 +91,30 @@ interface ComputeUnit {
   fixed: boolean
 }
 
+/** Requisitos vigentes ese día (incluye el agregado por «Cambio de requisitos»). */
+export function requirementsOn(contract: Contract, day: number): Requirement[] {
+  const extra = contract.condition === 'cambio_requisitos' ? contract.extraRequirement : null
+  return extra && day >= contract.conditionDay ? [...contract.requirements, extra] : contract.requirements
+}
+
+function withoutCard(board: Board, id: CardId): Board {
+  const next = { ...board }
+  for (const layer of LAYERS) next[layer] = board[layer].filter((c) => c.id !== id)
+  return next
+}
+
 export function simulateDay(ctx: DayContext): DayResult {
-  const { board, contract, day, mods, queueIn, seed, isLastDay } = ctx
+  const { contract, day, mods, queueIn, seed, isLastDay } = ctx
   const notes: NoteCode[] = []
+  const cond = contract.condition
+  const condDay = contract.conditionDay
+  // Incidente de servicio: ese día el servicio afectado no existe.
+  const incidentToday = cond === 'incidente_servicio' && day === condDay && contract.conditionTarget !== null
+  const board =
+    incidentToday && contract.conditionTarget ? withoutCard(ctx.board, contract.conditionTarget) : ctx.board
+  if (incidentToday && contract.conditionTarget && cardCounter(ctx.board)(contract.conditionTarget) > 0) {
+    notes.push('cond_incidente')
+  }
   const n = cardCounter(board)
   const has = (id: CardId) => n(id) > 0
   const p = (id: Modifiers['practices'][number]) => mods.practices.includes(id)
@@ -128,6 +151,11 @@ export function simulateDay(ctx: DayContext): DayResult {
       notes.push('bots')
     }
   }
+  if (cond === 'ddos' && (day === condDay || day === condDay + 1)) {
+    const ddos = wafActive ? 0 : has('cloudfront') ? 100 : 200
+    junk += ddos
+    notes.push(ddos > 0 ? 'cond_ddos' : 'cond_mitigada')
+  }
 
   // ---- Entrada (CDN) ----
   const edgeShare = has('cloudfront') ? (u('cloudfront_ttl') ? 0.7 : 0.5) : 0
@@ -141,8 +169,10 @@ export function simulateDay(ctx: DayContext): DayResult {
   const capBoost = p('graviton') ? 1.2 : 1
   const units: ComputeUnit[] = []
   const interruptedUids = new Set<string>()
+  const prevOrigin = day > 0 ? (contract.demand[day - 1] ?? 0) * (1 - edgeShare) : 0
+  const lambdaBase = cond === 'cuota_concurrencia' ? 100 : 300
   for (const card of board.computo) {
-    if (card.id === 'ec2') {
+    if (EC2_IDS.includes(card.id)) {
       const interrupted =
         p('spot') && rngFor(seed, 'spot', contract.act, contract.index, day, card.uid)() < 1 / 6
       if (interrupted) {
@@ -150,9 +180,14 @@ export function simulateDay(ctx: DayContext): DayResult {
         continue
       }
       if (azDown && !multiAz) continue
-      const base = 100 * (u('ec2_nueva_gen') ? 1.5 : 1) * capBoost
+      let raw = card.id === 'ec2_c' ? 200 : 100
+      if (card.id === 'ec2_t' && prevOrigin > 60) {
+        raw = 40
+        if (!notes.includes('sin_creditos_cpu')) notes.push('sin_creditos_cpu')
+      }
+      const base = raw * (u('ec2_nueva_gen') ? 1.5 : 1) * capBoost
       const scales = p('auto_scaling') && hasALB
-      units.push({ id: 'ec2', base, max: scales ? base * 3 : base, overCost: 0.2 * computeDiscount, fixed: true })
+      units.push({ id: card.id, base, max: scales ? base * 3 : base, overCost: 0.2 * computeDiscount, fixed: true })
     } else if (card.id === 'fargate') {
       if (azDown && !hasALB) continue
       const base = 80 * capBoost
@@ -167,7 +202,7 @@ export function simulateDay(ctx: DayContext): DayResult {
       units.push({
         id: 'lambda',
         base: 0,
-        max: (300 + (u('lambda_cuota') ? 300 : 0)) * capBoost,
+        max: (lambdaBase + (u('lambda_cuota') ? 300 : 0)) * capBoost,
         overCost: CARDS.lambda.variable * computeDiscount,
         fixed: false,
       })
@@ -181,15 +216,44 @@ export function simulateDay(ctx: DayContext): DayResult {
     const best = fixedUnits.reduce<ComputeUnit | null>((a, b) => (a && a.max >= b.max ? a : b), null)
     counted = units.filter((x) => !FIXED_COMPUTE.includes(x.id) || x === best)
   }
-  const computeCap = counted.reduce((sum, x) => sum + x.max, 0)
+  let computeCap = counted.reduce((sum, x) => sum + x.max, 0)
+  // Despliegue defectuoso: sin rollback, el cómputo deja de responder ese día.
+  if (cond === 'despliegue_defectuoso' && day === condDay && computeCap > 0) {
+    if (has('codedeploy') || p('iac')) notes.push('cond_mitigada')
+    else {
+      computeCap = 0
+      counted = []
+      notes.push('cond_despliegue')
+    }
+  }
 
   // ---- Datos ----
   const dynamoProvisioned = u('dynamo_aprovisionada')
   let rdsCap = 0
   let dynamoCap = 0
+  const rdsMaintenance = cond === 'mantenimiento_rds' && day === condDay && has('rds')
   for (const card of board.datos) {
-    if (card.id === 'rds' && !(azDown && !multiAz)) rdsCap += 120 + (u('rds_replica') ? 100 : 0)
+    if (card.id === 'rds' && !(azDown && !multiAz) && !(rdsMaintenance && !multiAz)) {
+      rdsCap += 120 + (u('rds_replica') ? 100 : 0)
+    }
     if (card.id === 'dynamodb') dynamoCap += dynamoProvisioned ? 200 : 400
+  }
+  if (rdsMaintenance) notes.push(multiAz ? 'cond_mitigada' : 'cond_mantenimiento')
+  if (cond === 'conexiones_agotadas' && has('lambda') && has('rds')) {
+    if (has('rds_proxy')) {
+      if (day === 0) notes.push('cond_mitigada')
+    } else {
+      rdsCap *= 0.5
+      notes.push('cond_conexiones')
+    }
+  }
+  if (cond === 'particion_caliente' && has('dynamodb')) {
+    if (has('elasticache')) {
+      if (day === 0) notes.push('cond_mitigada')
+    } else {
+      dynamoCap *= 0.4
+      notes.push('cond_particion')
+    }
   }
   const cacheActive = has('elasticache') && !(azDown && !multiAz)
   const cacheMult = cacheActive ? (p('cache_agresiva') ? 3 : 2) : 1
@@ -245,6 +309,7 @@ export function simulateDay(ctx: DayContext): DayResult {
   const served = edgeServed + servedOrigin
   if (lost > 0.001 && !collapsed && capacity > 0 && !isStatic) {
     notes.push(computeCap <= dbCap ? 'cuello_computo' : 'cuello_datos')
+    if (cond === 'cuota_concurrencia' && has('lambda') && computeCap <= dbCap) notes.push('cond_cuota')
   }
 
   // ---- Uso del cómputo (fijo primero, luego lo elástico más barato) ----
@@ -280,7 +345,7 @@ export function simulateDay(ctx: DayContext): DayResult {
     // Las instancias Spot interrumpidas no se cobran.
     if (interruptedUids.has(card.uid)) continue
     let cost = CARDS[card.id].fixed
-    if (card.id === 'ec2') {
+    if (EC2_IDS.includes(card.id)) {
       cost *= computeDiscount * (p('reservadas') ? 0.5 : 1) * (p('spot') ? 0.3 : 1)
       if (rightsizing && computeUse < BALANCE.rightsizingMaxUse) cost *= 0.5
     } else if (card.id === 'fargate') {
@@ -303,7 +368,19 @@ export function simulateDay(ctx: DayContext): DayResult {
     const rate = CARDS.dynamodb.variable * (dynamoProvisioned ? 0.6 : 1)
     varCost += Math.max(0, dynamoLoad - freeTier) * rate
   }
-  if (has('s3')) varCost += served * CARDS.s3.variable * (u('s3_tiering') ? 0.5 : 1)
+  if (has('s3')) {
+    let s3Mult = (u('s3_tiering') ? 0.5 : 1) * (has('glacier') ? 0.5 : 1)
+    if (cond === 'avalancha_fotos') {
+      if (has('glacier') || u('s3_tiering')) {
+        if (day === 0) notes.push('cond_mitigada')
+      } else {
+        s3Mult *= 4
+        notes.push('cond_fotos')
+      }
+    }
+    // El almacenamiento de fotos pesa: la avalancha cobra además $0,05 por mil.
+    varCost += served * CARDS.s3.variable * s3Mult + (cond === 'avalancha_fotos' && s3Mult >= 4 ? served * 0.05 : 0)
+  }
   if (has('athena')) varCost += served * CARDS.athena.variable
   if (has('sqs')) varCost += Math.max(0, servedOrigin - freeTier) * CARDS.sqs.variable
   if (has('sns')) varCost += servedOrigin * CARDS.sns.variable
@@ -330,7 +407,9 @@ export function simulateDay(ctx: DayContext): DayResult {
 
   // ---- Satisfacción ----
   const combos = detectCombos(n)
-  const unmet = contract.requirements.filter((req) => !isRequirementMet(req, n, mods))
+  const reqs = requirementsOn(contract, day)
+  const unmet = reqs.filter((req) => !isRequirementMet(req, n, mods))
+  if (cond === 'cambio_requisitos' && day === condDay && contract.extraRequirement) notes.push('cond_requisito')
   if (unmet.length > 0) notes.push('requisito')
   let pillarCount = pillars.size
   if (boss === 'auditoria' && pillars.has('seguridad')) pillarCount += 1
@@ -345,6 +424,11 @@ export function simulateDay(ctx: DayContext): DayResult {
   if (p('responsabilidad')) bonus += 0.1 * allCards(board).filter((c) => MANAGED.includes(c.id)).length
   if (p('mvp') && allCards(board).length <= 4) bonus += 0.8
   if (p('region_cercana')) bonus += 0.2
+  if (has('rds_proxy') && has('lambda') && has('rds')) bonus += 0.2
+  if (cond === 'arranques_frio' && has('lambda')) {
+    bonus -= 0.3 * n('lambda')
+    notes.push('cond_frio')
+  }
   if (p('multi_region') && has('route53')) bonus += 0.3
   if (p('devops')) bonus += 0.05 * mods.devopsStacks
   if (p('monitoreo_sintetico')) bonus += 0.1 * mods.syntheticStacks

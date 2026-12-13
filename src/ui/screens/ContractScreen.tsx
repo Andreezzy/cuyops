@@ -10,6 +10,7 @@ import { Card } from '../components/Card.tsx'
 import { DayChart } from '../components/DayChart.tsx'
 import { SimOverlay } from '../components/SimOverlay.tsx'
 import { Cuy, Sprite, type CuyMood } from '../components/Sprite.tsx'
+import { ConditionBox } from './GuardBoardScreen.tsx'
 import { LAYER_INFO, PILLAR_INFO, fmtK, fmtMoney, fmtMult } from '../format.ts'
 
 export function ContractScreen({ run }: { run: RunState }) {
@@ -45,6 +46,7 @@ function ContractPanel({ run }: { run: RunState }) {
           </div>
         </div>
       )}
+      <ConditionBox contract={contract} />
       <dl className="facts">
         <dt>Pago</dt>
         <dd className="num">{fmtMoney(contract.valuePerK)} / mil</dd>
@@ -65,6 +67,15 @@ function ContractPanel({ run }: { run: RunState }) {
             </li>
           )
         })}
+        {contract.condition === 'cambio_requisitos' && contract.extraRequirement && (
+          <li className={isRequirementMet(contract.extraRequirement, n, engine.modifiersOf(run)) ? 'met' : 'unmet'}>
+            <span className="req-mark">
+              {isRequirementMet(contract.extraRequirement, n, engine.modifiersOf(run)) ? '✓' : '✗'}
+            </span>{' '}
+            {REQUIREMENTS[contract.extraRequirement].name}
+            <span className="muted"> · desde el día {contract.conditionDay + 1}</span>
+          </li>
+        )}
       </ul>
       <h3>Meta de ganancia</h3>
       <div className="goal">
@@ -148,14 +159,24 @@ function BoardView({ run }: { run: RunState }) {
   )
 }
 
-/** Consejo del cuy según la vista previa del próximo día. */
-function advice(run: RunState, preview: DayResult | null): { mood: CuyMood; say: string } {
-  if (!preview) return { mood: 'normal', say: 'Contrato terminado.' }
+/** Lo que el cuy dice gratis: solo errores fatales de regla. */
+function reaction(run: RunState, preview: DayResult | null): { mood: CuyMood; say?: string } {
+  if (!preview) return { mood: 'normal' }
   const missing = run.contract.requiredLayers.filter((l) => run.round.board[l].length === 0)
   if (missing.length > 0) {
     return { mood: 'panico', say: `Falta la capa ${LAYER_INFO[missing[0] ?? 'borde'].name}: sin ella no hay servicio.` }
   }
-  if (preview.notes.includes('sin_bd')) return { mood: 'panico', say: 'S3 no es una base de datos: agrega RDS o DynamoDB.' }
+  if (preview.notes.includes('sin_bd')) return { mood: 'panico', say: 'S3 no es una base de datos: hace falta RDS o DynamoDB.' }
+  if (preview.collapsed || preview.profit < 0) return { mood: 'panico' }
+  if (preview.notes.includes('ocioso')) return { mood: 'dormido' }
+  return { mood: 'feliz' }
+}
+
+/** Consejo de estrategia: solo si se paga «Llamar a soporte». */
+function advice(run: RunState, preview: DayResult | null): { mood: CuyMood; say: string } {
+  if (!preview) return { mood: 'normal', say: 'Contrato terminado.' }
+  const fatal = reaction(run, preview)
+  if (fatal.say) return { mood: fatal.mood, say: fatal.say }
   if (preview.collapsed) {
     return { mood: 'panico', say: '¡Con esta demanda tu cómputo colapsa! API Gateway o una cola SQS lo evitan.' }
   }
@@ -175,7 +196,10 @@ function SidePanel({ run }: { run: RunState }) {
   const { round } = run
   const showCost = cardCounter(round.board)('budgets') > 0
   const nextDay = round.deployIndex * BALANCE.daysPerDeploy + 1
-  const tip = advice(run, preview)
+  const callSupport = useGame((s) => s.callSupport)
+  const supported = round.supportAt === round.deployIndex
+  const tip = supported ? advice(run, preview) : reaction(run, preview)
+  const supportCost = engine.supportPrice(run)
   return (
     <section className="px-panel side-panel" aria-label="Pronóstico y vista previa">
       <div className="panel-title">Pronóstico</div>
@@ -218,6 +242,17 @@ function SidePanel({ run }: { run: RunState }) {
         </div>
       )}
       <Cuy mood={tip.mood} size={56} say={tip.say} className="advisor" />
+      {!supported && round.deployIndex < BALANCE.deploys && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-small btn-support"
+          onClick={callSupport}
+          disabled={!engine.canCallSupport(run)}
+          title="Un consejo de estrategia para este despliegue (planes de soporte de AWS)"
+        >
+          Llamar a soporte · {supportCost === 0 ? 'gratis' : fmtMoney(supportCost)}
+        </button>
+      )}
       <button
         type="button"
         className="btn btn-primary btn-deploy"

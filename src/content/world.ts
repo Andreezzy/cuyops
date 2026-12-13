@@ -2,6 +2,7 @@ import type {
   BossId,
   CardId,
   ComboId,
+  ConditionId,
   CurveShape,
   DeckId,
   DayEvent,
@@ -40,10 +41,22 @@ export const BALANCE = {
     [0.9, 1.0, 1.0],
   ],
   staticTargetMult: 0.6,
-  reward: { contract: 3, boss: 5, maxOverBonus: 3, maxInterest: 3 },
+  // Caja única ($). Los precios de la tienda están en «unidades» × priceUnit × multiplicador del acto.
+  priceUnit: 25,
+  actPriceMult: [1, 2.5, 6],
   cardPrice: { inicial: 3, comun: 3, poco_comun: 5, rara: 7 },
+  upgradePrice: 3,
   removePrice: 2,
   rerollBase: 2,
+  supportPrice: 1,
+  /** Bono del cliente al cumplir: % de la meta. */
+  clientBonus: 0.2,
+  tagsBonus: 0.1,
+  budgetsBonus: 0.05,
+  startupCredits: 40,
+  startupContracts: 3,
+  /** Probabilidad de que un contrato normal traiga condición, por acto. */
+  conditionChance: [0.6, 1, 1],
 }
 
 // ---------- Combos ----------
@@ -367,10 +380,11 @@ export interface DeckDef {
   emoji: string
   description: string
   cards: CardId[]
-  credits: number
+  cash: number
   practices: PracticeId[]
   extraSecuritySlot: boolean
   valueMult: number
+  difficulty: 'Fácil' | 'Normal' | 'Difícil'
 }
 
 export const DECKS: Record<DeckId, DeckDef> = {
@@ -378,7 +392,7 @@ export const DECKS: Record<DeckId, DeckDef> = {
     id: 'startup',
     name: 'Startup',
     emoji: '🚀',
-    description: 'Todo serverless y poco dinero. Empieza con Créditos de startup.',
+    description: 'Todo serverless y poca caja. Empieza con Créditos de startup.',
     cards: [
       'apigateway',
       'lambda',
@@ -391,32 +405,136 @@ export const DECKS: Record<DeckId, DeckDef> = {
       'cloudfront',
       'cognito',
     ],
-    credits: 2,
+    cash: 60,
     practices: ['startup_credits'],
     extraSecuritySlot: false,
     valueMult: 1,
+    difficulty: 'Fácil',
   },
   corporativo: {
     id: 'corporativo',
     name: 'Corporativo',
     emoji: '🏢',
-    description: 'Servidores y bases relacionales, con más presupuesto inicial.',
+    description: 'Servidores y bases relacionales, con más caja inicial.',
     cards: ['alb', 'ec2', 'rds', 'dynamodb', 's3', 'sqs', 'iam', 'cloudwatch', 'apigateway', 'lambda'],
-    credits: 6,
+    cash: 150,
     practices: [],
     extraSecuritySlot: false,
     valueMult: 1,
+    difficulty: 'Normal',
   },
   fintech: {
     id: 'fintech',
     name: 'Fintech',
     emoji: '🏦',
     description: '+1 cupo de Seguridad y contratos que pagan ×1,2, pero desde el acto 2 piden cumplimiento.',
-    cards: ['alb', 'ec2', 'lambda', 'rds', 'dynamodb', 's3', 'iam', 'kms', 'cloudtrail', 'cloudwatch'],
-    credits: 4,
+    cards: ['alb', 'apigateway', 'ec2', 'lambda', 'rds', 'dynamodb', 's3', 'iam', 'kms', 'cloudtrail', 'cloudwatch'],
+    cash: 100,
     practices: [],
     extraSecuritySlot: true,
     valueMult: 1.2,
+    difficulty: 'Difícil',
+  },
+}
+
+// ---------- Condiciones del cliente ----------
+export interface ConditionDef {
+  id: ConditionId
+  name: string
+  effect: string
+  concept: string
+  counters: string
+  minAct: number
+}
+
+export const CONDITIONS: Record<ConditionId, ConditionDef> = {
+  cuota_concurrencia: {
+    id: 'cuota_concurrencia',
+    name: 'Cuota de concurrencia',
+    effect: 'Cada Lambda escala solo hasta 100k.',
+    concept: 'Lambda tiene una cuota de ejecuciones simultáneas por cuenta y región.',
+    counters: 'SQS, Fargate, EC2, mejora «Aumento de cuota»',
+    minAct: 1,
+  },
+  arranques_frio: {
+    id: 'arranques_frio',
+    name: 'Arranques en frío',
+    effect: 'El cliente exige baja latencia: cada Lambda resta 0,3 de Satisfacción.',
+    concept: 'Una función que no se usó hace rato tarda en iniciar (cold start).',
+    counters: 'Fargate, EC2',
+    minAct: 1,
+  },
+  particion_caliente: {
+    id: 'particion_caliente',
+    name: 'Partición caliente',
+    effect: 'DynamoDB rinde al 40 % (salvo con ElastiCache).',
+    concept: 'Si muchas solicitudes van a la misma clave, esa partición se satura.',
+    counters: 'ElastiCache, RDS',
+    minAct: 1,
+  },
+  mantenimiento_rds: {
+    id: 'mantenimiento_rds',
+    name: 'Mantenimiento de RDS',
+    effect: 'El día 4, RDS sin Multi-AZ queda fuera de servicio.',
+    concept: 'Las ventanas de mantenimiento reinician instancias Single-AZ.',
+    counters: 'Multi-AZ, DynamoDB',
+    minAct: 1,
+  },
+  conexiones_agotadas: {
+    id: 'conexiones_agotadas',
+    name: 'Conexiones agotadas',
+    effect: 'Con Lambda y RDS, la capacidad de RDS baja a la mitad.',
+    concept: 'Cada Lambda abre su propia conexión y la base de datos se queda sin conexiones.',
+    counters: 'RDS Proxy, Fargate, EC2, DynamoDB',
+    minAct: 1,
+  },
+  incidente_servicio: {
+    id: 'incidente_servicio',
+    name: 'Incidente de servicio',
+    effect: 'Un día, el servicio más repetido de tu mazo deja de funcionar.',
+    concept: 'Los servicios también tienen incidentes; el AWS Health Dashboard los informa.',
+    counters: 'Diversificar el mazo, tener alternativas en la mano',
+    minAct: 1,
+  },
+  despliegue_defectuoso: {
+    id: 'despliegue_defectuoso',
+    name: 'Despliegue defectuoso',
+    effect: 'El día 3 alguien sube un error sin rollback: tu cómputo da 0.',
+    concept: 'Sin estrategia de reversión, un mal despliegue tumba el servicio.',
+    counters: 'CodeDeploy, buena práctica «Plantillas IaC»',
+    minAct: 1,
+  },
+  cambio_requisitos: {
+    id: 'cambio_requisitos',
+    name: 'Cambio de requisitos',
+    effect: 'Desde el día 3 el cliente exige un requisito nuevo.',
+    concept: 'El alcance cambia a mitad del proyecto; la arquitectura debe adaptarse.',
+    counters: 'Mazo variado, guardar rediseños',
+    minAct: 1,
+  },
+  ddos: {
+    id: 'ddos',
+    name: 'Ataque DDoS',
+    effect: 'Dos días con +200k de tráfico basura que consume capacidad.',
+    concept: 'Un ataque de denegación de servicio inunda tu aplicación.',
+    counters: 'AWS WAF (lo filtra), CloudFront con Shield Standard (la mitad)',
+    minAct: 1,
+  },
+  avalancha_fotos: {
+    id: 'avalancha_fotos',
+    name: 'Avalancha de fotos',
+    effect: 'Los usuarios suben muchísimo: S3 cuesta ×4.',
+    concept: 'El almacenamiento crece sin control si no hay políticas de ciclo de vida.',
+    counters: 'S3 Glacier, mejora «S3 Intelligent-Tiering»',
+    minAct: 1,
+  },
+  filtracion_datos: {
+    id: 'filtracion_datos',
+    name: 'Filtración de datos',
+    effect: 'Al cierre pierdes el 30 % de la ganancia si no proteges los datos.',
+    concept: 'Datos sensibles sin cifrar o sin control de acceso terminan expuestos.',
+    counters: 'KMS + IAM, o Macie',
+    minAct: 1,
   },
 }
 
@@ -517,5 +635,53 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
   factura: {
     title: 'Factura sorpresa',
     text: 'Los costos fijos subieron un 50 %: lo aprovisionado se paga aunque no se use.',
+  },
+  sin_creditos_cpu: {
+    title: 'EC2 t sin créditos',
+    text: 'Ayer hubo mucha demanda y la instancia de ráfaga gastó sus créditos de CPU: hoy rinde poco.',
+  },
+  cond_cuota: {
+    title: 'Cuota de concurrencia',
+    text: 'Lambda llegó a su cuota de ejecuciones simultáneas: el resto de solicitudes se limitó.',
+  },
+  cond_frio: {
+    title: 'Arranques en frío',
+    text: 'El cliente notó la latencia de los cold starts de Lambda: baja la Satisfacción.',
+  },
+  cond_particion: {
+    title: 'Partición caliente',
+    text: 'Demasiadas solicitudes a la misma clave saturaron DynamoDB. Una caché lo habría evitado.',
+  },
+  cond_mantenimiento: {
+    title: 'Mantenimiento de RDS',
+    text: 'La ventana de mantenimiento reinició la base Single-AZ. Con Multi-AZ habría conmutado a la réplica.',
+  },
+  cond_conexiones: {
+    title: 'Conexiones agotadas',
+    text: 'Cada Lambda abrió su propia conexión y RDS se quedó sin conexiones. RDS Proxy las reutiliza.',
+  },
+  cond_incidente: {
+    title: 'Incidente de servicio',
+    text: 'Uno de tus servicios tuvo un incidente hoy. Depender de una sola pieza es un riesgo.',
+  },
+  cond_despliegue: {
+    title: 'Despliegue defectuoso',
+    text: 'Se subió un error sin rollback y el cómputo dejó de responder. CodeDeploy revierte solo.',
+  },
+  cond_requisito: {
+    title: 'Cambio de requisitos',
+    text: 'El cliente pidió algo nuevo a mitad del contrato: si tu arquitectura no lo cubre, baja la Satisfacción.',
+  },
+  cond_ddos: {
+    title: 'Ataque DDoS',
+    text: 'Tráfico basura consumió tu capacidad. WAF lo filtra; CloudFront incluye Shield Standard.',
+  },
+  cond_fotos: {
+    title: 'Avalancha de fotos',
+    text: 'El almacenamiento en S3 se disparó. Mover datos fríos a Glacier abarata.',
+  },
+  cond_mitigada: {
+    title: 'Condición mitigada',
+    text: 'Tu arquitectura tenía la contramedida correcta para la condición del cliente.',
   },
 }

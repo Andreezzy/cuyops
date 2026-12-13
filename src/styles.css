@@ -1664,3 +1664,66 @@ button.card-button:disabled {
   padding: 0.5rem;
   flex: none;
 }
+
+/* Condición del cliente. */
+.condition-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0.4rem 0;
+  padding: 0.4rem 0.55rem;
+  background: #2f2410;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--amber);
+  font-size: 0.9rem;
+  line-height: 1.1;
+}
+.condition-label {
+  align-self: flex-start;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  background: var(--amber);
+  padding: 0 0.3rem;
+}
+.condition-box strong {
+  color: var(--amber);
+  font-size: 1.05rem;
+}
+.btn-support {
+  align-self: flex-start;
+  margin-bottom: 0.4rem;
+}
+
+/* Tablero de guardia: el ticket actual es más ancho y sus ofertas van lado a lado. */
+.guard-head {
+  margin-bottom: 0.6rem;
+}
+.tickets {
+  display: flex;
+  align-items: stretch;
+}
+.ticket {
+  flex: 1;
+  min-width: 0;
+}
+.ticket.is-current {
+  flex: 2.4;
+}
+.ticket.is-current .offers {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.ticket.is-current .offer {
+  flex: 1 1 240px;
+}
+.ticket.is-current .offers > .btn-ghost {
+  flex-basis: 100%;
+}
+@media (max-width: 1000px) {
+  .tickets {
+    flex-direction: column;
+  }
+}

@@ -68,15 +68,39 @@ export const CARDS: Record<CardId, CardDef> = {
   },
   ec2: {
     id: 'ec2',
-    name: 'EC2',
+    name: 'EC2 m',
     layer: 'computo',
     pillar: 'rendimiento',
     fixed: 18,
     variable: 0,
     rarity: 'inicial',
     capacityText: '100k fija',
-    effect: 'Capacidad fija y zonal. Barata si la usas a fondo; cara si está ociosa.',
+    effect: 'Propósito general. Capacidad fija y zonal: barata si la usas a fondo, cara si está ociosa.',
     concept: 'Servidores virtuales: pagas por hora encendida, uses o no su capacidad.',
+  },
+  ec2_t: {
+    id: 'ec2_t',
+    name: 'EC2 t',
+    layer: 'computo',
+    pillar: 'rendimiento',
+    fixed: 8,
+    variable: 0,
+    rarity: 'comun',
+    capacityText: '100k en ráfaga',
+    effect: 'Barata. Si el día anterior la demanda superó 60k, se queda sin créditos de CPU y rinde 40k.',
+    concept: 'Instancias T (ráfaga): acumulan créditos de CPU cuando están tranquilas y los gastan en picos.',
+  },
+  ec2_c: {
+    id: 'ec2_c',
+    name: 'EC2 c',
+    layer: 'computo',
+    pillar: 'rendimiento',
+    fixed: 34,
+    variable: 0,
+    rarity: 'poco_comun',
+    capacityText: '200k fija',
+    effect: 'Optimizada para cómputo: el doble de capacidad que EC2 m. Zonal.',
+    concept: 'Instancias C: más CPU por dólar para cargas intensivas de cómputo.',
   },
   lambda: {
     id: 'lambda',
@@ -318,6 +342,54 @@ export const CARDS: Record<CardId, CardDef> = {
     effect: 'Ajuste de tamaño: la capacidad fija usada a menos del 40 % cuesta la mitad.',
     concept: 'Recomendaciones de costos, seguridad y fiabilidad (completas con plan Business).',
   },
+  glacier: {
+    id: 'glacier',
+    name: 'S3 Glacier',
+    layer: 'datos',
+    pillar: 'sostenibilidad',
+    fixed: 1,
+    variable: 0,
+    rarity: 'comun',
+    capacityText: '—',
+    effect: 'Ciclo de vida a archivo: S3 cuesta la mitad. Anula «Avalancha de fotos».',
+    concept: 'Almacenamiento de archivo muy barato para datos que casi no se leen; recuperarlos es lento.',
+  },
+  rds_proxy: {
+    id: 'rds_proxy',
+    name: 'RDS Proxy',
+    layer: 'datos',
+    pillar: 'fiabilidad',
+    fixed: 3,
+    variable: 0,
+    rarity: 'poco_comun',
+    capacityText: '—',
+    effect: 'Reutiliza conexiones: anula «Conexiones agotadas» y da +0,2 Satisfacción con Lambda + RDS.',
+    concept: 'Proxy administrado que agrupa conexiones a la base de datos, ideal para Lambda.',
+  },
+  macie: {
+    id: 'macie',
+    name: 'Macie',
+    layer: 'seguridad',
+    pillar: 'seguridad',
+    fixed: 2,
+    variable: 0,
+    rarity: 'poco_comun',
+    capacityText: '—',
+    effect: 'Detecta datos sensibles en S3: anula «Filtración de datos».',
+    concept: 'Descubre y protege datos sensibles (como datos personales) almacenados en S3.',
+  },
+  codedeploy: {
+    id: 'codedeploy',
+    name: 'CodeDeploy',
+    layer: 'seguridad',
+    pillar: 'excelencia',
+    fixed: 1,
+    variable: 0,
+    rarity: 'comun',
+    capacityText: '—',
+    effect: 'Despliegue azul/verde con rollback: anula «Despliegue defectuoso».',
+    concept: 'Automatiza despliegues y revierte solo si algo sale mal.',
+  },
   budgets: {
     id: 'budgets',
     name: 'AWS Budgets',
@@ -327,7 +399,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'comun',
     capacityText: '—',
-    effect: 'Muestra el costo proyectado antes de desplegar. +₵1 si ningún día dio pérdida.',
+    effect: 'Muestra el costo proyectado antes de desplegar. +5 % de la ganancia si ningún día dio pérdida.',
     concept: 'Presupuestos y alertas de gasto; los de monitoreo no tienen costo.',
   },
 }
@@ -335,7 +407,10 @@ export const CARDS: Record<CardId, CardDef> = {
 export const CARD_IDS = Object.keys(CARDS) as CardId[]
 
 /** Cartas de cómputo con capacidad fija (para «sin ALB solo cuenta una»). */
-export const FIXED_COMPUTE: readonly CardId[] = ['ec2', 'fargate']
+export const FIXED_COMPUTE: readonly CardId[] = ['ec2', 'ec2_t', 'ec2_c', 'fargate']
+
+/** Todas las variantes de EC2 (zonales, afectadas por Spot, Reservadas, Auto Scaling, etc.). */
+export const EC2_IDS: readonly CardId[] = ['ec2', 'ec2_t', 'ec2_c']
 
 /** Servicios administrados o serverless (buena práctica «Responsabilidad compartida»). */
 export const MANAGED: readonly CardId[] = [

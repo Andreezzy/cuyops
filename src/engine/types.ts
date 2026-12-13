@@ -50,6 +50,12 @@ export type CardId =
   | 'cloudtrail'
   | 'trustedadvisor'
   | 'budgets'
+  | 'ec2_t'
+  | 'ec2_c'
+  | 'glacier'
+  | 'macie'
+  | 'codedeploy'
+  | 'rds_proxy'
 
 export type Requirement =
   | 'archivos'
@@ -101,6 +107,20 @@ export type BossId = 'black_friday' | 'factura' | 'falla_az' | 'auditoria' | 're
 
 export type DeckId = 'startup' | 'corporativo' | 'fintech'
 
+/** Condición del cliente: castiga una especialización concreta durante el contrato. */
+export type ConditionId =
+  | 'cuota_concurrencia'
+  | 'arranques_frio'
+  | 'particion_caliente'
+  | 'mantenimiento_rds'
+  | 'conexiones_agotadas'
+  | 'incidente_servicio'
+  | 'despliegue_defectuoso'
+  | 'cambio_requisitos'
+  | 'ddos'
+  | 'avalancha_fotos'
+  | 'filtracion_datos'
+
 export type DayEvent = 'campana' | 'viral' | 'feriado' | 'bots'
 
 export type ComboId =
@@ -139,6 +159,13 @@ export interface Contract {
   boss: BossId | null
   act: number
   index: number
+  condition: ConditionId | null
+  /** Servicio afectado por «Incidente de servicio». */
+  conditionTarget: CardId | null
+  /** Requisito que agrega «Cambio de requisitos» desde `conditionDay`. */
+  extraRequirement: Requirement | null
+  /** Día (índice 0-5) en que golpea la condición, si aplica. */
+  conditionDay: number
 }
 
 /** Estado persistente de la partida que influye en la simulación. */
@@ -174,6 +201,18 @@ export type NoteCode =
   | 'evento_feriado'
   | 'black_friday'
   | 'factura'
+  | 'sin_creditos_cpu'
+  | 'cond_cuota'
+  | 'cond_frio'
+  | 'cond_particion'
+  | 'cond_mantenimiento'
+  | 'cond_conexiones'
+  | 'cond_incidente'
+  | 'cond_despliegue'
+  | 'cond_requisito'
+  | 'cond_ddos'
+  | 'cond_fotos'
+  | 'cond_mitigada'
 
 export interface DayResult {
   day: number
@@ -218,6 +257,8 @@ export interface RoundState {
   redesignsLeft: number
   days: DayResult[]
   queue: number
+  /** Despliegue en el que se llamó a soporte (-1 si no se llamó). */
+  supportAt: number
 }
 
 export interface Reward {
@@ -228,11 +269,16 @@ export interface Reward {
 export interface Review {
   won: boolean
   forgiven: boolean
+  bankrupt: boolean
   grossProfit: number
   auditPenalty: number
+  /** Multa de condiciones al cierre (p. ej. Filtración de datos). */
+  conditionPenalty: number
   profit: number
   target: number
   rewards: Reward[]
+  cashBefore: number
+  cashAfter: number
 }
 
 export type ShopItem =
@@ -258,7 +304,7 @@ export interface ContractRecord {
 
 /** Bono por delegar (saltar) un contrato normal en el Tablero de guardia. */
 export type SkipBonus =
-  | { kind: 'credits'; amount: number }
+  | { kind: 'cash'; amount: number }
   | { kind: 'upgrade'; upgradeId: UpgradeId }
   | { kind: 'card'; cardId: CardId }
 
@@ -271,8 +317,10 @@ export interface RunState {
   deck: CardInstance[]
   practices: PracticeId[]
   upgrades: UpgradeId[]
-  credits: number
+  /** Caja de la empresa ($). Si queda en negativo al cerrar un contrato, quiebra. */
+  cash: number
   errorBudget: number
+  endReason: 'meta' | 'quiebra' | null
   totalProfit: number
   devopsStacks: number
   syntheticStacks: number

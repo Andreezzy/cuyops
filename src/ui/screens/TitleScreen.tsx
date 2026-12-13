@@ -45,7 +45,8 @@ export function TitleScreen() {
             Cada día se simula: <strong className="gold">ganancia = atendidas × pago × Satisfacción − costos</strong>.
           </li>
           <li>Cubre pilares de Well-Architected, cumple requisitos y arma combos reales para subir la Satisfacción.</li>
-          <li>Supera la meta, mejora tu mazo en la tienda y sobrevive a los 3 incidentes.</li>
+          <li>La ganancia entra a la caja de tu empresa; con ella compras servicios y buenas prácticas. Si la caja queda en negativo, quiebras.</li>
+          <li>Cada cliente trae una condición que castiga algo. Supera las metas y sobrevive a los 3 incidentes.</li>
         </ol>
       </section>
 
@@ -61,7 +62,9 @@ export function TitleScreen() {
             <Sprite name={DECK_ART[id]} size={64} />
             <strong>{DECKS[id].name}</strong>
             <span className="small">{DECKS[id].description}</span>
-            <span className="muted small num">Créditos iniciales: ₵{DECKS[id].credits}</span>
+            <span className="muted small">
+              Caja inicial: <span className="num gold">${DECKS[id].cash}</span> · {DECKS[id].difficulty}
+            </span>
           </button>
         ))}
       </section>

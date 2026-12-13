@@ -1,7 +1,18 @@
 // Generación determinista de contratos (cliente + curva de demanda + eventos + meta).
-import { BALANCE, BOSSES, CLIENTS, DECKS, EVENTS } from '../content/world.ts'
+import { CARDS } from '../content/cards.ts'
+import { BALANCE, BOSSES, CLIENTS, CONDITIONS, DECKS, EVENTS } from '../content/world.ts'
 import { between, pick, rngFor } from './rng.ts'
-import type { BossId, CardId, Contract, CurveShape, DayEvent, DeckId, Layer, Requirement } from './types.ts'
+import type {
+  BossId,
+  CardId,
+  ConditionId,
+  Contract,
+  CurveShape,
+  DayEvent,
+  DeckId,
+  Layer,
+  Requirement,
+} from './types.ts'
 
 /** Cartas mínimas que cumplen cada requisito. */
 const REQUIREMENT_CARDS: Record<Requirement, CardId[]> = {
@@ -49,6 +60,7 @@ export function generateContract(
   deckId: DeckId,
   variant = 0,
   excludeClientId: string | null = null,
+  deckCards: readonly CardId[] = [],
 ): Contract {
   const rng = rngFor(seed, 'contract', act, index, variant)
   const deck = DECKS[deckId]
@@ -105,6 +117,7 @@ export function generateContract(
   }
   const requiredLayers: Layer[] =
     client.kind === 'estatico' ? ['borde', 'datos'] : ['borde', 'computo', 'datos']
+  const picked = pickCondition(rng, act, index, boss, client.kind, requirements, deckCards)
 
   return {
     clientId: client.id,
@@ -121,5 +134,64 @@ export function generateContract(
     boss,
     act,
     index,
+    ...picked,
+  }
+}
+
+const LAYER_PRIORITY: Layer[] = ['computo', 'datos', 'borde', 'integracion', 'seguridad']
+const EXTRA_REQUIREMENTS: Requirement[] = ['archivos', 'usuarios', 'asincrono', 'global', 'relacional', 'cumplimiento']
+const CONDITION_DAY: Partial<Record<ConditionId, number>> = {
+  mantenimiento_rds: 3,
+  despliegue_defectuoso: 2,
+  cambio_requisitos: 2,
+}
+
+/** El servicio más repetido del mazo (desempata por importancia de la capa). */
+export function mostRepeatedCard(deckCards: readonly CardId[]): CardId | null {
+  const counts = new Map<CardId, number>()
+  for (const id of deckCards) counts.set(id, (counts.get(id) ?? 0) + 1)
+  let best: CardId | null = null
+  for (const [id, count] of counts) {
+    if (best === null) {
+      best = id
+      continue
+    }
+    const bestCount = counts.get(best) ?? 0
+    const better =
+      count > bestCount ||
+      (count === bestCount &&
+        LAYER_PRIORITY.indexOf(CARDS[id].layer) < LAYER_PRIORITY.indexOf(CARDS[best].layer))
+    if (better) best = id
+  }
+  return best
+}
+
+function pickCondition(
+  rng: () => number,
+  act: number,
+  index: number,
+  boss: BossId | null,
+  kind: 'dinamico' | 'estatico',
+  requirements: Requirement[],
+  deckCards: readonly CardId[],
+): Pick<Contract, 'condition' | 'conditionTarget' | 'extraRequirement' | 'conditionDay'> {
+  const none = { condition: null, conditionTarget: null, extraRequirement: null, conditionDay: 0 }
+  // El primer contrato de la partida y los incidentes no traen condición.
+  if (boss || (act === 1 && index === 0)) return none
+  if (rng() > (BALANCE.conditionChance[act - 1] ?? 1)) return none
+  const pool = (Object.keys(CONDITIONS) as ConditionId[]).filter((id) => {
+    if (CONDITIONS[id].minAct > act) return false
+    if (kind === 'estatico') return id === 'ddos' || id === 'avalancha_fotos' || id === 'filtracion_datos'
+    if (id === 'avalancha_fotos') return requirements.includes('archivos') || requirements.includes('analitica')
+    if (id === 'incidente_servicio') return deckCards.length > 0
+    return true
+  })
+  const condition = pick(rng, pool)
+  const extraOptions = EXTRA_REQUIREMENTS.filter((r) => !requirements.includes(r))
+  return {
+    condition,
+    conditionTarget: condition === 'incidente_servicio' ? mostRepeatedCard(deckCards) : null,
+    extraRequirement: condition === 'cambio_requisitos' && extraOptions.length > 0 ? pick(rng, extraOptions) : null,
+    conditionDay: CONDITION_DAY[condition] ?? 1 + Math.floor(rng() * 4),
   }
 }

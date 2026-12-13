@@ -373,3 +373,49 @@ Si el tiempo aprieta, se recorta en este orden, **de abajo hacia arriba**:
 
 **P3 (AWS):** hosting, ranking diario con validación por repetición en Lambda + DynamoDB, mentor con Bedrock, clientes generados y Cognito.
 - **Si hay que recortar dentro de P3:** primero los clientes generados, luego Cognito (solo invitado). El ranking validado y el mentor se mantienen porque son la evidencia principal del uso de AWS (35 %).
+
+---
+
+## 6. Cambios v3 (12 dic 2026, tras la primera prueba de juego)
+
+La primera prueba mostró tres problemas:
+- **Dos monedas que confundían:** la ganancia ($) solo servía como puntaje y la tienda cobraba en créditos (₵).
+- **Era muy fácil:** el mismo stack serverless ganaba siempre.
+- **El cuy resolvía el juego por ti** con sus consejos.
+
+### 6.1 Caja única con quiebra
+- **Una sola moneda: la caja de la empresa ($).** La ganancia (o pérdida) de cada contrato entra a la caja, y con esa caja se compra en la tienda.
+- **Quiebra:** si al cerrar un contrato la caja queda en negativo, la empresa quiebra y se pierde la partida. Fallar la meta sigue consumiendo el presupuesto de errores.
+- **Precios de la tienda en $**, que suben por acto (×1, ×2,5, ×6) para que la caja no se dispare.
+- **Bonos al cumplir un contrato:** +20 % de la meta como bono del cliente; además, *Etiquetas de costos* (+10 % de la ganancia sin días en pérdida), *AWS Budgets* (+5 %) y *Créditos de startup* (+$40 durante los 3 primeros contratos).
+- **Puntaje final:** el **valor de la empresa**, es decir, la caja al terminar.
+
+### 6.2 Condiciones del cliente: el "ya no puntúan los reyes"
+Cada contrato normal trae **una condición** que se ve en el Tablero de guardia antes de elegir cliente. Castigan especializaciones concretas, así que el mismo stack no gana siempre:
+
+| Condición | Efecto | Concepto real | Contramedida |
+|---|---|---|---|
+| Cuota de concurrencia | Lambda escala solo hasta 100k | Límite de concurrencia de Lambda | SQS, Fargate, *Aumento de cuota* |
+| Arranques en frío | El cliente exige baja latencia: cada Lambda resta 0,3 de Satisfacción | *Cold starts* | Fargate, EC2 |
+| Partición caliente | DynamoDB rinde al 40 % | Claves calientes con throttling | ElastiCache |
+| Mantenimiento de RDS | RDS cae el día 4 | Ventana de mantenimiento en Single-AZ | Multi-AZ, DynamoDB |
+| Conexiones agotadas | Lambda + RDS: la capacidad de RDS baja a la mitad | Antipatrón de conexiones desde Lambda | RDS Proxy, Fargate o EC2 |
+| Incidente de servicio | El servicio que más se repite en tu mazo da 0 durante un día | Eventos en el AWS Health Dashboard | Diversificar |
+| Despliegue defectuoso | Un error sin rollback: tu cómputo da 0 el día 3 | Despliegues sin estrategia de reversión | CodeDeploy, *Plantillas IaC* |
+| Cambio de requisitos | Desde el día 3 el cliente exige un requisito nuevo | Cambios de alcance | Mazo variado, rediseños |
+| Ataque DDoS | Dos días con +200k de tráfico basura | Denegación de servicio | WAF (lo filtra), CloudFront con Shield Standard (la mitad) |
+| Avalancha de fotos | El costo de S3 se multiplica ×4 | El almacenamiento crece sin control | S3 Glacier, *Intelligent-Tiering* |
+| Filtración de datos | Al cierre pierdes el 30 % de la ganancia | Datos sensibles expuestos | KMS + IAM, o Macie |
+
+### 6.3 Cartas nuevas
+- **EC2 t (ráfaga):** cuesta $8 al día y da 100k, pero si el día anterior la demanda superó 60k se quedó sin créditos de CPU y rinde 40k.
+- **EC2 m (general):** la EC2 de siempre, con 100k por $18.
+- **EC2 c (cómputo):** 200k por $34.
+- **S3 Glacier:** ciclo de vida a almacenamiento de archivo. Reduce el costo de S3 a la mitad y anula la *Avalancha de fotos*. Pilar de Sostenibilidad.
+- **Macie:** detecta datos sensibles en S3 y anula la *Filtración de datos*.
+- **CodeDeploy:** despliegue azul/verde con rollback que anula el *Despliegue defectuoso*.
+- **RDS Proxy:** grupo de conexiones que anula *Conexiones agotadas* y da +0,2 de Satisfacción con Lambda + RDS.
+
+### 6.4 El cuy reacciona, no resuelve
+- El cuy reacciona a lo que pasa y solo avisa de **errores fatales**: falta una capa obligatoria o no hay base de datos.
+- Los consejos de estrategia se piden con el botón **"Llamar a soporte"**. Cuesta $ (gratis con *Soporte Business*) y conecta con los planes de soporte de AWS.

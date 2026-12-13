@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { CARDS } from '../../content/cards.ts'
 import { UPGRADES } from '../../content/practices.ts'
-import { BOSSES, EVENTS, REQUIREMENTS } from '../../content/world.ts'
+import { BOSSES, CONDITIONS, EVENTS, REQUIREMENTS } from '../../content/world.ts'
 import * as engine from '../../engine/run.ts'
 import type { Contract, RunState, SkipBonus } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
@@ -11,7 +11,7 @@ import { fmtK, fmtMoney } from '../format.ts'
 const SLOT_LABEL = ['Contrato 1', 'Contrato 2', 'Incidente']
 
 function bonusText(bonus: SkipBonus): string {
-  if (bonus.kind === 'credits') return `+₵${bonus.amount}`
+  if (bonus.kind === 'cash') return `+${fmtMoney(bonus.amount)}`
   if (bonus.kind === 'upgrade') return `Mejora: ${UPGRADES[bonus.upgradeId].name}`
   return `Carta: ${CARDS[bonus.cardId].name}`
 }
@@ -95,6 +95,7 @@ function Offer({ contract, onChoose }: { contract: Contract; onChoose: () => voi
         <dt>Meta</dt>
         <dd className="gold">{fmtMoney(contract.target)}</dd>
       </dl>
+      {contract.condition && <ConditionBox contract={contract} />}
       <div className="chips">
         {contract.requirements.map((r) => (
           <span key={r} className="chip">
@@ -112,5 +113,29 @@ function Offer({ contract, onChoose }: { contract: Contract; onChoose: () => voi
         Aceptar contrato
       </button>
     </motion.div>
+  )
+}
+
+export function ConditionBox({ contract }: { contract: Contract }) {
+  if (!contract.condition) return null
+  const def = CONDITIONS[contract.condition]
+  let detail = ''
+  if (contract.condition === 'incidente_servicio' && contract.conditionTarget) {
+    detail = ` Afecta a ${CARDS[contract.conditionTarget].name} el día ${contract.conditionDay + 1}.`
+  } else if (contract.condition === 'cambio_requisitos' && contract.extraRequirement) {
+    detail = ` Pedirá «${REQUIREMENTS[contract.extraRequirement].name}» (${REQUIREMENTS[contract.extraRequirement].how}).`
+  } else if (contract.condition === 'ddos') {
+    detail = ` Días ${contract.conditionDay + 1} y ${contract.conditionDay + 2}.`
+  }
+  return (
+    <div className="condition-box" title={def.concept}>
+      <span className="condition-label">Condición</span>
+      <strong>{def.name}</strong>
+      <span>
+        {def.effect}
+        {detail}
+      </span>
+      <span className="muted small">Contra: {def.counters}</span>
+    </div>
   )
 }

@@ -1,7 +1,7 @@
 // Máquina de estados de la partida. Cada acción recibe un estado y devuelve uno nuevo.
 // Las acciones inválidas devuelven el mismo estado (la interfaz ya las deshabilita).
 import { CARD_IDS, CARDS } from '../content/cards.ts'
-import { PRACTICE_IDS, PRACTICES, UPGRADE_IDS, UPGRADE_PRICE } from '../content/practices.ts'
+import { PRACTICE_IDS, PRACTICES, UPGRADE_IDS } from '../content/practices.ts'
 import { BALANCE, BOSS_POOL, DECKS } from '../content/world.ts'
 import { generateContract } from './contract.ts'
 import { pick, rngFor, shuffle } from './rng.ts'
@@ -42,6 +42,11 @@ export function slotsOf(state: RunState): Record<Layer, number> {
   const extra =
     (DECKS[state.deckId].extraSecuritySlot ? 1 : 0) + (state.practices.includes('landing_zone') ? 1 : 0)
   return { ...BALANCE.slots, seguridad: BALANCE.slots.seguridad + extra }
+}
+
+/** Precio en $ de algo que vale `units` unidades, según el acto actual. */
+export function priceOf(state: RunState, units: number): number {
+  return Math.round(units * BALANCE.priceUnit * (BALANCE.actPriceMult[state.act - 1] ?? 1))
 }
 
 export function isFinalContract(state: RunState): boolean {
@@ -100,9 +105,41 @@ function startContract(state: RunState, contract: Contract): RunState {
     redesignsLeft: redesigns,
     days: [],
     queue: 0,
+    supportAt: -1,
   }
   const next: RunState = { ...state, contract, offers: [], phase: 'contrato', review: null, shop: null }
-  return { ...next, round: drawCards(next, round, BALANCE.handSize, 'inicio') }
+  return { ...next, round: drawCards(next, guaranteeLayers(round, contract), BALANCE.handSize, 'inicio') }
+}
+
+/**
+ * Reordena el mazo para que la mano inicial tenga al menos una carta de cada capa obligatoria
+ * (si el mazo la tiene). Evita contratos imposibles por mala suerte en el robo.
+ */
+function guaranteeLayers(round: RoundState, contract: Contract): RoundState {
+  const pile = [...round.drawPile]
+  const missing = contract.requiredLayers.filter((layer) => round.board[layer].length === 0)
+  // En apps dinámicas la capa de Datos necesita una base de datos, no solo S3.
+  const fits = (id: CardId, layer: Layer) =>
+    CARDS[id].layer === layer &&
+    (layer !== 'datos' || contract.kind === 'estatico' ? true : id === 'rds' || id === 'dynamodb')
+  for (const layer of missing) {
+    const inHand = pile.slice(0, BALANCE.handSize).some((c) => fits(c.id, layer))
+    if (inHand) continue
+    const idx = pile.findIndex((c, i) => i >= BALANCE.handSize && fits(c.id, layer))
+    if (idx < 0) continue
+    // Cambia la última carta de la mano que no sea de una capa obligatoria.
+    for (let j = BALANCE.handSize - 1; j >= 0; j--) {
+      const card = pile[j]
+      const needed = card && contract.requiredLayers.some((l) => fits(card.id, l))
+      if (card && !needed) {
+        const swap = pile[idx] as CardInstance
+        pile[idx] = card
+        pile[j] = swap
+        break
+      }
+    }
+  }
+  return { ...round, drawPile: pile }
 }
 
 // ---------- Tablero de guardia ----------
@@ -118,8 +155,9 @@ function prepareSelection(state: RunState): RunState {
   let offers: Contract[]
   if (boss) offers = [generateContract(seed, act, contractIndex, boss, deckId)]
   else {
-    const first = generateContract(seed, act, contractIndex, null, deckId, 0)
-    const second = generateContract(seed, act, contractIndex, null, deckId, 1, first.clientId)
+    const deckCards = state.deck.map((c) => c.id)
+    const first = generateContract(seed, act, contractIndex, null, deckId, 0, null, deckCards)
+    const second = generateContract(seed, act, contractIndex, null, deckId, 1, first.clientId, deckCards)
     offers = [first, second]
   }
   return { ...state, phase: 'seleccion', offers, review: null, shop: null }
@@ -142,7 +180,7 @@ export function skipBonus(state: RunState): SkipBonus | null {
     const rares = CARD_IDS.filter((id) => CARDS[id].rarity === 'rara' || CARDS[id].rarity === 'poco_comun')
     return { kind: 'card', cardId: pick(rng, rares) }
   }
-  return { kind: 'credits', amount: 3 + state.act }
+  return { kind: 'cash', amount: priceOf(state, 3 + state.act) }
 }
 
 /** Delega (salta) el contrato actual a cambio de su bono. El incidente no se puede delegar. */
@@ -150,7 +188,7 @@ export function delegateContract(state: RunState): RunState {
   const bonus = skipBonus(state)
   if (state.phase !== 'seleccion' || !bonus) return state
   let next: RunState = { ...state }
-  if (bonus.kind === 'credits') next = { ...next, credits: next.credits + bonus.amount }
+  if (bonus.kind === 'cash') next = { ...next, cash: next.cash + bonus.amount }
   if (bonus.kind === 'upgrade') next = { ...next, upgrades: [...next.upgrades, bonus.upgradeId] }
   if (bonus.kind === 'card') {
     next = {
@@ -183,8 +221,9 @@ export function newRun(seed: string, deckId: DeckId): RunState {
     deck: cards,
     practices: [...deck.practices],
     upgrades: [],
-    credits: deck.credits,
+    cash: deck.cash,
     errorBudget: BALANCE.startErrorBudget,
+    endReason: null,
     totalProfit: 0,
     devopsStacks: 0,
     syntheticStacks: 0,
@@ -203,6 +242,7 @@ export function newRun(seed: string, deckId: DeckId): RunState {
       redesignsLeft: 0,
       days: [],
       queue: 0,
+      supportAt: -1,
     },
     lastBoard: [],
     review: null,
@@ -362,41 +402,61 @@ function closeContract(state: RunState): RunState {
   if (contract.boss === 'auditoria' && !(n('iam') && n('kms') && n('cloudtrail')) && grossProfit > 0) {
     auditPenalty = grossProfit * (n('guardduty') ? 0.15 : 0.3)
   }
-  const profit = grossProfit - auditPenalty
+  let conditionPenalty = 0
+  const protectedData = (n('kms') && n('iam')) || n('macie')
+  if (contract.condition === 'filtracion_datos' && !protectedData && grossProfit > 0) {
+    conditionPenalty = grossProfit * 0.3
+  }
+  const profit = grossProfit - auditPenalty - conditionPenalty
   const won = profit >= contract.target
   const noLossDay = round.days.every((d) => d.profit >= 0)
   const anyCollapse = round.days.some((d) => d.collapsed)
 
+  // Bonos en $ que se suman a la caja además de la ganancia.
   const rewards: Reward[] = []
   let practices = state.practices
   if (won) {
-    rewards.push({ label: contract.boss ? 'Jefe superado' : 'Contrato cumplido', amount: contract.boss ? BALANCE.reward.boss : BALANCE.reward.contract })
-    if (round.redesignsLeft > 0) rewards.push({ label: 'Rediseños sin usar', amount: round.redesignsLeft })
-    const over = Math.min(BALANCE.reward.maxOverBonus, Math.floor((profit / contract.target - 1) / 0.25))
-    if (over > 0) rewards.push({ label: 'Ganancia sobre la meta', amount: over })
-    const interest = Math.min(BALANCE.reward.maxInterest, Math.floor(state.credits / 5))
-    if (interest > 0) rewards.push({ label: 'Interés por ahorro', amount: interest })
-    if (noLossDay && practices.includes('etiquetas')) rewards.push({ label: 'Etiquetas de costos', amount: 2 })
-    if (noLossDay && n('budgets')) rewards.push({ label: 'AWS Budgets', amount: 1 })
-    if (practices.includes('startup_credits')) rewards.push({ label: 'Créditos de startup', amount: 1 })
+    rewards.push({ label: contract.boss ? 'Bono por superar el incidente' : 'Bono del cliente', amount: Math.round(contract.target * BALANCE.clientBonus * (contract.boss ? 2 : 1)) })
+    if (noLossDay && practices.includes('etiquetas') && profit > 0) {
+      rewards.push({ label: 'Etiquetas de costos', amount: Math.round(profit * BALANCE.tagsBonus) })
+    }
+    if (noLossDay && n('budgets') && profit > 0) {
+      rewards.push({ label: 'AWS Budgets', amount: Math.round(profit * BALANCE.budgetsBonus) })
+    }
   }
-  const credits = state.credits + rewards.reduce((sum, r) => sum + r.amount, 0)
-  if (practices.includes('startup_credits') && credits >= 10) {
-    practices = practices.filter((p) => p !== 'startup_credits')
+  const played = state.history.filter((h) => !h.skipped).length
+  if (practices.includes('startup_credits')) {
+    rewards.push({ label: 'Créditos de startup', amount: BALANCE.startupCredits })
+    if (played + 1 >= BALANCE.startupContracts) practices = practices.filter((p) => p !== 'startup_credits')
   }
+  const cashBefore = state.cash
+  const cashAfter = Math.round(cashBefore + profit + rewards.reduce((sum, r) => sum + r.amount, 0))
+  const bankrupt = cashAfter < 0
   const syntheticStacks =
     state.syntheticStacks + (won && !anyCollapse && state.practices.includes('monitoreo_sintetico') ? 1 : 0)
-  const forgiven = !won && state.errorBudget > 0 && !isFinalContract(state)
+  const forgiven = !won && !bankrupt && state.errorBudget > 0 && !isFinalContract(state)
 
   return {
     ...state,
     phase: 'revision',
-    credits,
+    cash: cashAfter,
     practices,
     syntheticStacks,
     totalProfit: state.totalProfit + profit,
     lastBoard: allCards(round.board),
-    review: { won, forgiven, grossProfit, auditPenalty, profit, target: contract.target, rewards },
+    review: {
+      won,
+      forgiven,
+      bankrupt,
+      grossProfit,
+      auditPenalty,
+      conditionPenalty,
+      profit,
+      target: contract.target,
+      rewards,
+      cashBefore,
+      cashAfter,
+    },
     history: [
       ...state.history,
       { name: contract.name, emoji: contract.emoji, boss: contract.boss, profit, target: contract.target, won },
@@ -407,11 +467,38 @@ function closeContract(state: RunState): RunState {
 export function continueAfterReview(state: RunState): RunState {
   const review = state.review
   if (state.phase !== 'revision' || !review) return state
+  if (review.bankrupt) return { ...state, phase: 'derrota', endReason: 'quiebra' }
   if (review.won && isFinalContract(state)) return { ...state, phase: 'victoria' }
-  if (!review.won && !review.forgiven) return { ...state, phase: 'derrota' }
+  if (!review.won && !review.forgiven) return { ...state, phase: 'derrota', endReason: 'meta' }
   const errorBudget = review.won ? state.errorBudget : state.errorBudget - 1
   const next: RunState = { ...state, errorBudget, phase: 'tienda' }
   return { ...next, shop: generateShop(next, 0) }
+}
+
+// ---------- Soporte ----------
+
+export function supportPrice(state: RunState): number {
+  return state.practices.includes('soporte_business') ? 0 : priceOf(state, BALANCE.supportPrice)
+}
+
+export function canCallSupport(state: RunState): boolean {
+  const { round } = state
+  return (
+    state.phase === 'contrato' &&
+    round.deployIndex < BALANCE.deploys &&
+    round.supportAt !== round.deployIndex &&
+    state.cash >= supportPrice(state)
+  )
+}
+
+/** Paga a soporte para recibir un consejo de estrategia en este despliegue. */
+export function callSupport(state: RunState): RunState {
+  if (!canCallSupport(state)) return state
+  return {
+    ...state,
+    cash: state.cash - supportPrice(state),
+    round: { ...state.round, supportAt: state.round.deployIndex },
+  }
 }
 
 // ---------- Tienda ----------
@@ -440,30 +527,35 @@ function generateShop(state: RunState, rerolls: number): ShopState {
     ...cardIds.map((cardId): ShopItem => ({
       kind: 'card',
       cardId,
-      price: BALANCE.cardPrice[CARDS[cardId].rarity],
+      price: priceOf(state, BALANCE.cardPrice[CARDS[cardId].rarity]),
       sold: false,
     })),
     ...practiceIds.map((practiceId): ShopItem => ({
       kind: 'practice',
       practiceId,
-      price: PRACTICES[practiceId].price,
+      price: priceOf(state, PRACTICES[practiceId].price),
       sold: false,
     })),
   ]
   const upgrades = UPGRADE_IDS.filter((id) => !state.upgrades.includes(id))
   if (upgrades.length > 0) {
-    items.push({ kind: 'upgrade', upgradeId: pick(rng, upgrades), price: UPGRADE_PRICE, sold: false })
+    items.push({
+      kind: 'upgrade',
+      upgradeId: pick(rng, upgrades),
+      price: priceOf(state, BALANCE.upgradePrice),
+      sold: false,
+    })
   }
   return { items, rerolls, removedCard: false }
 }
 
 export function rerollPrice(state: RunState): number {
-  return BALANCE.rerollBase + (state.shop?.rerolls ?? 0)
+  return priceOf(state, BALANCE.rerollBase + (state.shop?.rerolls ?? 0))
 }
 
 export function canBuy(state: RunState, index: number): boolean {
   const item = state.shop?.items[index]
-  if (state.phase !== 'tienda' || !item || item.sold || state.credits < item.price) return false
+  if (state.phase !== 'tienda' || !item || item.sold || state.cash < item.price) return false
   if (item.kind === 'practice' && state.practices.length >= BALANCE.maxPractices) return false
   return true
 }
@@ -473,7 +565,7 @@ export function buy(state: RunState, index: number): RunState {
   const item = shop?.items[index]
   if (!shop || !item || !canBuy(state, index)) return state
   const items = shop.items.map((it, i) => (i === index ? { ...it, sold: true } : it))
-  let next: RunState = { ...state, credits: state.credits - item.price, shop: { ...shop, items } }
+  let next: RunState = { ...state, cash: state.cash - item.price, shop: { ...shop, items } }
   if (item.kind === 'card') {
     next = {
       ...next,
@@ -497,8 +589,16 @@ export function sellPractice(state: RunState, practiceId: RunState['practices'][
   return {
     ...state,
     practices: state.practices.filter((p) => p !== practiceId),
-    credits: state.credits + Math.floor(PRACTICES[practiceId].price / 2),
+    cash: state.cash + Math.floor(priceOf(state, PRACTICES[practiceId].price) / 2),
   }
+}
+
+export function removePrice(state: RunState): number {
+  return priceOf(state, BALANCE.removePrice)
+}
+
+export function sellValue(state: RunState, practiceId: RunState['practices'][number]): number {
+  return Math.floor(priceOf(state, PRACTICES[practiceId].price) / 2)
 }
 
 export function canRemoveCard(state: RunState): boolean {
@@ -506,7 +606,7 @@ export function canRemoveCard(state: RunState): boolean {
     state.phase === 'tienda' &&
     !!state.shop &&
     !state.shop.removedCard &&
-    state.credits >= BALANCE.removePrice &&
+    state.cash >= removePrice(state) &&
     state.deck.length > 6
   )
 }
@@ -516,7 +616,7 @@ export function removeCard(state: RunState, uid: string): RunState {
   return {
     ...state,
     deck: state.deck.filter((c) => c.uid !== uid),
-    credits: state.credits - BALANCE.removePrice,
+    cash: state.cash - removePrice(state),
     shop: { ...state.shop, removedCard: true },
   }
 }
@@ -524,8 +624,8 @@ export function removeCard(state: RunState, uid: string): RunState {
 export function reroll(state: RunState): RunState {
   const shop = state.shop
   const price = rerollPrice(state)
-  if (state.phase !== 'tienda' || !shop || state.credits < price) return state
-  const next: RunState = { ...state, credits: state.credits - price }
+  if (state.phase !== 'tienda' || !shop || state.cash < price) return state
+  const next: RunState = { ...state, cash: state.cash - price }
   return { ...next, shop: { ...generateShop(next, shop.rerolls + 1), removedCard: shop.removedCard } }
 }
 

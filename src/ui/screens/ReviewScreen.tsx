@@ -16,6 +16,7 @@ export function ReviewScreen({ run }: { run: RunState }) {
   const final = run.act === 3 && run.contractIndex === 2
 
   let action = 'Ir a la tienda'
+  if (review.bankrupt) action = 'Ver resultado final'
   if (review.won && final) action = 'Ver resultado final'
   else if (!review.won && !review.forgiven) action = 'Ver resultado final'
 
@@ -30,6 +31,9 @@ export function ReviewScreen({ run }: { run: RunState }) {
             <AnimatedNumber value={review.profit} format={fmtMoney} /> de una meta de{' '}
             {fmtMoney(review.target)}
           </p>
+          {review.bankrupt && (
+            <p className="neg">La caja quedó en negativo: la empresa quiebra.</p>
+          )}
           {!review.won && review.forgiven && (
             <p className="muted">Usas tu presupuesto de errores: sigues en juego, pero sin recompensa.</p>
           )}
@@ -65,6 +69,11 @@ export function ReviewScreen({ run }: { run: RunState }) {
               ))}
             </tbody>
           </table>
+          {review.conditionPenalty > 0 && (
+            <p className="neg">
+              Filtración de datos: −{fmtMoney(review.conditionPenalty)} por no proteger los datos (KMS + IAM o Macie).
+            </p>
+          )}
           {review.auditPenalty > 0 && (
             <p className="neg">
               Auditoría: −{fmtMoney(review.auditPenalty)} por no tener IAM + KMS + CloudTrail.
@@ -86,18 +95,28 @@ export function ReviewScreen({ run }: { run: RunState }) {
         </section>
 
         <aside className="px-panel">
-          <h2>Recompensas</h2>
-          {review.rewards.length === 0 && <p className="muted">Sin recompensas en este contrato.</p>}
+          <h2>Caja de la empresa</h2>
+          <ul className="rewards">
+            <li>
+              <span>Caja antes</span>
+              <strong className="num">{fmtMoney(review.cashBefore)}</strong>
+            </li>
+            <li>
+              <span>Ganancia del contrato</span>
+              <strong className={`num ${review.profit < 0 ? 'neg' : 'pos'}`}>{fmtMoney(review.profit)}</strong>
+            </li>
+          </ul>
+
           <ul className="rewards">
             {review.rewards.map((r) => (
               <li key={r.label}>
                 <span>{r.label}</span>
-                <strong className="num gold">+₵{r.amount}</strong>
+                <strong className="num gold">+{fmtMoney(r.amount)}</strong>
               </li>
             ))}
           </ul>
           <p>
-            Créditos disponibles: <strong className="num gold">₵{run.credits}</strong>
+            Caja ahora: <strong className={`num ${review.cashAfter < 0 ? 'neg' : 'gold'}`}>{fmtMoney(review.cashAfter)}</strong>
           </p>
           <button type="button" className="btn btn-primary" onClick={next} autoFocus>
             {action}

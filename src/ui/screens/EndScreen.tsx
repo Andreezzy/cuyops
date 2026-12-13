@@ -15,11 +15,13 @@ export function EndScreen({ run }: { run: RunState }) {
       <p className="pitch">
         {won
           ? 'Tu arquitectura aguantó los tres incidentes.'
-          : 'Un contrato quedó por debajo de la meta y ya no tenías presupuesto de errores.'}
+          : run.endReason === 'quiebra'
+            ? 'La caja de la empresa quedó en negativo: quiebra.'
+            : 'Un contrato quedó por debajo de la meta y ya no tenías presupuesto de errores.'}
       </p>
       <div className="end-total num">
-        <span>Ganancia total</span>
-        <AnimatedNumber value={run.totalProfit} format={fmtMoney} duration={1.5} />
+        <span>Valor de la empresa (caja final)</span>
+        <AnimatedNumber value={run.cash} format={fmtMoney} duration={1.5} />
       </div>
       <p className="muted">
         Semilla <strong>{run.seed}</strong> · mazo {run.deckId}

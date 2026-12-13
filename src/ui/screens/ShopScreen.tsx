@@ -5,6 +5,7 @@ import * as engine from '../../engine/run.ts'
 import type { RunState, ShopItem } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { Card } from '../components/Card.tsx'
+import { fmtMoney } from '../format.ts'
 import { Cuy, Sprite } from '../components/Sprite.tsx'
 
 export function ShopScreen({ run }: { run: RunState }) {
@@ -24,7 +25,7 @@ export function ShopScreen({ run }: { run: RunState }) {
           <h1 className="px-title">Tienda</h1>
           <p className="muted">
             Compra servicios para tu mazo y buenas prácticas permanentes. Tienes{' '}
-            <strong className="num gold">₵{run.credits}</strong>.
+            <strong className="num gold">{fmtMoney(run.cash)}</strong> en caja. Lo que gastes aquí sale de tu caja.
           </p>
           {upcomingBoss && (
             <div className="boss-box">
@@ -40,9 +41,9 @@ export function ShopScreen({ run }: { run: RunState }) {
             type="button"
             className="btn"
             onClick={reroll}
-            disabled={run.credits < engine.rerollPrice(run)}
+            disabled={run.cash < engine.rerollPrice(run)}
           >
-            Refrescar (₵{engine.rerollPrice(run)})
+            Refrescar ({fmtMoney(engine.rerollPrice(run))})
           </button>
           <button type="button" className="btn btn-primary" onClick={leaveShop}>
             Continuar
@@ -69,7 +70,7 @@ export function ShopScreen({ run }: { run: RunState }) {
               </div>
               <p>{PRACTICES[id].effect}</p>
               <button type="button" className="btn btn-mini" onClick={() => sell(id)}>
-                Vender (+₵{Math.floor(PRACTICES[id].price / 2)})
+                Vender (+{fmtMoney(engine.sellValue(run, id))})
               </button>
             </div>
           ))}
@@ -88,7 +89,7 @@ export function ShopScreen({ run }: { run: RunState }) {
             onClick={() => setRemoving((v) => !v)}
             disabled={!engine.canRemoveCard(run) && !removing}
           >
-            Desmantelar una carta (₵{BALANCE.removePrice})
+            Desmantelar una carta ({fmtMoney(engine.removePrice(run))})
           </button>
         </div>
         {removing && <p className="muted">Elige la carta a eliminar. Apagar lo que no usas también es optimizar costos.</p>}
@@ -117,7 +118,7 @@ export function ShopScreen({ run }: { run: RunState }) {
 function ShopTile({ item, canBuy, onBuy }: { item: ShopItem; canBuy: boolean; onBuy: () => void }) {
   const button = (
     <button type="button" className="btn btn-buy" onClick={onBuy} disabled={!canBuy}>
-      {item.sold ? 'Comprado' : `Comprar ₵${item.price}`}
+      {item.sold ? 'Comprado' : `Comprar ${fmtMoney(item.price)}`}
     </button>
   )
   if (item.kind === 'card') {

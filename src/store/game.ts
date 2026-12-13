@@ -15,6 +15,7 @@ interface GameStore {
   retire: (uid: string) => void
   redesign: (uids: string[]) => void
   deploy: () => void
+  callSupport: () => void
   dismissSim: () => void
   continueReview: () => void
   buy: (index: number) => void
@@ -49,6 +50,7 @@ export const useGame = create<GameStore>()(
           const next = engine.deploy(run)
           set({ run: next, simDays: next.round.days.slice(before) })
         },
+        callSupport: () => update(engine.callSupport),
         dismissSim: () => set({ simDays: null }),
         continueReview: () => update(engine.continueAfterReview),
         buy: (index) => update((r) => engine.buy(r, index)),
@@ -61,8 +63,8 @@ export const useGame = create<GameStore>()(
     },
     {
       name: 'cuyops',
-      // v2: Tablero de guardia. Las partidas guardadas con versiones anteriores se descartan.
-      version: 2,
+      // v3: caja única y condiciones. Las partidas guardadas con versiones anteriores se descartan.
+      version: 3,
       migrate: () => ({ run: null }),
       partialize: (state) => ({ run: state.run }),
     },

@@ -20,3 +20,13 @@
 - **Fuentes:** `@fontsource/pixelify-sans` 5.3.1 para los títulos y `@fontsource/vt323` 5.3.1 para el texto y los números. Pixelify se lee mal en tamaños chicos (la "C" parece "O" y el "3" parece "8").
 - **Tablero de guardia:** antes de cada contrato se elige entre 2 clientes o se delega a cambio de un bono (créditos, una mejora o una carta). El incidente no se puede delegar.
 - **URL de inicio directo:** `?semilla=DEMO&mazo=corporativo&contrato=0` inicia una partida. Sirve para compartir semillas y para grabar el video.
+
+## 2026-12-12 · v3: caja única, condiciones y cartas nuevas
+
+- **Caja única con quiebra** (decisión del equipo). La ganancia entra a la caja, la tienda cobra de la caja y, si queda en negativo al cerrar un contrato, la empresa quiebra. El puntaje final es el valor de la empresa. Detalle en `docs/diseno-juego.md` §6.
+- **11 condiciones del cliente**, una por contrato normal (60 % en el acto 1, siempre desde el acto 2; nunca en el primer contrato).
+- **6 cartas nuevas:** EC2 t y EC2 c (la EC2 original pasa a llamarse EC2 m), S3 Glacier, RDS Proxy, Macie y CodeDeploy.
+- **Mano inicial garantizada:** cada contrato reparte al menos una carta de cada capa obligatoria; en apps dinámicas, una base de datos real (no solo S3). Sin esto, un mal robo llevaba a quebrar en el primer contrato.
+- **Fintech** suma API Gateway, porque tenía una sola carta de Entrada.
+- **Dificultad por mazo** medida con un bot miope (200 partidas por mazo): Startup gana el 50 % (Fácil), Corporativo el 15 % (Normal) y Fintech el 5 % (Difícil). Las quiebras quedaron en 1–4 %.
+- **El cuy** solo reacciona y avisa de errores fatales. Los consejos de estrategia cuestan $25 (×acto) con «Llamar a soporte», gratis con *Soporte Business*.

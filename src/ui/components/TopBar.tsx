@@ -31,13 +31,9 @@ export function TopBar({ run }: { run: RunState }) {
           </span>
         </div>
       )}
-      <div className="stat">
-        <span className="stat-label">Ganancia</span>
-        <strong className={`num ${run.totalProfit < 0 ? 'neg' : 'pos'}`}>{fmtMoney(run.totalProfit)}</strong>
-      </div>
-      <div className="stat">
-        <span className="stat-label">Créditos</span>
-        <strong className="num gold">₵{run.credits}</strong>
+      <div className="stat" title="Caja de la empresa: aquí entra la ganancia de cada contrato y de aquí sale lo que compras. Si queda en negativo, quiebras.">
+        <span className="stat-label">Caja</span>
+        <strong className={`num ${run.cash < 0 ? 'neg' : 'gold'}`}>{fmtMoney(run.cash)}</strong>
       </div>
       <div className="stat" title="Contratos fallidos que se perdonan">
         <span className="stat-label">Errores</span>

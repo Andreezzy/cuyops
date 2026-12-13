@@ -1,6 +1,6 @@
 import type { PracticeId, UpgradeId } from '../engine/types.ts'
 
-export type PracticeKind = '+' | '×' | '∞' | '₵' | '⚡'
+export type PracticeKind = '+' | '×' | '∞' | '$' | '⚡'
 
 export interface PracticeDef {
   id: PracticeId
@@ -40,7 +40,7 @@ export const PRACTICES: Record<PracticeId, PracticeDef> = {
     id: 'savings_plans',
     name: 'Compute Savings Plans',
     price: 6,
-    kind: '₵',
+    kind: '$',
     effect: 'EC2, Fargate y Lambda cuestan −30 %.',
     concept: 'Descuento a cambio de comprometer un gasto de cómputo por hora durante 1 o 3 años.',
   },
@@ -64,7 +64,7 @@ export const PRACTICES: Record<PracticeId, PracticeDef> = {
     id: 'nivel_gratuito',
     name: 'Nivel gratuito',
     price: 3,
-    kind: '₵',
+    kind: '$',
     effect: 'Las primeras 20k solicitudes diarias de Lambda, DynamoDB y SQS son gratis. Solo acto 1.',
     concept: 'AWS ofrece beneficios gratuitos limitados para empezar.',
   },
@@ -97,7 +97,7 @@ export const PRACTICES: Record<PracticeId, PracticeDef> = {
     name: 'Soporte Business',
     price: 7,
     kind: '⚡',
-    effect: '+1 rediseño por contrato. Trusted Advisor cuesta $0.',
+    effect: '+1 rediseño por contrato, Llamar a soporte es gratis y Trusted Advisor cuesta $0.',
     concept: 'Plan de soporte con acceso 24/7 a ingenieros y todas las comprobaciones de Trusted Advisor.',
   },
   multi_region: {
@@ -112,8 +112,8 @@ export const PRACTICES: Record<PracticeId, PracticeDef> = {
     id: 'etiquetas',
     name: 'Etiquetas de costos',
     price: 4,
-    kind: '₵',
-    effect: '+₵2 al cerrar el contrato si ningún día dio pérdida.',
+    kind: '$',
+    effect: '+10 % de la ganancia al cerrar si ningún día dio pérdida.',
     concept: 'Las etiquetas de asignación de costos muestran quién gasta qué.',
   },
   game_day: {
@@ -184,8 +184,8 @@ export const PRACTICES: Record<PracticeId, PracticeDef> = {
     id: 'startup_credits',
     name: 'Créditos de startup',
     price: 3,
-    kind: '₵',
-    effect: '+₵1 por contrato. Se agota cuando tienes ₵10 o más.',
+    kind: '$',
+    effect: '+$40 al cerrar cada uno de los 3 primeros contratos; luego se agotan.',
     concept: 'Programas de créditos para startups que empiezan en la nube.',
   },
   landing_zone: {
@@ -222,8 +222,6 @@ export interface UpgradeDef {
   effect: string
   concept: string
 }
-
-export const UPGRADE_PRICE = 3
 
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   ec2_nueva_gen: {
