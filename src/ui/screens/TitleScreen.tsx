@@ -2,7 +2,9 @@ import { motion } from 'motion/react'
 import { useState } from 'react'
 import { DECKS } from '../../content/world.ts'
 import type { DeckId } from '../../engine/types.ts'
+import { TUTORIAL_DECK, TUTORIAL_SEED } from '../../content/tutorial.ts'
 import { useGame } from '../../store/game.ts'
+import { useTutorial } from '../../store/tutorial.ts'
 import { Cuy, Sprite } from '../components/Sprite.tsx'
 
 const randomSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase()
@@ -15,6 +17,7 @@ const DECK_ART: Record<DeckId, string> = {
 
 export function TitleScreen() {
   const start = useGame((s) => s.start)
+  const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
   const [deck, setDeck] = useState<DeckId>('corporativo')
   const [seed, setSeed] = useState('')
 
@@ -84,9 +87,24 @@ export function TitleScreen() {
         <button type="button" className="btn btn-primary btn-big" onClick={() => start(seed || randomSeed(), deck)}>
           Nueva partida
         </button>
+        <button
+          type="button"
+          className="btn btn-big"
+          onClick={() => {
+            resetTips()
+            start(TUTORIAL_SEED, TUTORIAL_DECK)
+          }}
+          title="Una partida preparada en la que el cuy te explica cada parte la primera vez que aparece"
+        >
+          Tutorial
+        </button>
         <button type="button" className="btn btn-big" onClick={() => start('DEMO', 'corporativo')}>
           Modo demo
         </button>
+        <label className="tips-toggle">
+          <input type="checkbox" checked={tips} onChange={(e) => setTips(e.target.checked)} />
+          Consejos del cuy
+        </label>
       </div>
 
       <p className="disclaimer">

@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import type { DeckId } from './engine/types.ts'
 import { useGame } from './store/game.ts'
 import { TopBar } from './ui/components/TopBar.tsx'
+import { TutorialCoach } from './ui/components/TutorialCoach.tsx'
 import { ContractScreen } from './ui/screens/ContractScreen.tsx'
 import { EndScreen } from './ui/screens/EndScreen.tsx'
 import { GuardBoardScreen } from './ui/screens/GuardBoardScreen.tsx'
@@ -47,6 +48,7 @@ export default function App() {
       <div className="app">
         {run && run.phase !== 'victoria' && run.phase !== 'derrota' && <TopBar run={run} />}
         <main className={fit ? 'is-fit' : ''}>{screen}</main>
+        <TutorialCoach run={run} simDays={simDays} />
       </div>
     </MotionConfig>
   )

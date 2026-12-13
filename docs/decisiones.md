@@ -56,3 +56,10 @@
 - **Aurora, OpenSearch, SES, Bedrock, EKS, Compute Optimizer y Security Hub.** Los requisitos ahora admiten alternativas: «relacional» se cumple con RDS o Aurora, e «IA» con EC2 g o Bedrock.
 - **Bedrock no tiene capacidad propia:** es una API que llama tu cómputo. Así se enseña que la IA generativa administrada no reemplaza a la aplicación.
 - **SES empieza en sandbox,** como en AWS: salir requiere la configuración *Acceso a producción*, que en la vida real es un caso de soporte.
+
+## 2026-12-13 · Tutorial: consejos del cuy
+
+- **Consejos en contexto en vez de un tutorial guionado.** El cuy explica cada concepto (Tablero, armar la arquitectura, pronóstico, despliegue, cálculo del día, evento sorpresa, aviso de CloudWatch o GuardDuty, segundo despliegue, escalar el SLA, revisión, tienda, Equipo, deuda y jefe) la primera vez que aparece, en cualquier partida, y resalta esa parte de la pantalla. Cada consejo se muestra una sola vez y se guarda en `localStorage` (`cuyops-tutorial`).
+- **Botón «Tutorial» en la portada:** reinicia los consejos y empieza la semilla `TUTO0` con el mazo Corporativo. El primer cliente trae un DROP TABLE el día 3 (su RDS con PITR lo defiende y CloudWatch lo avisa) y un phishing el día 5 (golpea si IAM no tiene MFA).
+- **Casilla «Consejos del cuy»** para activarlos o desactivarlos, y botón «Saltar consejos» en cada globo.
+- **Arreglo:** el botón Desplegar queda fijo al fondo del panel de pronóstico; en pantallas de 728 px de alto quedaba cortado.

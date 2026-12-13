@@ -2191,3 +2191,96 @@ button.card-button:disabled {
   margin: 0;
   padding-left: 1rem;
 }
+
+/* ---------- Tutorial: consejos del cuy ---------- */
+.tut-coach {
+  position: fixed;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.7rem 0.8rem;
+  background: #fff7e6;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--gold),
+    0 6px 0 var(--ink);
+  font-size: 0.95rem;
+}
+.tut-coach.at-left {
+  top: 72px;
+  left: 12px;
+  width: 300px;
+}
+.tut-coach.at-right {
+  top: 72px;
+  right: 12px;
+  width: 300px;
+}
+.tut-coach.at-bottom {
+  bottom: 16px;
+  left: 50%;
+  width: min(560px, calc(100vw - 24px));
+  margin-left: max(-280px, calc(-50vw + 12px));
+}
+.tut-coach p {
+  margin: 0;
+  line-height: 1.25;
+}
+.tut-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tut-head > div {
+  display: flex;
+  flex-direction: column;
+}
+.tut-head strong {
+  font-family: var(--font);
+  font-size: 1.05rem;
+}
+.tut-step {
+  font-size: 0.75rem;
+  color: #6b5a3a;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tut-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+.tut-coach .btn-ghost {
+  color: var(--ink);
+}
+.tut-target {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  animation: tut-pulse 1.2s ease-in-out infinite;
+}
+@keyframes tut-pulse {
+  50% {
+    outline-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tut-target {
+    animation: none;
+  }
+}
+.tips-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+/* El botón Desplegar siempre queda visible al fondo del panel de pronóstico (aunque el panel se desplace). */
+.side-panel .btn-deploy {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: auto;
+  box-shadow: 0 -8px 0 var(--panel);
+}
