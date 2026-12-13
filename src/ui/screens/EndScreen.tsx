@@ -1,0 +1,37 @@
+import { motion } from 'motion/react'
+import type { RunState } from '../../engine/types.ts'
+import { useGame } from '../../store/game.ts'
+import { AnimatedNumber } from '../components/AnimatedNumber.tsx'
+import { fmtMoney } from '../format.ts'
+
+export function EndScreen({ run }: { run: RunState }) {
+  const quit = useGame((s) => s.quit)
+  const won = run.phase === 'victoria'
+  return (
+    <motion.div className="end-screen" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
+      <h1>{won ? '🏆 ¡Sobreviviste a la guardia!' : '📟 Fin de la guardia'}</h1>
+      <p className="pitch">
+        {won
+          ? 'Tu arquitectura aguantó los tres incidentes.'
+          : 'Un contrato quedó por debajo de la meta y ya no tenías presupuesto de errores.'}
+      </p>
+      <div className="end-total">
+        <span>Ganancia total</span>
+        <AnimatedNumber value={run.totalProfit} format={fmtMoney} duration={1.5} />
+      </div>
+      <p className="muted">
+        Semilla <strong>{run.seed}</strong> · mazo {run.deckId}
+      </p>
+      <ol className="history">
+        {run.history.map((h, i) => (
+          <li key={i} className={h.won ? 'pos' : 'neg'}>
+            {h.emoji} {h.name}: {fmtMoney(h.profit)} / {fmtMoney(h.target)} {h.won ? '✓' : '✗'}
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="btn btn-primary btn-big" onClick={quit} autoFocus>
+        Volver al inicio
+      </button>
+    </motion.div>
+  )
+}

@@ -1,6 +1,6 @@
 # Propuesta de stack, reglas y skills (fase 1, solo web)
 
-> **Estado:** propuesta, pendiente de aprobación. Todavía no se instaló nada ni se escribió código.
+> **Estado:** aprobado el 12 dic 2026 con TypeScript 7 y **sin pruebas automatizadas por ahora** (MVP). Vitest, fast-check, Testing Library, Playwright y husky quedan para más adelante.
 > **Alcance de esta etapa:** el juego completo en el navegador, jugable offline. Despliegue, autenticación, ranking y Bedrock quedan para después.
 > **Versiones:** consultadas con `npm view` el **12 dic 2026**, no de memoria. Antes de instalar se vuelven a verificar y se fijan en `package-lock.json`.
 

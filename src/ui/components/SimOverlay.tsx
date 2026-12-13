@@ -1,0 +1,133 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { COMBOS, NOTES } from '../../content/world.ts'
+import type { DayResult, NoteCode, RunState } from '../../engine/types.ts'
+import { useGame } from '../../store/game.ts'
+import { AnimatedNumber } from './AnimatedNumber.tsx'
+import { fmtK, fmtMoney, fmtMult } from '../format.ts'
+
+const BAD: NoteCode[] = [
+  'falta_capa',
+  'sin_bd',
+  'sin_s3',
+  'colapso',
+  'cuello_computo',
+  'cuello_datos',
+  'cola_perdida',
+  'az_caida',
+  'region_caida',
+  'spot_interrumpida',
+  'bots',
+  'sin_costos',
+  'ocioso',
+  'requisito',
+]
+
+const AUTO_ADVANCE_MS = 2600
+
+export function SimOverlay({ days, run }: { days: DayResult[]; run: RunState }) {
+  const dismiss = useGame((s) => s.dismissSim)
+  const [index, setIndex] = useState(0)
+  const day = days[index]
+  const last = index >= days.length - 1
+
+  useEffect(() => {
+    if (last) return
+    const t = setTimeout(() => setIndex((i) => i + 1), AUTO_ADVANCE_MS)
+    return () => clearTimeout(t)
+  }, [index, last])
+
+  if (!day) return null
+  const closing = run.phase !== 'contrato'
+
+  return (
+    <motion.div
+      className="overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Simulación del día ${day.day + 1}`}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={day.day}
+          className={`sim-card ${day.collapsed ? 'is-collapsed' : ''}`}
+          initial={{ scale: 0.9, opacity: 0, y: 20 }}
+          animate={day.collapsed ? { scale: 1, opacity: 1, y: 0, x: [0, -10, 10, -6, 6, 0] } : { scale: 1, opacity: 1, y: 0 }}
+          exit={{ scale: 0.95, opacity: 0, y: -20 }}
+          transition={{ duration: 0.35 }}
+        >
+          <div className="sim-head">
+            <h2>Día {day.day + 1}</h2>
+            {day.collapsed && <span className="sim-alert">503 · COLAPSO</span>}
+            {day.incident && !day.collapsed && <span className="sim-alert">💥 INCIDENTE</span>}
+          </div>
+          <div className="sim-grid">
+            <Stat label="Demanda" value={day.demand} format={fmtK} />
+            <Stat label="Atendidas" value={day.served} format={fmtK} good />
+            <Stat label="Perdidas" value={day.lost} format={fmtK} bad={day.lost > 0.5} />
+            {day.queuedOut > 0 && <Stat label="En cola" value={day.queuedOut} format={fmtK} />}
+            <Stat label="Satisfacción" value={day.satisfaction} format={fmtMult} />
+            <Stat label="Ingreso" value={day.revenue} format={fmtMoney} good />
+            <Stat label="Costo" value={-day.cost} format={fmtMoney} bad />
+            {day.penalty > 0 && <Stat label="Multa SLA" value={-day.penalty} format={fmtMoney} bad />}
+          </div>
+          <div className={`sim-profit ${day.profit < 0 ? 'neg' : 'pos'}`}>
+            <span>Ganancia del día</span>
+            <AnimatedNumber value={day.profit} format={fmtMoney} duration={1.1} />
+          </div>
+          {day.combos.length > 0 && (
+            <div className="combos">
+              {day.combos.map((c) => (
+                <motion.span
+                  key={c}
+                  className="combo-chip"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', delay: 0.4 }}
+                >
+                  ✨ {COMBOS[c].name} +0,3
+                </motion.span>
+              ))}
+            </div>
+          )}
+          <ul className="sim-notes">
+            {day.notes.map((code) => (
+              <li key={code} className={BAD.includes(code) ? 'bad' : 'good'}>
+                <strong>{NOTES[code].title}.</strong> {NOTES[code].text}
+              </li>
+            ))}
+          </ul>
+          <div className="sim-actions">
+            {!last ? (
+              <button type="button" className="btn" onClick={() => setIndex((i) => i + 1)}>
+                Siguiente día →
+              </button>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={dismiss} autoFocus>
+                {closing ? 'Ver revisión del contrato' : 'Seguir construyendo'}
+              </button>
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </motion.div>
+  )
+}
+
+function Stat(props: {
+  label: string
+  value: number
+  format: (n: number) => string
+  good?: boolean
+  bad?: boolean
+}) {
+  return (
+    <div className={`sim-stat ${props.bad ? 'bad' : props.good ? 'good' : ''}`}>
+      <span>{props.label}</span>
+      <AnimatedNumber value={props.value} format={props.format} />
+    </div>
+  )
+}
