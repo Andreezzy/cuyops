@@ -131,6 +131,19 @@ export type IncidentId =
   | 'interplanetario'
   | 'mundial'
 
+/** Integrante del Equipo: los comodines con poderes pasivos. */
+export type TeamId =
+  | 'becaria'
+  | 'finops'
+  | 'ingeniero_3am'
+  | 'minimalista'
+  | 'microservicios'
+  | 'pasante_root'
+  | 'paranoica'
+  | 'no_documenta'
+  | 'cuy_produccion'
+  | 'consultor'
+
 export type IncidentOutcome = 'defendido' | 'golpe' | 'no_aplica'
 
 /** Dominio del examen AWS Cloud Practitioner (CLF-C02) al que pertenece un evento. */
@@ -262,6 +275,9 @@ export interface Modifiers {
   syntheticStacks: number
   /** Satisfacción que restan las cartas de deuda técnica en la mano. */
   debtPenalty: number
+  team: TeamId[]
+  /** Satisfacción acumulada por el Cuy de producción. */
+  cuyStacks: number
 }
 
 export type NoteCode =
@@ -299,6 +315,10 @@ export type NoteCode =
   | 'jefe_savings'
   | 'jefe_ceo'
   | 'jefe_reves'
+  | 'equipo_pico'
+  | 'equipo_tranquilo'
+  | 'equipo_minimalista'
+  | 'equipo_root'
   | 'cond_mitigada'
   | 'cache_lecturas'
   | 'bots_cobrados'
@@ -401,6 +421,7 @@ export interface IncidentRecord {
 export type ShopItem =
   | { kind: 'card'; cardId: CardId; cfg?: ConfigId[]; price: number; sold: boolean }
   | { kind: 'config'; configId: ConfigId; price: number; sold: boolean }
+  | { kind: 'team'; teamId: TeamId; price: number; sold: boolean }
   | { kind: 'practice'; practiceId: PracticeId; price: number; sold: boolean }
   | { kind: 'upgrade'; upgradeId: UpgradeId; price: number; sold: boolean }
 
@@ -454,4 +475,8 @@ export interface RunState {
   history: ContractRecord[]
   /** Eventos sorpresa de toda la partida (para el resumen por dominio del examen). */
   incidentLog: IncidentRecord[]
+  /** El Equipo (máximo 5). */
+  team: TeamId[]
+  /** Satisfacción acumulada por el Cuy de producción. */
+  cuyStacks: number
 }

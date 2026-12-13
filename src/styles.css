@@ -2104,3 +2104,72 @@ button.card-button:disabled {
 .domains li .small {
   flex-basis: 100%;
 }
+
+/* ---------- v5 Fase B: el Equipo ---------- */
+.team-bar {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.team-slot {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+.team-slot.empty {
+  background: transparent;
+  border: 2px dashed #3a466e;
+  box-shadow: none;
+}
+.team-slot.rarity-poco_comun,
+.team-tile.rarity-poco_comun {
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.team-slot.rarity-rara,
+.team-tile.rarity-rara {
+  box-shadow: inset 0 0 0 2px var(--l-borde);
+}
+.practice-tile.team-tile {
+  background: #2a1f33;
+  box-shadow:
+    inset 0 0 0 3px var(--l-integracion),
+    0 5px 0 var(--ink);
+}
+.practice-tile.team-tile.rarity-rara {
+  box-shadow:
+    inset 0 0 0 3px var(--l-borde),
+    0 5px 0 var(--ink);
+}
+.team-tile .practice-label {
+  color: var(--l-integracion);
+}
+.team-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.team-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.team-tile.owned {
+  display: flex;
+  gap: 0.5rem;
+  width: 280px;
+  padding: 0.5rem;
+  background: var(--bg-2);
+  border: 3px solid var(--ink);
+}
+.team-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.team-bar + .practices-bar {
+  margin-left: 0.5rem;
+}

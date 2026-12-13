@@ -1,8 +1,10 @@
 // Simulación de un día de operación. Función pura y determinista.
 import { CARDS, EC2_CAPACITY, EC2_IDS, FIXED_COMPUTE, MANAGED } from '../content/cards.ts'
 import { CONFIGS, configCost, effectiveId } from '../content/configs.ts'
+import { INCIDENTS } from '../content/incidents.ts'
 import { BALANCE, DEFAULT_MIX } from '../content/world.ts'
 import { isZonal, resolveIncident } from './incidents.ts'
+import { rngFor } from './rng.ts'
 import {
   LAYERS,
   type Board,
@@ -144,6 +146,7 @@ export function simulateDay(ctx: DayContext): DayResult {
   const condDay = contract.conditionDay
   const p = (id: Modifiers['practices'][number]) => mods.practices.includes(id)
   const u = (id: Modifiers['upgrades'][number]) => mods.upgrades.includes(id)
+  const t = (id: Modifiers['team'][number]) => mods.team.includes(id)
   const boss = contract.boss
   const isStatic = contract.kind === 'estatico'
   const fullBoard = effectiveBoard(ctx.board)
@@ -157,6 +160,19 @@ export function simulateDay(ctx: DayContext): DayResult {
     day,
     practices: mods.practices,
   })
+  // La Paranoica de seguridad reduce a la mitad el daño de los eventos de seguridad.
+  if (t('paranoica') && incidentId && INCIDENTS[incidentId].domain === 'seguridad' && impact.outcome === 'golpe') {
+    impact.fine = Math.round(impact.fine * 0.5)
+    impact.satDelta *= 0.5
+  }
+  // El Pasante con acceso root: sin IAM, cada día puede filtrar algo.
+  if (t('pasante_root') && !ctx.hideIncident && !allCards(fullBoard).some((c) => c.id === 'iam')) {
+    if (rngFor(seed, 'root', contract.act, contract.index, day)() < 0.1) {
+      impact.fine += BALANCE.incidentFine * contract.act
+      impact.satDelta -= 0.3
+      notes.push('equipo_root')
+    }
+  }
   const board = impact.removeUids.size > 0 ? withoutUids(fullBoard, impact.removeUids) : fullBoard
   const cards = allCards(board)
   const n = cardCounter(board)
@@ -422,6 +438,7 @@ export function simulateDay(ctx: DayContext): DayResult {
     fixedCost += cost + configCost(card.cfg)
   }
   if (boss === 'factura') fixedCost *= 1.5
+  if (t('microservicios')) fixedCost *= 1.1
 
   let varCost = computeVar
   if (has('cloudfront')) varCost += (cfReads + edgeBots) * CARDS.cloudfront.variable
@@ -451,6 +468,7 @@ export function simulateDay(ctx: DayContext): DayResult {
   if (has('eventbridge')) varCost += servedOrigin * CARDS.eventbridge.variable
   if (has('stepfunctions')) varCost += servedOrigin * CARDS.stepfunctions.variable
   varCost += impact.natPerK * originDemand
+  if (t('finops')) varCost *= 0.8
   const cost = fixedCost + varCost
 
   // ---- Pilares (cartas y configuraciones) ----
@@ -517,11 +535,39 @@ export function simulateDay(ctx: DayContext): DayResult {
     notes.push('deuda_en_mano')
   }
   bonus += impact.satDelta
+  // ---- Equipo ----
+  if (t('becaria')) {
+    bonus += 0.1 * cards.filter((c) => CARDS[c.id].rarity === 'inicial' || CARDS[c.id].rarity === 'comun').length
+  }
+  if (t('microservicios')) bonus += 0.15 * cards.length
+  bonus += mods.cuyStacks
 
   let satisfaction =
     1 + BALANCE.pillarBonus * pillarCount + BALANCE.comboBonus * combos.length + bonus
   if (p('eventos') && board.integracion.length >= 2) satisfaction *= 1.5
   if (p('revision_wa') && pillars.size >= 6) satisfaction *= 2
+  if (t('ingeniero_3am')) {
+    const peak =
+      event === 'campana' ||
+      event === 'viral' ||
+      (boss === 'black_friday' && (day === 3 || day === 4)) ||
+      incidentId === 'interplanetario'
+    const quiet = event === 'feriado' || incidentId === 'mundial'
+    if (peak) {
+      satisfaction *= 2
+      notes.push('equipo_pico')
+    } else if (quiet) {
+      satisfaction *= 0.5
+      notes.push('equipo_tranquilo')
+    }
+  }
+  const placed = allCards(ctx.board).length
+  if (t('minimalista') && placed > 0 && placed <= 4) {
+    satisfaction *= 2.5
+    notes.push('equipo_minimalista')
+  }
+  if (t('no_documenta')) satisfaction *= 1.5
+  if (t('consultor')) satisfaction *= 2
   if (boss === 'ceo_blog' && day >= 2 && allCards(ctx.board).length < 6) {
     satisfaction *= 0.5
     notes.push('jefe_ceo')

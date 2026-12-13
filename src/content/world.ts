@@ -38,9 +38,9 @@ export const BALANCE = {
   valueByAct: [1, 1.5, 2],
   // Calibrado con un bot miope (mediana ≈ 0,9): un humano que planifica debería superarlo.
   targetFactor: [
-    [0.7, 0.8, 0.8],
-    [0.6, 0.7, 0.7],
-    [0.5, 0.55, 0.6],
+    [0.7, 0.8, 1.2],
+    [1.3, 1.8, 2.2],
+    [1.6, 2, 1.3],
   ],
   staticTargetMult: 0.6,
   // Caja única ($). Los precios de la tienda están en «unidades» × priceUnit × multiplicador del acto.
@@ -728,6 +728,22 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
   jefe_ceo: {
     title: 'El CEO quería más cajas',
     text: 'Con menos de 6 cartas en el tablero el CEO se enojó: la Satisfacción cayó a la mitad.',
+  },
+  equipo_pico: {
+    title: 'Ingeniero de las 3 a.m.',
+    text: 'Día de pico: tu ingeniero nocturno rindió el doble.',
+  },
+  equipo_tranquilo: {
+    title: 'Ingeniero de las 3 a.m. aburrido',
+    text: 'Día tranquilo: sin incendios que apagar, rindió a la mitad.',
+  },
+  equipo_minimalista: {
+    title: 'Arquitectura minimalista',
+    text: 'Con 4 cartas o menos, menos piezas que operar: Satisfacción ×2,5.',
+  },
+  equipo_root: {
+    title: 'El pasante con acceso root',
+    text: 'Un permiso de más terminó en filtración. Con IAM y menor privilegio no habría pasado.',
   },
   jefe_reves: {
     title: 'Mundo al revés',

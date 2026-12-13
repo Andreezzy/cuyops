@@ -156,7 +156,9 @@ export function ReviewScreen({ run }: { run: RunState }) {
             {review.rewards.map((r) => (
               <li key={r.label}>
                 <span>{r.label}</span>
-                <strong className="num gold">+{fmtMoney(r.amount)}</strong>
+                <strong className={`num ${r.amount < 0 ? 'neg' : 'gold'}`}>
+                  {r.amount < 0 ? fmtMoney(r.amount) : `+${fmtMoney(r.amount)}`}
+                </strong>
               </li>
             ))}
           </ul>

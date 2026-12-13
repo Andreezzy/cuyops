@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PRACTICES } from '../../content/practices.ts'
+import { TEAM, TEAM_SLOTS } from '../../content/team.ts'
 import { BALANCE, BOSSES } from '../../content/world.ts'
 import type { RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
@@ -43,6 +44,19 @@ export function TopBar({ run }: { run: RunState }) {
           ))}
           {run.errorBudget === 0 && <span className="muted">—</span>}
         </strong>
+      </div>
+      <div className="team-bar" aria-label="Equipo">
+        {Array.from({ length: TEAM_SLOTS }, (_, i) => {
+          const id = run.team[i]
+          if (!id) return <span key={i} className="team-slot empty" title="Puesto libre del Equipo" />
+          const def = TEAM[id]
+          const extra = id === 'cuy_produccion' && run.cuyStacks > 0 ? ` (acumulado +${run.cuyStacks.toFixed(2)})` : ''
+          return (
+            <span key={id} className={`team-slot rarity-${def.rarity}`} title={`${def.name}: ${def.effect}${extra}`}>
+              <Sprite name={def.art} size={28} />
+            </span>
+          )
+        })}
       </div>
       <div className="practices-bar" aria-label="Buenas prácticas">
         {Array.from({ length: BALANCE.maxPractices }, (_, i) => {

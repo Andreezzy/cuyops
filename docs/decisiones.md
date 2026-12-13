@@ -44,3 +44,9 @@
 - **Oferta segura en el Tablero de guardia:** una oferta, y el cliente del jefe, siempre se pueden atender con el mazo actual. Con el mazo inicial clásico, sin esto la mitad de las partidas morían en el contrato 2.
 - **Factura sorpresa pasa al acto 2:** en el acto 1 todos tienen costos fijos y no había defensa posible.
 - **Balance v5** (bot miope, 300 partidas por mazo): Startup 11 %, Corporativo 11 %, Fintech 3 %. El ejemplo de referencia queda en $611,6 (serverless) y $171,1 (EC2).
+
+## 2026-12-13 · v5 Fase B: el Equipo
+
+- **El Equipo como comodines:** 5 puestos, 10 personajes ficticios, 1 oferta por tienda. Las buenas prácticas se quedan como mejoras globales permanentes.
+- **Metas exponenciales recalibradas** para compensar los multiplicadores del Equipo. Bot: Startup 22 %, Corporativo 19 %, Fintech 6 %.
+- **Retratos provisionales** con los sprites del cuy. Pendiente: arte propio por integrante.

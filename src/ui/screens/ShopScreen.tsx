@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CARDS } from '../../content/cards.ts'
 import { CONFIGS, configBlocker } from '../../content/configs.ts'
 import { PRACTICES, UPGRADES } from '../../content/practices.ts'
+import { TEAM, TEAM_SLOTS } from '../../content/team.ts'
 import { BALANCE, BOSSES } from '../../content/world.ts'
 import * as engine from '../../engine/run.ts'
 import type { RunState, ShopItem } from '../../engine/types.ts'
@@ -13,7 +14,7 @@ import { Cuy, Sprite } from '../components/Sprite.tsx'
 const RARITY_LABEL = { comun: 'Común', poco_comun: 'Poco común', rara: 'Rara', legendaria: 'Legendaria' } as const
 
 export function ShopScreen({ run }: { run: RunState }) {
-  const { buy, buyConfig, sell, reroll, leaveShop, removeCard } = useGame()
+  const { buy, buyConfig, sell, fire, reroll, leaveShop, removeCard } = useGame()
   const [removing, setRemoving] = useState(false)
   // Índice del paquete de configuración que se está aplicando (elige la carta).
   const [applying, setApplying] = useState<number | null>(null)
@@ -81,6 +82,37 @@ export function ShopScreen({ run }: { run: RunState }) {
           />
         ))}
       </div>
+
+      <section className="px-panel">
+        <h2>
+          Tu equipo ({run.team.length}/{TEAM_SLOTS})
+        </h2>
+        {run.team.length === 0 && (
+          <p className="muted">Nadie todavía. Cada integrante cambia las reglas a tu favor (y a veces en tu contra).</p>
+        )}
+        <div className="team-row">
+          {run.team.map((id) => (
+            <div key={id} className={`team-tile owned rarity-${TEAM[id].rarity}`}>
+              <Sprite name={TEAM[id].art} size={48} />
+              <div className="team-text">
+                <strong>{TEAM[id].name}</strong>
+                <span className="small">{TEAM[id].effect}</span>
+                {id === 'cuy_produccion' && run.cuyStacks > 0 && (
+                  <span className="small gold">Acumulado: +{run.cuyStacks.toFixed(2).replace('.', ',')}</span>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-mini"
+                  onClick={() => fire(id)}
+                  title={id === 'no_documenta' ? 'Se lleva el conocimiento: pierdes 2 cartas al azar' : undefined}
+                >
+                  Despedir (+{fmtMoney(engine.teamSellValue(run, id))}){id === 'no_documenta' ? ' · −2 cartas' : ''}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section className="px-panel">
         <div className="deck-head">
@@ -207,6 +239,22 @@ function ShopTile({
         {!canBuy && !item.sold && cash >= item.price && (
           <p className="small muted">Ninguna carta de tu mazo la admite.</p>
         )}
+        {button}
+      </div>
+    )
+  }
+  if (item.kind === 'team') {
+    const def = TEAM[item.teamId]
+    return (
+      <div className={`practice-tile team-tile rarity-${def.rarity} ${item.sold ? 'is-dim' : ''}`}>
+        <div className="practice-label">Equipo · {RARITY_LABEL[def.rarity]}</div>
+        <div className="team-head">
+          <Sprite name={def.art} size={56} />
+          <div className="practice-title">{def.name}</div>
+        </div>
+        <p>{def.effect}</p>
+        <p className="muted small">{def.flavor}</p>
+        {!canBuy && !item.sold && cash >= item.price && <p className="small muted">Tu equipo está completo.</p>}
         {button}
       </div>
     )

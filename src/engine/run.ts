@@ -4,6 +4,7 @@ import { CARD_IDS, CARDS, isDebt } from '../content/cards.ts'
 import { CONFIG_IDS, CONFIGS, configBlocker, effectiveId } from '../content/configs.ts'
 import { INCIDENTS } from '../content/incidents.ts'
 import { PRACTICE_IDS, PRACTICES, UPGRADE_IDS } from '../content/practices.ts'
+import { CONSULTANT_FEE, TEAM, TEAM_IDS, TEAM_SLOTS } from '../content/team.ts'
 import { BALANCE, BOSS_POOL, DECKS } from '../content/world.ts'
 import { generateContract } from './contract.ts'
 import { pick, rngFor, shuffle } from './rng.ts'
@@ -27,6 +28,7 @@ import {
   type ShopItem,
   type ShopState,
   type SkipBonus,
+  type TeamId,
 } from './types.ts'
 
 export const TOTAL_DAYS = BALANCE.deploys * BALANCE.daysPerDeploy
@@ -40,7 +42,14 @@ export function modifiersOf(state: RunState): Modifiers {
     devopsStacks: state.devopsStacks,
     syntheticStacks: state.syntheticStacks,
     debtPenalty: debtPenaltyOf(state.round.hand),
+    team: state.team,
+    cuyStacks: state.cuyStacks,
   }
+}
+
+/** Cartas en la mano: el Pasante con acceso root suma 2. */
+export function handSizeOf(state: RunState): number {
+  return BALANCE.handSize + (state.team.includes('pasante_root') ? 2 : 0)
 }
 
 /** Satisfacción que restan las cartas de deuda técnica en la mano. */
@@ -143,14 +152,15 @@ function startContract(state: RunState, contract: Contract): RunState {
     escalated: false,
   }
   const next: RunState = { ...state, contract, offers: [], phase: 'contrato', review: null, shop: null }
-  return { ...next, round: drawCards(next, guaranteeLayers(round, contract), BALANCE.handSize, 'inicio') }
+  const size = handSizeOf(state)
+  return { ...next, round: drawCards(next, guaranteeLayers(round, contract, size), size, 'inicio') }
 }
 
 /**
  * Reordena el mazo para que la mano inicial tenga al menos una carta de cada capa obligatoria
  * (si el mazo la tiene). Evita contratos imposibles por mala suerte en el robo.
  */
-function guaranteeLayers(round: RoundState, contract: Contract): RoundState {
+function guaranteeLayers(round: RoundState, contract: Contract, handSize: number): RoundState {
   const pile = [...round.drawPile]
   const missing = contract.requiredLayers.filter((layer) => round.board[layer].length === 0)
   // En apps dinámicas la capa de Datos necesita una base de datos, no solo S3.
@@ -158,12 +168,12 @@ function guaranteeLayers(round: RoundState, contract: Contract): RoundState {
     CARDS[id].layer === layer &&
     (layer !== 'datos' || contract.kind === 'estatico' ? true : id === 'rds' || id === 'dynamodb')
   for (const layer of missing) {
-    const inHand = pile.slice(0, BALANCE.handSize).some((c) => fits(c.id, layer))
+    const inHand = pile.slice(0, handSize).some((c) => fits(c.id, layer))
     if (inHand) continue
-    const idx = pile.findIndex((c, i) => i >= BALANCE.handSize && fits(c.id, layer))
+    const idx = pile.findIndex((c, i) => i >= handSize && fits(c.id, layer))
     if (idx < 0) continue
     // Cambia la última carta de la mano que no sea de una capa obligatoria.
-    for (let j = BALANCE.handSize - 1; j >= 0; j--) {
+    for (let j = handSize - 1; j >= 0; j--) {
       const card = pile[j]
       const needed = card && contract.requiredLayers.some((l) => fits(card.id, l))
       if (card && !needed) {
@@ -289,6 +299,8 @@ export function newRun(seed: string, deckId: DeckId): RunState {
     shop: null,
     history: [],
     incidentLog: [],
+    team: [],
+    cuyStacks: 0,
   }
   return prepareSelection(base)
 }
@@ -473,7 +485,7 @@ export function deploy(state: RunState): RunState {
     round: { ...round, days, queue, deployIndex, placedNow: [], refactorsNow: 0 },
   }
   if (deployIndex >= BALANCE.deploys) return closeContract(next)
-  const missing = BALANCE.handSize - next.round.hand.length
+  const missing = handSizeOf(next) - next.round.hand.length
   next = { ...next, round: drawCards(next, next.round, missing, `despliegue-${deployIndex}`) }
   return next
 }
@@ -545,6 +557,12 @@ function closeContract(state: RunState): RunState {
     ),
   ]
 
+  if (state.team.includes('consultor')) {
+    rewards.push({ label: 'Tarifa del Consultor carísimo', amount: -priceOf(state, CONSULTANT_FEE) })
+  }
+  // El Cuy de producción aprende de cada evento que defendiste.
+  const defended = round.days.filter((d) => d.incidentOutcome === 'defendido').length
+  const cuyStacks = state.cuyStacks + (state.team.includes('cuy_produccion') ? 0.2 * defended : 0)
   const cashBefore = state.cash
   const cashAfter = Math.round(cashBefore + profit + rewards.reduce((sum, r) => sum + r.amount, 0))
   const bankrupt = cashAfter < 0
@@ -560,6 +578,7 @@ function closeContract(state: RunState): RunState {
     syntheticStacks,
     deck,
     incidentLog,
+    cuyStacks,
     uidCounter,
     totalProfit: state.totalProfit + profit,
     lastBoard: allCards(round.board),
@@ -702,6 +721,20 @@ function generateShop(state: RunState, rerolls: number): ShopState {
     items.push({ kind: 'card', cardId: 'route53', price: priceOf(state, BALANCE.cardPrice.comun), sold: false })
   }
 
+  // 1 integrante para el Equipo.
+  if (state.team.length < TEAM_SLOTS) {
+    const free = TEAM_IDS.filter((id) => !state.team.includes(id))
+    let teamId: TeamId | null = null
+    for (let tries = 0; !teamId && tries < 20; tries++) {
+      const rarity = rollRarity(rng, state.act)
+      const pool = free.filter((id) => TEAM[id].rarity === (rarity === 'legendaria' ? 'rara' : rarity))
+      if (pool.length > 0) teamId = pick(rng, pool)
+    }
+    teamId ??= free.length > 0 ? pick(rng, free) : null
+    // Primero en la tienda: es la compra que más cambia la partida.
+    if (teamId) items.unshift({ kind: 'team', teamId, price: priceOf(state, TEAM[teamId].price), sold: false })
+  }
+
   const upgrades = UPGRADE_IDS.filter((id) => !state.upgrades.includes(id))
   if (upgrades.length > 0) {
     items.push({
@@ -723,7 +756,33 @@ export function canBuy(state: RunState, index: number): boolean {
   if (state.phase !== 'tienda' || !item || item.sold || state.cash < item.price) return false
   if (item.kind === 'practice' && state.practices.length >= BALANCE.maxPractices) return false
   if (item.kind === 'config' && configTargets(state, item.configId).length === 0) return false
+  if (item.kind === 'team' && (state.team.length >= TEAM_SLOTS || state.team.includes(item.teamId))) return false
   return true
+}
+
+export function teamSellValue(state: RunState, id: TeamId): number {
+  return Math.floor(priceOf(state, TEAM[id].price) / 2)
+}
+
+/**
+ * Despide a un integrante del Equipo y recupera la mitad de su precio. El que no documenta se lleva
+ * el conocimiento: 2 cartas al azar salen del mazo.
+ */
+export function fireTeam(state: RunState, id: TeamId): RunState {
+  if (state.phase !== 'tienda' || !state.team.includes(id)) return state
+  let deck = state.deck
+  if (id === 'no_documenta') {
+    const rng = rngFor(state.seed, 'despido', state.act, state.contractIndex)
+    const lost = shuffle(rng, deck.filter((c) => !isDebt(c.id))).slice(0, 2).map((c) => c.uid)
+    deck = deck.filter((c) => !lost.includes(c.uid))
+  }
+  return {
+    ...state,
+    deck,
+    team: state.team.filter((x) => x !== id),
+    cuyStacks: id === 'cuy_produccion' ? 0 : state.cuyStacks,
+    cash: state.cash + teamSellValue(state, id),
+  }
 }
 
 /** Compra una configuración y la aplica a una carta del mazo. */
@@ -753,6 +812,8 @@ export function buy(state: RunState, index: number): RunState {
     const card: CardInstance = { uid: `c${next.uidCounter}`, id: item.cardId }
     if (item.cfg) card.cfg = [...item.cfg]
     next = { ...next, deck: [...next.deck, card], uidCounter: next.uidCounter + 1 }
+  } else if (item.kind === 'team') {
+    next = { ...next, team: [...next.team, item.teamId] }
   } else if (item.kind === 'practice') {
     next = {
       ...next,

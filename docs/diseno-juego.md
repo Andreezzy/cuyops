@@ -1,4 +1,4 @@
-# Diseño del juego (v5 Fase A implementada; ver §8)
+# Diseño del juego (v5 Fases A y B implementadas; ver §8)
 
 > **Nombre:** *CuyOps*.
 > **Qué es:** un roguelike deckbuilder en el que las cartas son servicios de AWS. Cada ronda es un **contrato** con un cliente: armas la arquitectura con las cartas que te tocan y luego la **simulación corre los días** del contrato, con demanda, capacidad, costos y ganancias.
@@ -465,7 +465,7 @@ Antes del segundo despliegue, botón **"Escalar SLA"**: los días 3 a 6 el clien
 
 ---
 
-## 8. v5: configura, sobrevive y escala (13 dic 2026; Fase A implementada, ver §8.12)
+## 8. v5: configura, sobrevive y escala (13 dic 2026; Fases A y B implementadas, ver §8.12 y §8.13)
 
 ### 8.0 Por qué cambiar
 Lo que encontramos al jugar la v4:
@@ -741,4 +741,33 @@ Implementado y con diferencias respecto de la propuesta:
   - El bot miope (300 partidas por mazo, compra lo que piden los clientes) gana el 11 % con Startup, el 11 % con Corporativo y el 3 % con Fintech.
   - En el acto 1 el bot gana entre 1,3 y 1,7 veces la meta (antes, 2,6 veces). El jefe final es el gran filtro: lo supera el 42 % de quienes llegan.
 - **Ejemplo de referencia de §2.4 recalculado** (100 % lecturas, sin eventos): serverless **$611,6** y EC2 **$171,1**. Baja por la nueva Satisfacción.
-- **Pendiente:** el Equipo (Fase B) y las cartas con mecánica propia (Fase C).
+- **Pendiente:** las cartas con mecánica propia (Fase C).
+
+### 8.13 Estado de la implementación (Fase B: el Equipo, 13 dic 2026)
+- **5 puestos.** La tienda ofrece **1 integrante** por visita, en primer lugar y con rareza: común $100, poco común $150 y rara $200 en el acto 1, multiplicado por el acto. Despedir devuelve la mitad del precio.
+- **Valores finales** (cambian respecto de la tabla de §8.7):
+
+| Personaje | Rareza | Efecto implementado |
+|---|---|---|
+| Becaria entusiasta | Común | +0,1 de Satisfacción por cada carta común o inicial en el tablero |
+| Experta en FinOps | Común | −20 % de costo variable |
+| Ingeniero de las 3 a.m. | Común | ×2 en días con pico (campaña, viral, Black Friday, tráfico interplanetario); ×0,5 en días tranquilos (feriado, Mundial) |
+| Arquitecta minimalista | Poco común | ×2,5 con 4 cartas o menos en el tablero |
+| Fan de los microservicios | Poco común | +0,15 por carta en el tablero; costos fijos +10 % |
+| Pasante con acceso root | Poco común | +2 cartas en la mano; sin IAM en el tablero, 10 % diario de filtración (multa y −0,3) |
+| Paranoica de seguridad | Poco común | Los eventos de seguridad que te golpean cuestan la mitad |
+| El que no documenta | Rara | ×1,5; si lo despides, pierdes 2 cartas al azar |
+| Cuy de producción | Raro | +0,2 permanente por cada evento defendido mientras está en el equipo |
+| Consultor carísimo | Raro | ×2; cobra 3 unidades de precio al cerrar cada contrato |
+
+- **Retratos:** por ahora son los sprites del cuy. Falta generar un arte propio para cada integrante.
+- **Metas exponenciales:** con el Equipo los multiplicadores se acumulan y las metas del §8.12 quedaron cortas (el bot ganaba el 54 %). Factores nuevos:
+  - acto 1: 0,7 / 0,8 / 1,2;
+  - acto 2: 1,3 / 1,8 / 2,2;
+  - acto 3: 1,6 / 2,0 / 1,3.
+
+  Como la demanda y el pago también crecen por acto, la meta absoluta sube mucho más rápido que antes.
+- **Balance (bot miope, 300 partidas por mazo, contrata Equipo cuando puede):**
+  - Gana el 22 % con Startup, el 19 % con Corporativo y el 6 % con Fintech.
+  - Con el Consultor gana el 51 % y con El que no documenta el 42 % (son raros). Con la Arquitecta minimalista gana el 17 %: el bot no planifica tableros chicos.
+- **El ejemplo de referencia** sigue igual, porque se calcula sin Equipo: $611,6 y $171,1.

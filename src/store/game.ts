@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import * as engine from '../engine/run.ts'
-import type { DayResult, DeckId, PracticeId, RunState } from '../engine/types.ts'
+import type { DayResult, DeckId, PracticeId, RunState, TeamId } from '../engine/types.ts'
 
 interface GameStore {
   run: RunState | null
@@ -22,6 +22,7 @@ interface GameStore {
   continueReview: () => void
   buy: (index: number) => void
   buyConfig: (index: number, uid: string) => void
+  fire: (id: TeamId) => void
   sell: (id: PracticeId) => void
   removeCard: (uid: string) => void
   reroll: () => void
@@ -60,6 +61,7 @@ export const useGame = create<GameStore>()(
         continueReview: () => update(engine.continueAfterReview),
         buy: (index) => update((r) => engine.buy(r, index)),
         buyConfig: (index, uid) => update((r) => engine.buyConfig(r, index, uid)),
+        fire: (id) => update((r) => engine.fireTeam(r, id)),
         sell: (id) => update((r) => engine.sellPractice(r, id)),
         removeCard: (uid) => update((r) => engine.removeCard(r, uid)),
         reroll: () => update(engine.reroll),
@@ -69,8 +71,8 @@ export const useGame = create<GameStore>()(
     },
     {
       name: 'cuyops',
-      // v5: configuraciones por carta y eventos sorpresa. Las partidas guardadas con versiones anteriores se descartan.
-      version: 5,
+      // v6: el Equipo. Las partidas guardadas con versiones anteriores se descartan.
+      version: 6,
       migrate: () => ({ run: null }),
       partialize: (state) => ({ run: state.run }),
     },
