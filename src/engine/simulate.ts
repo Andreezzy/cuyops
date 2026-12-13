@@ -1,6 +1,6 @@
 // Simulación de un día de operación. Función pura y determinista.
 import { CARDS, EC2_CAPACITY, EC2_IDS, FIXED_COMPUTE, MANAGED } from '../content/cards.ts'
-import { BALANCE, BOTS_JUNK } from '../content/world.ts'
+import { BALANCE, BOTS_JUNK, DEFAULT_MIX } from '../content/world.ts'
 import { rngFor } from './rng.ts'
 import {
   LAYERS,
@@ -24,6 +24,8 @@ export interface DayContext {
   queueIn: number
   seed: string
   isLastDay: boolean
+  /** El jugador escaló el SLA (días 3–6: pago ×1,5, multas ×3). */
+  escalated?: boolean
 }
 
 export function allCards(board: Board): CardInstance[] {
@@ -134,7 +136,7 @@ export function simulateDay(ctx: DayContext): DayResult {
   if (regionDay) notes.push(regionImmune ? 'region_inmune' : 'region_caida')
   const multiAz = p('multi_az')
 
-  // ---- Demanda ----
+  // ---- Demanda por tipo de tráfico ----
   const event = contract.events[day] ?? null
   const demand = contract.demand[day] ?? 0
   if (event === 'campana') notes.push('evento_campana')
@@ -145,26 +147,31 @@ export function simulateDay(ctx: DayContext): DayResult {
 
   const hasALB = has('alb')
   const wafActive = has('waf') && (has('cloudfront') || hasALB || has('apigateway'))
-  let junk = 0
-  if (event === 'bots') {
-    if (wafActive) notes.push('bots_filtrados')
-    else {
-      junk = BOTS_JUNK
-      notes.push('bots')
-    }
-  }
+  const mix = contract.mix ?? DEFAULT_MIX
+  const reads = demand * mix.reads
+  const writes = demand * mix.writes
+  // Bots: los del perfil del cliente + evento «Bots» + ataque DDoS.
+  let extraBots = 0
+  if (event === 'bots') extraBots += BOTS_JUNK
   if (cond === 'ddos' && (day === condDay || day === condDay + 1)) {
-    const ddos = wafActive ? 0 : has('cloudfront') ? 100 : 200
-    junk += ddos
-    notes.push(ddos > 0 ? 'cond_ddos' : 'cond_mitigada')
+    extraBots += 200
+    notes.push(wafActive ? 'cond_mitigada' : 'cond_ddos')
   }
+  const bots = demand * mix.bots + extraBots
+  const botsBlocked = wafActive ? bots : 0
+  if (bots > 0.5) notes.push(wafActive ? 'bots_filtrados' : 'bots')
 
-  // ---- Entrada (CDN) ----
+  // ---- Entrada (CDN): CloudFront sirve lecturas desde caché; las escrituras siempre pasan ----
   const edgeShare = has('cloudfront') ? (u('cloudfront_ttl') ? 0.7 : 0.5) : 0
-  const edgeServed = demand * edgeShare
-  if (edgeServed > 0) notes.push('borde')
-  const originDemand = demand * (1 - edgeShare) + queueIn
-  const originLoad = originDemand + junk
+  const edgeReads = reads * edgeShare
+  const edgeBots = (bots - botsBlocked) * edgeShare
+  const edgeServed = edgeReads
+  if (edgeReads > 0) notes.push('borde')
+  const readsO = reads - edgeReads
+  const writesO = writes + queueIn
+  const botsO = bots - botsBlocked - edgeBots
+  const originDemand = readsO + writesO
+  const originLoad = originDemand + botsO
 
   // ---- Cómputo ----
   const computeDiscount = (p('savings_plans') ? 0.7 : 1) * (p('graviton') ? 0.8 : 1)
@@ -257,32 +264,34 @@ export function simulateDay(ctx: DayContext): DayResult {
       notes.push('cond_particion')
     }
   }
+  // ElastiCache absorbe lecturas (no escrituras) antes de la base de datos.
   const cacheActive = has('elasticache') && !(azDown && !multiAz)
-  const cacheMult =
-    (cacheActive ? (p('cache_agresiva') ? 3 : 2) : 1) *
-    (board.computo.some((c) => c.id === 'ec2_r') && !(azDown && !multiAz) ? 1.5 : 1)
+  const cacheHit = cacheActive ? (p('cache_agresiva') ? 0.8 : 0.6) : 0
+  const ec2rMult = board.computo.some((c) => c.id === 'ec2_r') && !(azDown && !multiAz) ? 1.5 : 1
   const hasDb = has('rds') || has('dynamodb')
-  const dbCap = (rdsCap + dynamoCap) * cacheMult
+  const dbCap = (rdsCap + dynamoCap) * ec2rMult
 
-  // ---- Capacidad total ----
+  // ---- ¿Hay servicio? ----
   const missing = contract.requiredLayers.filter((layer) => board[layer].length === 0)
-  let capacity: number
+  let serviceUp = true
   if (missing.length > 0) {
     notes.push('falta_capa')
-    capacity = 0
+    serviceUp = false
   } else if (isStatic) {
-    if (!has('s3')) notes.push('sin_s3')
-    capacity = has('s3') ? Number.POSITIVE_INFINITY : 0
-  } else {
-    if (!hasDb) notes.push('sin_bd')
-    capacity = Math.min(computeCap, hasDb ? dbCap : 0)
+    if (!has('s3')) {
+      notes.push('sin_s3')
+      serviceUp = false
+    }
+  } else if (!hasDb) {
+    notes.push('sin_bd')
+    serviceUp = false
   }
-  if (regionDown) capacity = 0
+  if (regionDown) serviceUp = false
 
   // ---- Colapso ----
   const collapsed =
     !isStatic &&
-    capacity > 0 &&
+    serviceUp &&
     computeCap > 0 &&
     !has('apigateway') &&
     !has('sqs') &&
@@ -290,30 +299,54 @@ export function simulateDay(ctx: DayContext): DayResult {
     originLoad >= BALANCE.collapseFactor * computeCap
   if (collapsed) notes.push('colapso')
 
-  // ---- Atención, cola y pérdidas ----
-  const processed = collapsed ? 0 : Math.min(originLoad, capacity)
-  const legitShare = originLoad > 0 ? originDemand / originLoad : 0
-  let servedOrigin = processed * legitShare
-  const excess = Math.max(0, originDemand - servedOrigin)
+  // ---- Cómputo procesa todo lo que llega (bots incluidos) ----
+  let processed = 0
+  if (serviceUp && !collapsed) processed = isStatic ? originLoad : Math.min(originLoad, computeCap)
+  const share = (x: number) => (originLoad > 0 ? x / originLoad : 0)
+  const pReads = processed * share(readsO)
+  const pWrites = processed * share(writesO)
+  const pBots = processed * share(botsO)
+
+  // ---- Datos: la caché absorbe lecturas; las escrituras siempre llegan a la base ----
+  const cacheReads = isStatic ? 0 : (pReads + pBots) * cacheHit
+  if (cacheReads > 0.5) notes.push('cache_lecturas')
+  const dbNeed = isStatic ? 0 : (pReads + pBots) * (1 - cacheHit) + pWrites
+  const dbFactor = dbNeed > 0 ? Math.min(1, dbCap / dbNeed) : 1
+  const servedReads = pReads * dbFactor
+  const servedWrites = pWrites * dbFactor
+  if (pBots > 0.5) notes.push('bots_cobrados')
+  // Capacidad efectiva (solo para mostrar): cuántas solicitudes legítimas soporta hoy.
+  const dbPerRequest = originLoad > 0 ? dbNeed / Math.max(processed, 1e-9) : 1
+  const capacity = !serviceUp
+    ? 0
+    : isStatic
+      ? Number.POSITIVE_INFINITY
+      : Math.min(computeCap, dbPerRequest > 0 ? dbCap / dbPerRequest : Number.POSITIVE_INFINITY)
+
+  // ---- Cola y pérdidas: SQS solo puede guardar escrituras ----
+  const lostReads = Math.max(0, readsO - servedReads)
+  const excessWrites = Math.max(0, writesO - servedWrites)
   let queuedOut = 0
-  if (has('sqs') && excess > 0 && !regionDown) {
+  if (has('sqs') && excessWrites > 0 && !regionDown) {
     if (isLastDay) notes.push('cola_perdida')
     else {
-      queuedOut = Math.min(excess, BALANCE.queueCapacity * n('sqs'))
+      queuedOut = Math.min(excessWrites, BALANCE.queueCapacity * n('sqs'))
       notes.push('cola')
     }
   }
   let recovered = 0
-  if (has('stepfunctions') && capacity > 0 && !collapsed) {
-    recovered = (excess - queuedOut) * BALANCE.stepFunctionsRecovery
-    if (recovered > 0) notes.push('reintentos')
+  const unqueued = lostReads + excessWrites - queuedOut
+  if (has('stepfunctions') && serviceUp && !collapsed) {
+    recovered = unqueued * BALANCE.stepFunctionsRecovery
+    if (recovered > 0.5) notes.push('reintentos')
   }
-  const lost = excess - queuedOut - recovered
-  servedOrigin += recovered
+  const lost = Math.max(0, unqueued - recovered)
+  const servedOrigin = servedReads + servedWrites + recovered
   const served = edgeServed + servedOrigin
-  if (lost > 0.001 && !collapsed && capacity > 0 && !isStatic) {
-    notes.push(computeCap <= dbCap ? 'cuello_computo' : 'cuello_datos')
-    if (cond === 'cuota_concurrencia' && has('lambda') && computeCap <= dbCap) notes.push('cond_cuota')
+  if (lost > 0.5 && !collapsed && serviceUp && !isStatic) {
+    const computeLimited = processed < originLoad - 0.5
+    notes.push(computeLimited ? 'cuello_computo' : 'cuello_datos')
+    if (cond === 'cuota_concurrencia' && has('lambda') && computeLimited) notes.push('cond_cuota')
   }
 
   // ---- Uso del cómputo (fijo primero, luego lo elástico más barato) ----
@@ -336,11 +369,11 @@ export function simulateDay(ctx: DayContext): DayResult {
   const computeUse = fixedBase > 0 ? fixedUsed / fixedBase : 1
 
   // ---- Uso de datos (RDS primero, luego DynamoDB) ----
-  const dbLoad = isStatic ? 0 : processed / cacheMult
-  const rdsLoad = Math.min(dbLoad, rdsCap)
-  const dynamoLoad = Math.min(Math.max(0, dbLoad - rdsLoad), dynamoCap)
-  const rdsUse = rdsCap > 0 ? rdsLoad / rdsCap : 1
-  const dynamoUse = dynamoProvisioned && dynamoCap > 0 ? dynamoLoad / dynamoCap : 1
+  const dbLoad = dbNeed * dbFactor
+  const rdsLoad = Math.min(dbLoad, rdsCap * ec2rMult)
+  const dynamoLoad = Math.min(Math.max(0, dbLoad - rdsLoad), dynamoCap * ec2rMult)
+  const rdsUse = rdsCap > 0 ? rdsLoad / (rdsCap * ec2rMult) : 1
+  const dynamoUse = dynamoProvisioned && dynamoCap > 0 ? dynamoLoad / (dynamoCap * ec2rMult) : 1
 
   // ---- Costos ----
   const rightsizing = has('trustedadvisor')
@@ -366,8 +399,9 @@ export function simulateDay(ctx: DayContext): DayResult {
   if (boss === 'factura') fixedCost *= 1.5
 
   let varCost = computeVar
-  if (has('cloudfront')) varCost += edgeServed * CARDS.cloudfront.variable
-  if (has('apigateway')) varCost += servedOrigin * CARDS.apigateway.variable
+  if (has('cloudfront')) varCost += (edgeReads + edgeBots) * CARDS.cloudfront.variable
+  // API Gateway cobra cada solicitud procesada, también las de bots.
+  if (has('apigateway')) varCost += processed * CARDS.apigateway.variable
   if (has('dynamodb')) {
     const rate = CARDS.dynamodb.variable * (dynamoProvisioned ? 0.6 : 1)
     varCost += Math.max(0, dynamoLoad - freeTier) * rate
@@ -386,7 +420,7 @@ export function simulateDay(ctx: DayContext): DayResult {
     varCost += served * CARDS.s3.variable * s3Mult + (cond === 'avalancha_fotos' && s3Mult >= 4 ? served * 0.05 : 0)
   }
   if (has('athena')) varCost += served * CARDS.athena.variable
-  if (has('sqs')) varCost += Math.max(0, servedOrigin - freeTier) * CARDS.sqs.variable
+  if (has('sqs')) varCost += Math.max(0, servedWrites + queuedOut - freeTier) * CARDS.sqs.variable
   if (has('sns')) varCost += servedOrigin * CARDS.sns.variable
   if (has('eventbridge')) varCost += servedOrigin * CARDS.eventbridge.variable
   if (has('stepfunctions')) varCost += servedOrigin * CARDS.stepfunctions.variable
@@ -398,7 +432,9 @@ export function simulateDay(ctx: DayContext): DayResult {
     const pillar = CARDS[card.id].pillar
     if (pillar && (card.id !== 'waf' || wafActive)) pillars.add(pillar)
   }
-  const gross = served * contract.valuePerK
+  const escalatedToday = ctx.escalated === true && day >= 2
+  const valuePerK = contract.valuePerK * (escalatedToday ? BALANCE.slaPayMult : 1)
+  const gross = served * valuePerK
   if (gross > 0 && cost <= BALANCE.costPillarMaxRatio * gross) pillars.add('costos')
   else if (gross > 0) notes.push('sin_costos')
   const uses: number[] = []
@@ -436,6 +472,10 @@ export function simulateDay(ctx: DayContext): DayResult {
   if (p('multi_region') && has('route53')) bonus += 0.3
   if (p('devops')) bonus += 0.05 * mods.devopsStacks
   if (p('monitoreo_sintetico')) bonus += 0.1 * mods.syntheticStacks
+  if (mods.debtPenalty > 0) {
+    bonus -= mods.debtPenalty
+    notes.push('deuda_en_mano')
+  }
 
   let satisfaction =
     1 + BALANCE.pillarBonus * pillarCount + BALANCE.comboBonus * combos.length + bonus
@@ -445,15 +485,26 @@ export function simulateDay(ctx: DayContext): DayResult {
 
   // ---- Resultado ----
   const incident = azDown || regionDay
-  const revenue = served * contract.valuePerK * satisfaction
-  const penalty = incident && p('backup') ? 0 : lost * BALANCE.slaPenaltyPerK
+  const revenue = served * valuePerK * satisfaction
+  const penaltyMult = escalatedToday ? BALANCE.slaPenaltyMult : 1
+  const penalty = incident && p('backup') ? 0 : lost * BALANCE.slaPenaltyPerK * penaltyMult
   const profit = revenue - cost - penalty
 
   return {
     day,
     demand,
     event,
-    junk,
+    junk: extraBots,
+    reads,
+    writes,
+    bots,
+    botsBlocked,
+    edgeReads,
+    cacheReads,
+    servedReads,
+    servedWrites,
+    botsProcessed: pBots,
+    escalated: escalatedToday,
     edgeServed,
     originDemand,
     computeCap: isStatic ? Number.POSITIVE_INFINITY : computeCap,

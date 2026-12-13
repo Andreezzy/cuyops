@@ -11,6 +11,8 @@ import { DayChart } from '../components/DayChart.tsx'
 import { SimOverlay } from '../components/SimOverlay.tsx'
 import { Cuy, Sprite, type CuyMood } from '../components/Sprite.tsx'
 import { ConditionBox } from './GuardBoardScreen.tsx'
+import { MixBar } from '../components/MixBar.tsx'
+import { isDebt } from '../../content/cards.ts'
 import { LAYER_INFO, PILLAR_INFO, fmtK, fmtMoney, fmtMult } from '../format.ts'
 
 export function ContractScreen({ run }: { run: RunState }) {
@@ -46,6 +48,7 @@ function ContractPanel({ run }: { run: RunState }) {
           </div>
         </div>
       )}
+      <MixBar mix={contract.mix} />
       <ConditionBox contract={contract} />
       <dl className="facts">
         <dt>Pago</dt>
@@ -197,6 +200,7 @@ function SidePanel({ run }: { run: RunState }) {
   const showCost = cardCounter(round.board)('budgets') > 0
   const nextDay = round.deployIndex * BALANCE.daysPerDeploy + 1
   const callSupport = useGame((s) => s.callSupport)
+  const escalate = useGame((s) => s.escalate)
   const supported = round.supportAt === round.deployIndex
   const tip = supported ? advice(run, preview) : reaction(run, preview)
   const supportCost = engine.supportPrice(run)
@@ -253,6 +257,19 @@ function SidePanel({ run }: { run: RunState }) {
           Llamar a soporte · {supportCost === 0 ? 'gratis' : fmtMoney(supportCost)}
         </button>
       )}
+      {round.escalated && (
+        <div className="sla-badge">SLA escalado · días 3–6: pago ×1,5, multas ×3</div>
+      )}
+      {engine.canEscalate(run) && (
+        <button
+          type="button"
+          className="btn btn-danger btn-small btn-sla"
+          onClick={escalate}
+          title="El cliente paga ×1,5 los días 3 a 6, pero cada solicitud perdida cuesta el triple"
+        >
+          Escalar SLA · pago ×1,5 / multas ×3
+        </button>
+      )}
       <button
         type="button"
         className="btn btn-primary btn-deploy"
@@ -268,6 +285,7 @@ function SidePanel({ run }: { run: RunState }) {
 function HandView({ run }: { run: RunState }) {
   const { round } = run
   const place = useGame((s) => s.place)
+  const refactor = useGame((s) => s.refactor)
   const redesign = useGame((s) => s.redesign)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
@@ -290,7 +308,7 @@ function HandView({ run }: { run: RunState }) {
           Coloca hasta {BALANCE.maxPerDeploy} por despliegue
         </span>
         <strong className="num gold hand-count">
-          {round.placedNow.length}/{BALANCE.maxPerDeploy}
+          {round.placedNow.length + round.refactorsNow}/{BALANCE.maxPerDeploy}
         </strong>
         <span className="small muted">
           Mazo: <span className="num">{round.drawPile.length}</span>
@@ -321,6 +339,28 @@ function HandView({ run }: { run: RunState }) {
       </div>
       <div className="hand-cards">
         {round.hand.map((card, i) => {
+          if (isDebt(card.id)) {
+            const canPay = engine.canRefactor(run, card.uid)
+            return (
+              <Card
+                key={card.uid}
+                layoutId={card.uid}
+                id={card.id}
+                index={i}
+                floating
+                selected={selecting && selected.includes(card.uid)}
+                onClick={() => (selecting ? toggle(card.uid) : refactor(card.uid))}
+                disabled={!selecting && !canPay}
+                footer={
+                  !selecting ? (
+                    <span className="small debt-pay">
+                      Refactorizar · {fmtMoney(engine.refactorPrice(run))} + 1 cupo
+                    </span>
+                  ) : undefined
+                }
+              />
+            )
+          }
           const can = engine.canPlace(run, card.uid)
           const layer = CARDS[card.id].layer
           const full = round.board[layer].length >= engine.slotsOf(run)[layer]

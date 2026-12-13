@@ -59,6 +59,9 @@ export type CardId =
   | 'macie'
   | 'codedeploy'
   | 'rds_proxy'
+  | 'deuda_hotfix'
+  | 'deuda_cve'
+  | 'deuda_fatiga'
 
 export type Requirement =
   | 'archivos'
@@ -148,6 +151,13 @@ export interface CardInstance {
 
 export type Board = Record<Layer, CardInstance[]>
 
+/** Mezcla de tráfico del cliente (fracciones que suman 1). */
+export interface TrafficMix {
+  reads: number
+  writes: number
+  bots: number
+}
+
 export interface Contract {
   clientId: string
   name: string
@@ -170,6 +180,8 @@ export interface Contract {
   extraRequirement: Requirement | null
   /** Día (índice 0-5) en que golpea la condición, si aplica. */
   conditionDay: number
+  mix: TrafficMix
+  shape: CurveShape
 }
 
 /** Estado persistente de la partida que influye en la simulación. */
@@ -178,6 +190,8 @@ export interface Modifiers {
   upgrades: UpgradeId[]
   devopsStacks: number
   syntheticStacks: number
+  /** Satisfacción que restan las cartas de deuda técnica en la mano. */
+  debtPenalty: number
 }
 
 export type NoteCode =
@@ -217,12 +231,26 @@ export type NoteCode =
   | 'cond_ddos'
   | 'cond_fotos'
   | 'cond_mitigada'
+  | 'cache_lecturas'
+  | 'bots_cobrados'
+  | 'deuda_en_mano'
 
 export interface DayResult {
   day: number
   demand: number
   event: DayEvent | null
+  /** Bots extra (evento «Bots» o DDoS) sobre la demanda base. */
   junk: number
+  reads: number
+  writes: number
+  bots: number
+  botsBlocked: number
+  edgeReads: number
+  cacheReads: number
+  servedReads: number
+  servedWrites: number
+  botsProcessed: number
+  escalated: boolean
   edgeServed: number
   originDemand: number
   computeCap: number
@@ -263,6 +291,10 @@ export interface RoundState {
   queue: number
   /** Despliegue en el que se llamó a soporte (-1 si no se llamó). */
   supportAt: number
+  /** Deudas pagadas (refactorizadas) en el despliegue actual: ocupan cupo. */
+  refactorsNow: number
+  /** El jugador escaló el SLA para los días 3–6. */
+  escalated: boolean
 }
 
 export interface Reward {
@@ -283,6 +315,8 @@ export interface Review {
   rewards: Reward[]
   cashBefore: number
   cashAfter: number
+  /** Cartas de deuda técnica que entran al mazo por este contrato. */
+  debtAdded: CardId[]
 }
 
 export type ShopItem =

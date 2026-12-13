@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { BALANCE, EVENTS } from '../../content/world.ts'
-import { TOTAL_DAYS } from '../../engine/run.ts'
+import { revealsThreats, visibleUntil } from '../../engine/run.ts'
 import type { DayEvent, RunState } from '../../engine/types.ts'
 import { fmtK, fmtMoney } from '../format.ts'
 
@@ -9,9 +9,8 @@ const EVENT_TAG: Record<DayEvent, string> = { campana: '×3', viral: '×5', feri
 /** Pronóstico de demanda y resultados día por día. */
 export function DayChart({ run }: { run: RunState }) {
   const { contract, round } = run
-  const revealedUntil = run.practices.includes('pruebas_carga')
-    ? TOTAL_DAYS
-    : Math.min(TOTAL_DAYS, (round.deployIndex + 1) * BALANCE.daysPerDeploy)
+  const revealedUntil = visibleUntil(run)
+  const threats = revealsThreats(run)
   const max = Math.max(...contract.demand, 1)
 
   return (
@@ -19,7 +18,12 @@ export function DayChart({ run }: { run: RunState }) {
       {contract.demand.map((demand, day) => {
         const result = round.days[day]
         const revealed = day < revealedUntil || result !== undefined
-        const event = contract.events[day]
+        const revealedEvent = day < revealedUntil || round.days[day] !== undefined
+        const rawEvent = contract.events[day]
+        const isThreat =
+          rawEvent === 'bots' ||
+          (contract.condition === 'ddos' && (day === contract.conditionDay || day === contract.conditionDay + 1))
+        const event = revealedEvent || (threats && rawEvent === 'bots') ? rawEvent : null
         const bossDay =
           (contract.boss === 'black_friday' && (day === 3 || day === 4)) ||
           (contract.boss === 'falla_az' && day === 2) ||
@@ -35,6 +39,11 @@ export function DayChart({ run }: { run: RunState }) {
                   {EVENT_TAG[event]}
                 </span>
               )}
+              {threats && isThreat && !event && (
+                <span className="tag-event tag-threat" title="GuardDuty detectó amenazas este día">
+                  BOT
+                </span>
+              )}
               {bossDay && (
                 <span className="tag-boss" title="Día del incidente">
                   !
@@ -45,7 +54,7 @@ export function DayChart({ run }: { run: RunState }) {
               <motion.div
                 className={`bar-demand ${revealed ? '' : 'is-hidden'}`}
                 initial={{ height: 0 }}
-                animate={{ height: `${revealed ? demandH : Math.min(demandH, 60) * 0.6 + 20}%` }}
+                animate={{ height: `${revealed ? demandH : 45}%` }}
               />
               {result && (
                 <motion.div

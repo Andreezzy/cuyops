@@ -427,3 +427,38 @@ Cada contrato normal trae **una condición** que se ve en el Tablero de guardia 
 ### 6.4 El cuy reacciona, no resuelve
 - El cuy reacciona a lo que pasa y solo avisa de **errores fatales**: falta una capa obligatoria o no hay base de datos.
 - Los consejos de estrategia se piden con el botón **"Llamar a soporte"**. Cuesta $ (gratis con *Soporte Business*) y conecta con los planes de soporte de AWS.
+
+---
+
+## 7. Cambios v4: tráfico por tipos, futuro oculto, deuda técnica y escalada de SLA
+Tomados del catálogo de mecánicas del equipo (`exploracion-mecanicas.md`: M5, M7, M10 y M11).
+
+### 7.1 Tráfico por tipos (M5)
+Cada cliente trae una **mezcla** de lecturas, escrituras y bots. Por ejemplo, un blog es 90/10/0, una billetera 15/85/0 y un torneo 60/20/20. Cada servicio actúa sobre un tipo de paquete:
+- **Entrada:** WAF (asociado a CloudFront, ALB o API Gateway) bloquea **todos los bots**. CloudFront sirve el 50 % (70 % con mejora) de las **lecturas** desde caché; las escrituras siempre pasan.
+- **Cómputo:** procesa todo lo que llega, **bots incluidos**. Los bots se pagan como tráfico (Lambda, API Gateway, DynamoDB), pero no generan ingreso.
+- **Datos:** ElastiCache absorbe el 60 % (80 %) de las **lecturas**; las **escrituras** siempre llegan a la base de datos. EC2 r da ×1,5 de capacidad a la base.
+- **Cola:** SQS solo guarda **escrituras**. Las lecturas no se pueden encolar: el usuario espera la respuesta.
+- La meta del contrato se calcula sin los bots, porque no pagan.
+- La simulación muestra la animación de paquetes por pisos.
+
+**Ejemplo de referencia (§2.4) recalculado:** como SQS ahora solo cobra escrituras, con 100 % lecturas el camino serverless da **$853,1** y el de EC2 **$266,1** (antes $847,5 y $260,5).
+
+### 7.2 El futuro boca abajo (M7)
+- Solo se ve el **día siguiente**. Con **CloudWatch** se ven 2 días más, y con *Pruebas de carga* todo el contrato.
+- **GuardDuty** marca los días con bots o DDoS.
+- En el Tablero de guardia ya no se listan los eventos, solo la forma de la demanda (estable, con picos, creciente…).
+
+### 7.3 Deuda técnica (M10)
+Al cerrar un contrato, los atajos meten cartas de deuda en el mazo:
+
+| Atajo | Carta | Efecto en la mano |
+|---|---|---|
+| Hubo un colapso | Hotfix de madrugada | −0,15 Satisfacción |
+| Cómputo sin IAM | CVE sin parchear | −0,3 Satisfacción |
+| 2 o más Lambdas sin CloudWatch | Fatiga de guardia | −0,15 Satisfacción |
+
+Se eliminan **refactorizándolas** (clic en la carta: $25×acto y un cupo del despliegue) o **desmantelándolas** en la tienda.
+
+### 7.4 Escalar el SLA (M11)
+Antes del segundo despliegue, botón **"Escalar SLA"**: los días 3 a 6 el cliente paga ×1,5, pero cada solicitud perdida cuesta el triple en multas.

@@ -16,6 +16,8 @@ interface GameStore {
   redesign: (uids: string[]) => void
   deploy: () => void
   callSupport: () => void
+  refactor: (uid: string) => void
+  escalate: () => void
   dismissSim: () => void
   continueReview: () => void
   buy: (index: number) => void
@@ -51,6 +53,8 @@ export const useGame = create<GameStore>()(
           set({ run: next, simDays: next.round.days.slice(before) })
         },
         callSupport: () => update(engine.callSupport),
+        refactor: (uid) => update((r) => engine.refactorDebt(r, uid)),
+        escalate: () => update(engine.escalateSla),
         dismissSim: () => set({ simDays: null }),
         continueReview: () => update(engine.continueAfterReview),
         buy: (index) => update((r) => engine.buy(r, index)),
@@ -63,8 +67,8 @@ export const useGame = create<GameStore>()(
     },
     {
       name: 'cuyops',
-      // v3: caja única y condiciones. Las partidas guardadas con versiones anteriores se descartan.
-      version: 3,
+      // v4: tráfico por tipos, deuda técnica y escalada de SLA. Las partidas guardadas con versiones anteriores se descartan.
+      version: 4,
       migrate: () => ({ run: null }),
       partialize: (state) => ({ run: state.run }),
     },

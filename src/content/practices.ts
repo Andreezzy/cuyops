@@ -137,7 +137,7 @@ export const PRACTICES: Record<PracticeId, PracticeDef> = {
     name: 'Caché agresiva',
     price: 5,
     kind: '×',
-    effect: 'ElastiCache triplica la capacidad de la BD en vez de duplicarla.',
+    effect: 'ElastiCache absorbe el 80 % de las lecturas en vez del 60 %.',
     concept: 'Un mayor índice de aciertos de caché descarga aún más la base de datos.',
   },
   eventos: {
@@ -161,7 +161,7 @@ export const PRACTICES: Record<PracticeId, PracticeDef> = {
     name: 'Pruebas de carga',
     price: 4,
     kind: '⚡',
-    effect: 'El pronóstico muestra la demanda exacta de los 6 días.',
+    effect: 'El pronóstico revela los 6 días del contrato.',
     concept: 'Probar la carga esperada antes de producción revela los límites.',
   },
   revision_wa: {
@@ -251,7 +251,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   cloudfront_ttl: {
     id: 'cloudfront_ttl',
     name: 'TTL de caché más largo',
-    effect: 'CloudFront sirve el 70 % desde caché.',
+    effect: 'CloudFront sirve el 70 % de las lecturas desde caché.',
     concept: 'Un TTL mayor aumenta los aciertos de caché de la CDN.',
   },
   s3_tiering: {

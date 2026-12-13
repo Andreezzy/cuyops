@@ -5,6 +5,7 @@ import type { DayResult, NoteCode, RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { AnimatedNumber } from './AnimatedNumber.tsx'
 import { Cuy, type CuyMood } from './Sprite.tsx'
+import { PacketFlow } from './PacketFlow.tsx'
 import { fmtK, fmtMoney, fmtMult } from '../format.ts'
 
 const BAD: NoteCode[] = [
@@ -73,8 +74,10 @@ export function SimOverlay({ days, run }: { days: DayResult[]; run: RunState }) 
               <h2 className="px-title">Día {day.day + 1}</h2>
               {day.collapsed && <span className="sim-alert">503 · COLAPSO</span>}
               {day.incident && !day.collapsed && <span className="sim-alert">INCIDENTE</span>}
+              {day.escalated && <span className="sla-badge inline">SLA escalado</span>}
             </div>
           </div>
+          <PacketFlow day={day} />
           <div className="sim-grid">
             <Stat label="Demanda" value={day.demand} format={fmtK} />
             <Stat label="Atendidas" value={day.served} format={fmtK} good />

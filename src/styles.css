@@ -1727,3 +1727,204 @@ button.card-button:disabled {
     flex-direction: column;
   }
 }
+
+/* =========================================================
+   Tráfico por tipos (M5), deuda técnica (M10) y SLA (M11)
+   ========================================================= */
+.pkt {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--ink);
+  vertical-align: middle;
+}
+.pkt-read {
+  background: var(--green);
+}
+.pkt-write {
+  background: var(--cyan);
+}
+.pkt-bot {
+  background: var(--red);
+}
+.out-lost {
+  background: #5b6385;
+}
+
+/* Barra de mezcla del cliente */
+.mix {
+  margin: 0.4rem 0;
+}
+.mix-bar {
+  display: flex;
+  height: 12px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+.mix-read {
+  background: var(--green);
+}
+.mix-write {
+  background: var(--cyan);
+}
+.mix-bot {
+  background: var(--red);
+}
+.mix-legend {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.15rem;
+}
+
+/* Recorrido animado del tráfico en la simulación */
+.flow {
+  margin: 0.6rem 0;
+  border: 2px solid var(--ink);
+  background: var(--bg-2);
+  padding: 0.4rem 0.5rem 0.3rem;
+}
+.flow-stages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  text-align: center;
+}
+.flow-stage {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  line-height: 1.05;
+}
+.flow-stage strong {
+  color: var(--amber);
+}
+.flow-track {
+  position: relative;
+  height: 70px;
+  margin: 0.3rem 0;
+  background:
+    linear-gradient(90deg, transparent 32%, #26315a 32% 34%, transparent 34% 66%, #26315a 66% 68%, transparent 68%);
+}
+.flow-track .pkt {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.flow-track .pkt.out-lost {
+  background: #5b6385;
+}
+.flow-track .pkt.out-queued {
+  outline: 2px solid var(--amber);
+}
+.flow-track .pkt.out-blocked {
+  opacity: 0.45;
+}
+.flow-legend {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Cartas de deuda técnica */
+.card.is-debt {
+  background: #3a1d24;
+  color: var(--text);
+  box-shadow:
+    inset 0 0 0 3px var(--red),
+    0 5px 0 var(--ink);
+}
+.card.is-debt .card-layer {
+  background: var(--red);
+}
+.card.is-debt .card-name,
+.card.is-debt .card-cost {
+  color: #ffc2c9;
+}
+.card.is-debt .card-art {
+  background: #22121a;
+}
+.debt-pay {
+  color: #ffc2c9;
+}
+.debt-box {
+  margin: 0.6rem 0;
+  padding: 0.5rem 0.7rem;
+  background: #3a1d24;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--red);
+}
+.debt-box ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+}
+
+/* Escalada de SLA */
+.btn-sla {
+  align-self: stretch;
+  margin-bottom: 0.4rem;
+}
+.sla-badge {
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: var(--red);
+  padding: 0.15rem 0.45rem;
+  margin-bottom: 0.4rem;
+  border: 2px solid var(--ink);
+}
+.sla-badge.inline {
+  display: inline-block;
+  margin: 0 0 0 0.4rem;
+}
+.tag-threat {
+  background: var(--red);
+}
+.sim-card {
+  width: min(680px, 100%);
+}
+
+/* La tarjeta de simulación siempre entra en la pantalla. */
+.sim-card {
+  max-height: calc(100vh - 1.5rem);
+  display: flex;
+  flex-direction: column;
+  padding: 0.8rem 1.1rem;
+}
+.sim-head h2 {
+  font-size: 1.7rem;
+}
+.sim-head img {
+  width: 64px;
+  height: 64px;
+}
+.sim-grid {
+  margin: 0.4rem 0;
+  gap: 0.35rem;
+}
+.sim-stat {
+  font-size: 1.35rem;
+  padding: 0.25rem 0.45rem;
+}
+.sim-profit {
+  font-size: 2.3rem;
+  padding: 0.2rem 0;
+}
+.flow {
+  margin: 0.4rem 0;
+}
+.flow-track {
+  height: 58px;
+}
+.flow-track .pkt {
+  width: 11px;
+  height: 11px;
+}
+.sim-notes {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+.sim-actions {
+  margin-top: 0.5rem;
+}

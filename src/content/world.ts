@@ -5,6 +5,7 @@ import type {
   ConditionId,
   CurveShape,
   DeckId,
+  TrafficMix,
   DayEvent,
   NoteCode,
   PracticeId,
@@ -55,6 +56,11 @@ export const BALANCE = {
   budgetsBonus: 0.05,
   startupCredits: 40,
   startupContracts: 3,
+  /** Escalar SLA: pago y multas desde el día 3. */
+  slaPayMult: 1.5,
+  slaPenaltyMult: 3,
+  /** Refactorizar una deuda cuesta esta cantidad de unidades de precio. */
+  refactorPrice: 1,
   /** Probabilidad de que un contrato normal traiga condición, por acto. */
   conditionChance: [0.6, 1, 1],
 }
@@ -145,6 +151,9 @@ export const REQUIREMENTS: Record<Requirement, { name: string; how: string }> = 
 }
 
 // ---------- Clientes ----------
+/** Sin mezcla definida, todo el tráfico se trata como lecturas. */
+export const DEFAULT_MIX: TrafficMix = { reads: 1, writes: 0, bots: 0 }
+
 export interface ClientDef {
   id: string
   name: string
@@ -153,6 +162,7 @@ export interface ClientDef {
   kind: 'dinamico' | 'estatico'
   requirements: Requirement[]
   shape: CurveShape
+  mix: TrafficMix
   valueMult: number
   minAct: number
   maxAct: number
@@ -167,6 +177,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'estatico',
     requirements: ['global'],
     shape: 'estable',
+    mix: { reads: 0.9, writes: 0.1, bots: 0 },
     valueMult: 0.8,
     minAct: 1,
     maxAct: 1,
@@ -179,6 +190,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['archivos'],
     shape: 'picos',
+    mix: { reads: 0.6, writes: 0.35, bots: 0.05 },
     valueMult: 1,
     minAct: 1,
     maxAct: 3,
@@ -191,6 +203,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['relacional', 'usuarios'],
     shape: 'estable',
+    mix: { reads: 0.5, writes: 0.5, bots: 0 },
     valueMult: 1.1,
     minAct: 1,
     maxAct: 3,
@@ -203,6 +216,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['relacional'],
     shape: 'estable',
+    mix: { reads: 0.7, writes: 0.3, bots: 0 },
     valueMult: 1,
     minAct: 1,
     maxAct: 2,
@@ -215,6 +229,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['usuarios', 'global'],
     shape: 'picos',
+    mix: { reads: 0.6, writes: 0.2, bots: 0.2 },
     valueMult: 1.2,
     minAct: 1,
     maxAct: 3,
@@ -227,6 +242,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['archivos', 'usuarios'],
     shape: 'creciente',
+    mix: { reads: 0.85, writes: 0.15, bots: 0 },
     valueMult: 1,
     minAct: 1,
     maxAct: 3,
@@ -239,6 +255,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['archivos', 'asincrono'],
     shape: 'finde',
+    mix: { reads: 0.45, writes: 0.5, bots: 0.05 },
     valueMult: 1,
     minAct: 2,
     maxAct: 3,
@@ -251,6 +268,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['tiempo_real', 'asincrono'],
     shape: 'finde',
+    mix: { reads: 0.3, writes: 0.7, bots: 0 },
     valueMult: 1.2,
     minAct: 2,
     maxAct: 3,
@@ -263,6 +281,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['analitica'],
     shape: 'estable',
+    mix: { reads: 0.8, writes: 0.2, bots: 0 },
     valueMult: 1.1,
     minAct: 2,
     maxAct: 3,
@@ -275,6 +294,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['cumplimiento', 'relacional', 'alta_disponibilidad'],
     shape: 'creciente',
+    mix: { reads: 0.15, writes: 0.85, bots: 0 },
     valueMult: 1.4,
     minAct: 2,
     maxAct: 3,
@@ -287,6 +307,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['ia', 'archivos'],
     shape: 'picos',
+    mix: { reads: 0.4, writes: 0.55, bots: 0.05 },
     valueMult: 1.6,
     minAct: 2,
     maxAct: 3,
@@ -299,6 +320,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['global', 'tiempo_real'],
     shape: 'picos',
+    mix: { reads: 0.8, writes: 0.05, bots: 0.15 },
     valueMult: 1.3,
     minAct: 3,
     maxAct: 3,
@@ -311,6 +333,7 @@ export const CLIENTS: ClientDef[] = [
     kind: 'dinamico',
     requirements: ['relacional', 'usuarios', 'asincrono'],
     shape: 'creciente',
+    mix: { reads: 0.5, writes: 0.4, bots: 0.1 },
     valueMult: 1.3,
     minAct: 3,
     maxAct: 3,
@@ -578,8 +601,8 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
     text: 'La base de datos limitó todo el sistema: el componente más lento manda. Una caché o una base elástica ayudan.',
   },
   cola: {
-    title: 'La cola absorbió el pico',
-    text: 'SQS guardó el exceso para atenderlo después: a cambio de latencia, no se pierden solicitudes.',
+    title: 'La cola absorbió escrituras',
+    text: 'SQS guardó escrituras para procesarlas después. Las lecturas no se pueden encolar: el usuario espera la respuesta.',
   },
   cola_perdida: {
     title: 'Cola sin tiempo',
@@ -591,7 +614,19 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
   },
   borde: {
     title: 'Servido desde la CDN',
-    text: 'CloudFront atendió parte del tráfico desde caché sin tocar tu origen.',
+    text: 'CloudFront respondió lecturas desde caché sin tocar tus servidores. Las escrituras siempre llegan al origen.',
+  },
+  cache_lecturas: {
+    title: 'Lecturas desde caché',
+    text: 'ElastiCache respondió lecturas repetidas y alivió la base de datos. Con escrituras no puede ayudar.',
+  },
+  bots_cobrados: {
+    title: 'Bots que te cobraron',
+    text: 'Los bots llegaron hasta tus servidores: consumieron capacidad y los pagaste como tráfico real. AWS WAF los bloquea en la entrada.',
+  },
+  deuda_en_mano: {
+    title: 'Deuda técnica en la mano',
+    text: 'Las cartas de deuda distraen al equipo y bajan la Satisfacción. Refactorízalas o desmantélalas en la tienda.',
   },
   az_caida: {
     title: 'Zona de disponibilidad caída',
@@ -611,7 +646,7 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
   },
   bots: {
     title: 'Tráfico de bots',
-    text: 'Solicitudes basura consumieron capacidad sin generar ingresos. AWS WAF las habría filtrado.',
+    text: 'Llegó tráfico automatizado que no paga. Sin AWS WAF, consume capacidad y servicios por uso.',
   },
   bots_filtrados: {
     title: 'Bots bloqueados',

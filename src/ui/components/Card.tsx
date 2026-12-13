@@ -42,6 +42,7 @@ export function Card({
     selected ? 'is-selected' : '',
     dim ? 'is-dim' : '',
     floating ? 'is-floating' : '',
+    def.debt ? 'is-debt' : '',
   ].join(' ')
   // Pequeña inclinación distinta por carta para que la mano no se vea rígida.
   const tilt = ((index * 37) % 7) - 3
@@ -59,7 +60,7 @@ export function Card({
   ) : (
     <span className="card-inner" style={{ '--i': index } as CSSProperties}>
       <span className="card-top">
-        <span className="card-layer">{layer.short}</span>
+        <span className="card-layer">{def.debt ? 'Deuda' : layer.short}</span>
         {def.pillar && (
           <span className={`pillar-tag p-${def.pillar}`} title={PILLAR_INFO[def.pillar].name}>
             {PILLAR_INFO[def.pillar].short}

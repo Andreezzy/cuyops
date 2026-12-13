@@ -10,6 +10,8 @@ export interface CardDef {
   /** Costo variable por cada mil solicitudes ($). */
   variable: number
   rarity: Rarity
+  /** Si es deuda técnica: Satisfacción que resta mientras está en la mano. No se despliega. */
+  debt?: number
   /** Ilustración propia (si no, se usa la de su capa). */
   art?: string
   capacityText: string
@@ -28,8 +30,8 @@ export const CARDS: Record<CardId, CardDef> = {
     fixed: 0,
     variable: 0.05,
     rarity: 'comun',
-    capacityText: 'Sirve el 50 % desde caché',
-    effect: 'Cumple «global». Lo que sirve desde caché no llega a tus servidores.',
+    capacityText: '50 % de lecturas en caché',
+    effect: 'Cumple «global». Sirve lecturas desde caché; las escrituras siempre pasan a tus servidores.',
     concept: 'CDN: atiende contenido en caché desde ubicaciones cercanas al usuario en todo el mundo.',
   },
   route53: {
@@ -214,8 +216,8 @@ export const CARDS: Record<CardId, CardDef> = {
     fixed: 8,
     variable: 0,
     rarity: 'poco_comun',
-    capacityText: '×2 capacidad de la BD',
-    effect: 'Duplica la capacidad de tu base de datos y abarata sus lecturas. Zonal.',
+    capacityText: '60 % de lecturas',
+    effect: 'Absorbe el 60 % de las lecturas antes de la base de datos. No ayuda con escrituras. Zonal.',
     concept: 'Caché en memoria que descarga lecturas repetidas de la base de datos.',
   },
   athena: {
@@ -239,7 +241,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.04,
     rarity: 'inicial',
     capacityText: 'Cola de 200k',
-    effect: 'Evita el colapso. El exceso espera en la cola y se atiende al día siguiente.',
+    effect: 'Evita el colapso. Las escrituras que no caben esperan en la cola y se atienden al día siguiente.',
     concept: 'Cola administrada que desacopla productores y consumidores y absorbe ráfagas.',
   },
   sns: {
@@ -323,7 +325,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'poco_comun',
     capacityText: '—',
-    effect: 'Solo funciona asociado a CloudFront, ALB o API Gateway. Filtra el tráfico de bots.',
+    effect: 'Asociado a CloudFront, ALB o API Gateway, bloquea todos los bots antes de que te cuesten.',
     concept: 'Firewall de aplicaciones web; se asocia a CloudFront, ALB, API Gateway (REST) y otros.',
   },
   cognito: {
@@ -438,6 +440,48 @@ export const CARDS: Record<CardId, CardDef> = {
     effect: 'Despliegue azul/verde con rollback: anula «Despliegue defectuoso».',
     concept: 'Automatiza despliegues y revierte solo si algo sale mal.',
   },
+  deuda_hotfix: {
+    id: 'deuda_hotfix',
+    name: 'Hotfix de madrugada',
+    layer: 'seguridad',
+    pillar: null,
+    fixed: 0,
+    variable: 0,
+    rarity: 'comun',
+    debt: 0.15,
+    art: 'cuy-panico',
+    capacityText: '—',
+    effect: 'Deuda técnica: −0,15 Satisfacción mientras esté en tu mano. Refactorízala o desmantélala.',
+    concept: 'Un parche apurado tras un colapso deja código frágil que alguien tendrá que arreglar.',
+  },
+  deuda_cve: {
+    id: 'deuda_cve',
+    name: 'CVE sin parchear',
+    layer: 'seguridad',
+    pillar: null,
+    fixed: 0,
+    variable: 0,
+    rarity: 'comun',
+    debt: 0.3,
+    art: 'jefe-auditoria',
+    capacityText: '—',
+    effect: 'Deuda técnica: −0,3 Satisfacción mientras esté en tu mano. Refactorízala o desmantélala.',
+    concept: 'Una vulnerabilidad conocida sin parchear: operar sin IAM deja puertas abiertas.',
+  },
+  deuda_fatiga: {
+    id: 'deuda_fatiga',
+    name: 'Fatiga de guardia',
+    layer: 'seguridad',
+    pillar: null,
+    fixed: 0,
+    variable: 0,
+    rarity: 'comun',
+    debt: 0.15,
+    art: 'cuy-dormido',
+    capacityText: '—',
+    effect: 'Deuda técnica: −0,15 Satisfacción mientras esté en tu mano. Refactorízala o desmantélala.',
+    concept: 'Muchas funciones sin monitoreo: el equipo apaga incendios a ciegas y se agota.',
+  },
   budgets: {
     id: 'budgets',
     name: 'AWS Budgets',
@@ -452,7 +496,12 @@ export const CARDS: Record<CardId, CardDef> = {
   },
 }
 
-export const CARD_IDS = Object.keys(CARDS) as CardId[]
+export const ALL_CARD_IDS = Object.keys(CARDS) as CardId[]
+
+/** Cartas de servicio (sin las de deuda técnica): las que aparecen en tienda y bonos. */
+export const CARD_IDS = ALL_CARD_IDS.filter((id) => !CARDS[id].debt)
+
+export const isDebt = (id: CardId) => (CARDS[id].debt ?? 0) > 0
 
 /** Cartas de cómputo con capacidad fija (para «sin ALB solo cuenta una»). */
 export const FIXED_COMPUTE: readonly CardId[] = ['ec2', 'ec2_t', 'ec2_c', 'ec2_r', 'ec2_i', 'ec2_g', 'fargate']

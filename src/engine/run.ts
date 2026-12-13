@@ -1,6 +1,6 @@
 // Máquina de estados de la partida. Cada acción recibe un estado y devuelve uno nuevo.
 // Las acciones inválidas devuelven el mismo estado (la interfaz ya las deshabilita).
-import { CARD_IDS, CARDS } from '../content/cards.ts'
+import { CARD_IDS, CARDS, isDebt } from '../content/cards.ts'
 import { PRACTICE_IDS, PRACTICES, UPGRADE_IDS } from '../content/practices.ts'
 import { BALANCE, BOSS_POOL, DECKS } from '../content/world.ts'
 import { generateContract } from './contract.ts'
@@ -35,7 +35,26 @@ export function modifiersOf(state: RunState): Modifiers {
     upgrades: state.upgrades,
     devopsStacks: state.devopsStacks,
     syntheticStacks: state.syntheticStacks,
+    debtPenalty: debtPenaltyOf(state.round.hand),
   }
+}
+
+/** Satisfacción que restan las cartas de deuda técnica en la mano. */
+export function debtPenaltyOf(hand: CardInstance[]): number {
+  return hand.reduce((sum, c) => sum + (CARDS[c.id].debt ?? 0), 0)
+}
+
+/** Hasta qué día (exclusivo) se ve el pronóstico: día siguiente + lo que revelen tus cartas. */
+export function visibleUntil(state: RunState): number {
+  if (state.practices.includes('pruebas_carga')) return TOTAL_DAYS
+  const next = state.round.deployIndex * BALANCE.daysPerDeploy
+  const n = cardCounter(state.round.board)
+  return Math.min(TOTAL_DAYS, next + 1 + (n('cloudwatch') > 0 ? 2 : 0))
+}
+
+/** GuardDuty revela los días con bots o ataques. */
+export function revealsThreats(state: RunState): boolean {
+  return cardCounter(state.round.board)('guardduty') > 0
 }
 
 export function slotsOf(state: RunState): Record<Layer, number> {
@@ -106,6 +125,8 @@ function startContract(state: RunState, contract: Contract): RunState {
     days: [],
     queue: 0,
     supportAt: -1,
+    refactorsNow: 0,
+    escalated: false,
   }
   const next: RunState = { ...state, contract, offers: [], phase: 'contrato', review: null, shop: null }
   return { ...next, round: drawCards(next, guaranteeLayers(round, contract), BALANCE.handSize, 'inicio') }
@@ -243,6 +264,8 @@ export function newRun(seed: string, deckId: DeckId): RunState {
       days: [],
       queue: 0,
       supportAt: -1,
+      refactorsNow: 0,
+      escalated: false,
     },
     lastBoard: [],
     review: null,
@@ -259,7 +282,8 @@ export function canPlace(state: RunState, uid: string): boolean {
   if (state.phase !== 'contrato' || round.deployIndex >= BALANCE.deploys) return false
   const card = round.hand.find((c) => c.uid === uid)
   if (!card) return false
-  if (round.placedNow.length >= BALANCE.maxPerDeploy) return false
+  if (isDebt(card.id)) return false
+  if (round.placedNow.length + round.refactorsNow >= BALANCE.maxPerDeploy) return false
   const layer = CARDS[card.id].layer
   return round.board[layer].length < slotsOf(state)[layer]
 }
@@ -356,7 +380,49 @@ export function previewDay(state: RunState): DayResult | null {
     queueIn: round.queue,
     seed: state.seed,
     isLastDay: day === TOTAL_DAYS - 1,
+    escalated: round.escalated,
   })
+}
+
+// ---------- Deuda técnica y escalada de SLA ----------
+
+export function refactorPrice(state: RunState): number {
+  return priceOf(state, BALANCE.refactorPrice)
+}
+
+export function canRefactor(state: RunState, uid: string): boolean {
+  const { round } = state
+  const card = round.hand.find((c) => c.uid === uid)
+  return (
+    state.phase === 'contrato' &&
+    !!card &&
+    isDebt(card.id) &&
+    round.deployIndex < BALANCE.deploys &&
+    round.placedNow.length + round.refactorsNow < BALANCE.maxPerDeploy &&
+    state.cash >= refactorPrice(state)
+  )
+}
+
+/** Paga una deuda técnica: usa un cupo de despliegue y $, y la saca del mazo para siempre. */
+export function refactorDebt(state: RunState, uid: string): RunState {
+  if (!canRefactor(state, uid)) return state
+  const { round } = state
+  return {
+    ...state,
+    cash: state.cash - refactorPrice(state),
+    deck: state.deck.filter((c) => c.uid !== uid),
+    round: { ...round, hand: round.hand.filter((c) => c.uid !== uid), refactorsNow: round.refactorsNow + 1 },
+  }
+}
+
+export function canEscalate(state: RunState): boolean {
+  return state.phase === 'contrato' && state.round.deployIndex === 1 && !state.round.escalated
+}
+
+/** Escala el SLA: los días 3–6 pagan ×1,5, pero las multas por solicitudes perdidas se triplican. */
+export function escalateSla(state: RunState): RunState {
+  if (!canEscalate(state)) return state
+  return { ...state, round: { ...state.round, escalated: true } }
 }
 
 export function deploy(state: RunState): RunState {
@@ -375,6 +441,7 @@ export function deploy(state: RunState): RunState {
       queueIn: queue,
       seed: state.seed,
       isLastDay: day === TOTAL_DAYS - 1,
+      escalated: round.escalated,
     })
     days.push(result)
     queue = result.queuedOut
@@ -384,7 +451,7 @@ export function deploy(state: RunState): RunState {
   let next: RunState = {
     ...state,
     devopsStacks,
-    round: { ...round, days, queue, deployIndex, placedNow: [] },
+    round: { ...round, days, queue, deployIndex, placedNow: [], refactorsNow: 0 },
   }
   if (deployIndex >= BALANCE.deploys) return closeContract(next)
   const missing = BALANCE.handSize - next.round.hand.length
@@ -429,6 +496,15 @@ function closeContract(state: RunState): RunState {
     rewards.push({ label: 'Créditos de startup', amount: BALANCE.startupCredits })
     if (played + 1 >= BALANCE.startupContracts) practices = practices.filter((p) => p !== 'startup_credits')
   }
+  // Deuda técnica: los atajos de este contrato ensucian el mazo.
+  const debtAdded: CardId[] = []
+  const computeOnBoard = round.board.computo.length > 0
+  if (anyCollapse) debtAdded.push('deuda_hotfix')
+  if (computeOnBoard && !n('iam')) debtAdded.push('deuda_cve')
+  if (n('lambda') >= 2 && !n('cloudwatch')) debtAdded.push('deuda_fatiga')
+  let uidCounter = state.uidCounter
+  const debtCards: CardInstance[] = debtAdded.map((id) => ({ uid: `c${uidCounter++}`, id }))
+
   const cashBefore = state.cash
   const cashAfter = Math.round(cashBefore + profit + rewards.reduce((sum, r) => sum + r.amount, 0))
   const bankrupt = cashAfter < 0
@@ -442,6 +518,8 @@ function closeContract(state: RunState): RunState {
     cash: cashAfter,
     practices,
     syntheticStacks,
+    deck: [...state.deck, ...debtCards],
+    uidCounter,
     totalProfit: state.totalProfit + profit,
     lastBoard: allCards(round.board),
     review: {
@@ -456,6 +534,7 @@ function closeContract(state: RunState): RunState {
       rewards,
       cashBefore,
       cashAfter,
+      debtAdded,
     },
     history: [
       ...state.history,

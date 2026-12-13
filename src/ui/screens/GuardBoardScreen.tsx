@@ -1,12 +1,15 @@
 import { motion } from 'motion/react'
 import { CARDS } from '../../content/cards.ts'
 import { UPGRADES } from '../../content/practices.ts'
-import { BOSSES, CONDITIONS, EVENTS, REQUIREMENTS } from '../../content/world.ts'
+import { BOSSES, CONDITIONS, REQUIREMENTS } from '../../content/world.ts'
 import * as engine from '../../engine/run.ts'
 import type { Contract, RunState, SkipBonus } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { Cuy, Sprite } from '../components/Sprite.tsx'
+import { MixBar } from '../components/MixBar.tsx'
 import { fmtK, fmtMoney } from '../format.ts'
+
+const SHAPE_LABEL = { estable: 'Estable', creciente: 'Creciente', finde: 'Sube el fin de semana', picos: 'Con picos' } as const
 
 const SLOT_LABEL = ['Contrato 1', 'Contrato 2', 'Incidente']
 
@@ -82,7 +85,6 @@ export function GuardBoardScreen({ run }: { run: RunState }) {
 
 function Offer({ contract, onChoose }: { contract: Contract; onChoose: () => void }) {
   const total = contract.demand.reduce((a, b) => a + b, 0)
-  const events = contract.events.filter((e) => e !== null)
   return (
     <motion.div className="offer" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
       <div className="offer-name">{contract.name}</div>
@@ -91,10 +93,13 @@ function Offer({ contract, onChoose }: { contract: Contract; onChoose: () => voi
         <dt>Pago</dt>
         <dd>{fmtMoney(contract.valuePerK)}/mil</dd>
         <dt>Demanda</dt>
-        <dd>~{fmtK(total / contract.demand.length)}/día</dd>
+        <dd>
+          ~{fmtK(total / contract.demand.length)}/día · {SHAPE_LABEL[contract.shape]}
+        </dd>
         <dt>Meta</dt>
         <dd className="gold">{fmtMoney(contract.target)}</dd>
       </dl>
+      <MixBar mix={contract.mix} />
       {contract.condition && <ConditionBox contract={contract} />}
       <div className="chips">
         {contract.requirements.map((r) => (
@@ -103,11 +108,6 @@ function Offer({ contract, onChoose }: { contract: Contract; onChoose: () => voi
           </span>
         ))}
         {contract.kind === 'estatico' && <span className="chip chip-alt">Estático</span>}
-        {events.map((e, i) => (
-          <span key={i} className="chip chip-warn">
-            {EVENTS[e].name}
-          </span>
-        ))}
       </div>
       <button type="button" className="btn btn-primary" onClick={onChoose}>
         Aceptar contrato

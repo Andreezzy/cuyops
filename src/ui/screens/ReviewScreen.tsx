@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { CARDS } from '../../content/cards.ts'
 import { COMBOS, NOTES } from '../../content/world.ts'
 import type { ComboId, NoteCode, RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
@@ -78,6 +79,18 @@ export function ReviewScreen({ run }: { run: RunState }) {
             <p className="neg">
               Auditoría: −{fmtMoney(review.auditPenalty)} por no tener IAM + KMS + CloudTrail.
             </p>
+          )}
+          {review.debtAdded.length > 0 && (
+            <div className="debt-box">
+              <strong>Deuda técnica que entra a tu mazo:</strong>
+              <ul>
+                {review.debtAdded.map((id, i) => (
+                  <li key={i}>
+                    <strong>{CARDS[id].name}.</strong> {CARDS[id].concept}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           <h3>Qué pasó y por qué</h3>
           <ul className="lessons">

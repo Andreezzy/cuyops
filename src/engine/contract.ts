@@ -110,7 +110,8 @@ export function generateContract(
     Math.round((BALANCE.valueByAct[act - 1] ?? 1) * client.valueMult * deck.valueMult * 100) / 100
   const factor =
     (BALANCE.targetFactor[act - 1]?.[index] ?? 1) * (client.kind === 'estatico' ? BALANCE.staticTargetMult : 1)
-  const target = Math.max(50, Math.round((baseSum * valuePerK * factor) / 10) * 10)
+  // Los bots no pagan: la meta se calcula solo con el tráfico legítimo.
+  const target = Math.max(50, Math.round((baseSum * (1 - client.mix.bots) * valuePerK * factor) / 10) * 10)
 
   const requirements = [...client.requirements]
   if (deckId === 'fintech' && act >= 2 && !requirements.includes('cumplimiento')) {
@@ -135,6 +136,8 @@ export function generateContract(
     boss,
     act,
     index,
+    mix: client.mix,
+    shape: client.shape,
     ...picked,
   }
 }
@@ -150,7 +153,7 @@ const CONDITION_DAY: Partial<Record<ConditionId, number>> = {
 /** El servicio más repetido del mazo (desempata por importancia de la capa). */
 export function mostRepeatedCard(deckCards: readonly CardId[]): CardId | null {
   const counts = new Map<CardId, number>()
-  for (const id of deckCards) counts.set(id, (counts.get(id) ?? 0) + 1)
+  for (const id of deckCards) if (!CARDS[id].debt) counts.set(id, (counts.get(id) ?? 0) + 1)
   let best: CardId | null = null
   for (const [id, count] of counts) {
     if (best === null) {
