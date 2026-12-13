@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { CARDS } from '../../content/cards.ts'
 import { effectiveId } from '../../content/configs.ts'
 import { TEAM } from '../../content/team.ts'
-import { BALANCE } from '../../content/world.ts'
+import { priceForAct } from '../../content/world.ts'
 import type { CardId, ConfigId, TeamId } from '../../engine/types.ts'
 import { LAYER_INFO, fmtMoney } from '../format.ts'
 import { Card } from './Card.tsx'
@@ -27,7 +27,7 @@ export interface TeamCardProps {
 /** Representación en formato de carta coleccionable para los integrantes de El Equipo. */
 export function TeamCard({ id, index = 0, floating, onClick, footer, layoutId }: TeamCardProps) {
   const def = TEAM[id]
-  const basePrice = def.price * BALANCE.priceUnit
+  const basePrice = priceForAct(1, def.price)
   const tilt = ((index * 37) % 7) - 3
   const className = [
     'card',
@@ -48,7 +48,7 @@ export function TeamCard({ id, index = 0, floating, onClick, footer, layoutId }:
         <Sprite name={def.art} fallback="cuy-normal" size={64} />
       </span>
       <span className="card-name">{def.name}</span>
-      <span className="card-cost">Base {fmtMoney(basePrice)} (×acto)</span>
+      <span className="card-cost">Desde {fmtMoney(basePrice)} (acto 1)</span>
       <span className="card-effect">{def.effect}</span>
     </span>
   )
@@ -116,12 +116,13 @@ export function CatalogCard3D({ target, layoutId, focusSignal }: CatalogCard3DPr
     const focusingConfig = focusSignal > 0 && time < focusUntilRef.current
 
     if (spinMode === 'back') {
+      // Con movimiento reducido, la carta se da vuelta sin animación.
       const targetBack = Math.round((current - 180) / 360) * 360 + 180
-      current += (targetBack - current) * Math.min(1, dt * 8.5)
+      current = reduced ? targetBack : current + (targetBack - current) * Math.min(1, dt * 8.5)
       rotateX.set(rotateX.get() * Math.max(0, 1 - dt * 8))
     } else if (reduced || spinMode === 'front' || hovered || focusingConfig) {
       const targetFront = Math.round(current / 360) * 360
-      current += (targetFront - current) * Math.min(1, dt * 8.5)
+      current = reduced ? targetFront : current + (targetFront - current) * Math.min(1, dt * 8.5)
       rotateX.set(rotateX.get() * Math.max(0, 1 - dt * 8))
     } else {
       current += dt * 34

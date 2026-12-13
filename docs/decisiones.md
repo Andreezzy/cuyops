@@ -76,3 +76,9 @@
 
 - **Efectos sintetizados con WebAudio**, estilo chiptune (`src/ui/sound.ts`): sin archivos de audio, sin dependencias y sin licencias que revisar. Suenan los clics, colocar y quitar cartas, desplegar, cada día de la simulación (moneda, pérdida, colapso, alarma de evento o escudo si lo defendiste), cumplir o fallar un contrato, comprar, contratar Equipo, victoria, derrota y cada consejo del cuy.
 - **Botón de silencio** en la barra superior («♪ Sí / ♪ No») y casilla «Sonido» en la portada; se guarda en `localStorage` (`cuyops-sonido`). El contexto de audio se crea con el primer clic, como exigen los navegadores.
+
+## 2026-12-13 · Manual de cartas y portada en dos columnas (PR #1, Noe)
+
+- **Manual de Guardia:** catálogo de los servicios, el Equipo, la deuda técnica, los jefes y las buenas prácticas, con un visor 3D y una mesa para probar configuraciones. Se abre desde la portada o desde la barra superior durante una partida, sin perderla.
+- **Una sola fuente de verdad:** el manual toma nombres, efectos, costos y configuraciones de `src/content/`. Los precios por acto usan `priceForAct` (la misma fórmula del motor) y la mesa usa `configBlocker`, las mismas reglas de ranuras que el juego. Las tablas de qué carta defiende cada evento (`src/content/catalog.ts`) replican los matices de `src/engine/incidents.ts` (defiende, solo atenúa o defiende con una condición): si cambia el motor, hay que actualizarlas.
+- **Portada en dos columnas** que entra sin scroll a 1268×728; si la ventana es más baja, se desplaza en vez de cortarse.

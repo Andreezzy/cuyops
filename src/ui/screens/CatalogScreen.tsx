@@ -1,5 +1,5 @@
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import { CARDS } from '../../content/cards.ts'
 import {
   CARD_IDS,
@@ -13,19 +13,74 @@ import {
   getCardRelations,
   groupOfTeam,
   matchesServiceQuery,
+  sandboxBlocker,
   toggleSandboxConfig,
 } from '../../content/catalog.ts'
+import { PRACTICE_IDS, PRACTICES } from '../../content/practices.ts'
 import { CONFIG_SLOTS, CONFIGS, effectiveId, usesSlot } from '../../content/configs.ts'
 import { TEAM } from '../../content/team.ts'
-import { BALANCE } from '../../content/world.ts'
-import { LAYERS, PILLARS, type CardId, type ConfigId, type Layer, type Pillar, type Rarity, type TeamId } from '../../engine/types.ts'
+import { BALANCE, BOSS_POOL, BOSSES, priceForAct, pricesByActText } from '../../content/world.ts'
+import { teamSellValueForAct } from '../../engine/run.ts'
+import {
+  LAYERS,
+  PILLARS,
+  type BossId,
+  type CardId,
+  type ConfigId,
+  type Layer,
+  type Pillar,
+  type Rarity,
+  type TeamId,
+} from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { Card } from '../components/Card.tsx'
 import { CatalogCard3D, TeamCard, type ShowcaseTarget } from '../components/CatalogCard3D.tsx'
 import { Cuy, Sprite, type CuyMood } from '../components/Sprite.tsx'
 import { LAYER_INFO, PILLAR_INFO, costLabel, fmtMoney } from '../format.ts'
 
-type CatalogTab = 'servicios' | 'equipo' | 'deuda'
+type CatalogTab = 'servicios' | 'equipo' | 'deuda' | 'jefes' | 'practicas'
+
+const TAB_ORDER: CatalogTab[] = ['servicios', 'equipo', 'deuda', 'jefes', 'practicas']
+
+const BOSS_IDS = Object.keys(BOSSES) as BossId[]
+
+/** En qué acto puede aparecer cada jefe. */
+const bossAct = (id: BossId) => BOSS_POOL.findIndex((pool) => pool.includes(id)) + 1
+
+const FOCUSABLE = 'button:not([disabled]), input, select, textarea, [href], [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Diálogo modal accesible: al abrirse mueve el foco adentro, Tab no sale del diálogo y al cerrarse
+ * el foco vuelve a donde estaba. `active` permite pausarlo mientras otro diálogo está encima.
+ */
+function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean) {
+  useEffect(() => {
+    if (!active) return
+    const node = ref.current
+    if (!node) return
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    if (!node.contains(document.activeElement)) node.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return
+      const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null)
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (!first || !last) return
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      if (previous?.isConnected) previous.focus()
+    }
+  }, [ref, active])
+}
 type LayerFilter = 'todas' | Layer
 
 const RARITY_NAME: Record<Rarity, string> = {
@@ -59,6 +114,8 @@ export function CatalogScreen() {
   const [inspected, setInspected] = useState<InspectedItem | null>(null)
   const [sandboxCfg, setSandboxCfg] = useState<ConfigId[]>([])
   const [focusSignal, setFocusSignal] = useState(0)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(overlayRef, inspected === null)
 
   // Conteo de cartas y equipo que el jugador posee en la partida actual (si la hay).
   const ownedByCard = useMemo(() => {
@@ -100,7 +157,8 @@ export function CatalogScreen() {
     if (tab === 'equipo') {
       return TEAM_GROUPS.flatMap((g) => g.members.map((teamId): InspectedItem => ({ kind: 'team', teamId })))
     }
-    return DEBT_CARD_IDS.map((cardId): InspectedItem => ({ kind: 'debt', cardId }))
+    if (tab === 'deuda') return DEBT_CARD_IDS.map((cardId): InspectedItem => ({ kind: 'debt', cardId }))
+    return []
   }, [filteredServiceSet, tab])
 
   const currentNavIndex = useMemo(() => {
@@ -187,6 +245,7 @@ export function CatalogScreen() {
         role="dialog"
         aria-modal="true"
         aria-label="Manual de Guardia y Catálogo de Cartas"
+        ref={overlayRef}
       >
         <div className="catalog-shell">
           <header className="px-panel catalog-header">
@@ -203,43 +262,48 @@ export function CatalogScreen() {
             </div>
 
             <div className="catalog-top-controls">
-              <div className="catalog-tabs" role="tablist" aria-label="Secciones del catálogo">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'servicios'}
-                  className={`btn ${tab === 'servicios' ? 'btn-primary' : ''}`}
-                  onClick={() => {
-                    setTab('servicios')
-                    setInspected(null)
-                  }}
-                >
-                  Servicios AWS ({CARD_IDS.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'equipo'}
-                  className={`btn ${tab === 'equipo' ? 'btn-primary' : ''}`}
-                  onClick={() => {
-                    setTab('equipo')
-                    setInspected(null)
-                  }}
-                >
-                  El Equipo ({TEAM_IDS.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'deuda'}
-                  className={`btn ${tab === 'deuda' ? 'btn-danger' : ''}`}
-                  onClick={() => {
-                    setTab('deuda')
-                    setInspected(null)
-                  }}
-                >
-                  Deuda Técnica ({DEBT_CARD_IDS.length})
-                </button>
+              <div
+                className="catalog-tabs"
+                role="tablist"
+                aria-label="Secciones del catálogo"
+                onKeyDown={(e: ReactKeyboardEvent<HTMLDivElement>) => {
+                  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+                  e.preventDefault()
+                  const step = e.key === 'ArrowRight' ? 1 : -1
+                  const next = TAB_ORDER[(TAB_ORDER.indexOf(tab) + step + TAB_ORDER.length) % TAB_ORDER.length]
+                  if (!next) return
+                  setTab(next)
+                  setInspected(null)
+                  e.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus()
+                }}
+              >
+                {TAB_ORDER.map((id) => {
+                  const label = {
+                    servicios: `Servicios AWS (${CARD_IDS.length})`,
+                    equipo: `El Equipo (${TEAM_IDS.length})`,
+                    deuda: `Deuda Técnica (${DEBT_CARD_IDS.length})`,
+                    jefes: `Jefes (${BOSS_IDS.length})`,
+                    practicas: `Buenas prácticas (${PRACTICE_IDS.length})`,
+                  }[id]
+                  const selected = tab === id
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      data-tab={id}
+                      aria-selected={selected}
+                      tabIndex={selected ? 0 : -1}
+                      className={`btn ${selected ? (id === 'deuda' ? 'btn-danger' : 'btn-primary') : ''}`}
+                      onClick={() => {
+                        setTab(id)
+                        setInspected(null)
+                      }}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
               </div>
 
               <button type="button" className="btn btn-ghost" onClick={closeCatalog}>
@@ -487,6 +551,60 @@ export function CatalogScreen() {
               </div>
             </section>
           )}
+
+          {tab === 'jefes' && (
+            <section className="px-panel catalog-list" aria-label="Jefes de cada acto">
+              <p className="muted small">
+                El último contrato de cada acto es un jefe que cambia una regla del juego. Lo ves desde la tienda
+                anterior, así que puedes prepararte.
+              </p>
+              <div className="catalog-grid">
+                {BOSS_IDS.map((id) => {
+                  const def = BOSSES[id]
+                  return (
+                    <article key={id} className="catalog-tile boss-tile">
+                      <div className="catalog-tile-head">
+                        <Sprite name={`jefe-${id}`} fallback="cuy-panico" size={56} />
+                        <div>
+                          <span className="chip">Acto {bossAct(id)}</span>
+                          <strong>{def.name}</strong>
+                        </div>
+                      </div>
+                      <p>{def.rule}</p>
+                      <p className="small pos">Contra: {def.counters}</p>
+                      <p className="small muted">{def.concept}</p>
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {tab === 'practicas' && (
+            <section className="px-panel catalog-list" aria-label="Buenas prácticas">
+              <p className="muted small">
+                Mejoras permanentes que se compran en la tienda (máximo {BALANCE.maxPractices} a la vez) y se pueden
+                vender por la mitad.
+              </p>
+              <div className="catalog-grid">
+                {PRACTICE_IDS.map((id) => {
+                  const def = PRACTICES[id]
+                  const owned = run?.practices.includes(id) ?? false
+                  return (
+                    <article key={id} className="practice-tile catalog-tile">
+                      <div className="practice-title">
+                        <span className="practice-kind">{def.kind}</span> {def.name}
+                        {owned && <span className="chip chip-safe">La tienes ✓</span>}
+                      </div>
+                      <p>{def.effect}</p>
+                      <p className="muted small">{def.concept}</p>
+                      <p className="small gold">Tienda: {pricesByActText(def.price)} (actos 1 / 2 / 3)</p>
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          )}
         </div>
 
         <AnimatePresence>
@@ -511,7 +629,12 @@ export function CatalogScreen() {
                 setFocusSignal((n) => n + 1)
               }}
               onJumpToService={(partnerId) => {
+                // Se limpian los filtros para que la carta destino esté en la lista (y el contador sea real).
                 setTab('servicios')
+                setQuery('')
+                setPillarFilter('todos')
+                setLayerFilter('todas')
+                setOnlyOwned(false)
                 openItem({ kind: 'service', cardId: partnerId })
               }}
             />
@@ -553,6 +676,8 @@ function ShowcaseModal({
   onSetConfigs,
   onJumpToService,
 }: ShowcaseModalProps) {
+  const modalRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(modalRef, true)
   const target: ShowcaseTarget =
     inspected.kind === 'service'
       ? { kind: 'service', cardId: inspected.cardId, cfg: sandboxCfg }
@@ -573,6 +698,7 @@ function ShowcaseModal({
       role="dialog"
       aria-modal="true"
       aria-label="Inspector 3D de carta"
+      ref={modalRef}
     >
       <div className="showcase-modal">
         <div className="showcase-topbar">
@@ -583,7 +709,7 @@ function ShowcaseModal({
                   ← Anterior
                 </button>
                 <span className="num muted">
-                  {navIndex >= 0 ? navIndex + 1 : 1} / {navTotal}
+                  {navIndex >= 0 ? navIndex + 1 : '—'} / {navTotal}
                 </span>
                 <button type="button" className="btn btn-small" onClick={() => onStep(1)} title="Siguiente (→)">
                   Siguiente →
@@ -657,7 +783,7 @@ function ServiceDetail({
   const rel = useMemo(() => getCardRelations(cardId), [cardId])
   const activePillars = useMemo(() => activePillarsOf(cardId, sandboxCfg), [cardId, sandboxCfg])
   const layerInfo = LAYER_INFO[baseDef.layer]
-  const shopBasePrice = BALANCE.cardPrice[baseDef.rarity] * BALANCE.priceUnit
+  const shopPrices = pricesByActText(BALANCE.cardPrice[baseDef.rarity])
 
   return (
     <div className="detail-stack">
@@ -665,7 +791,9 @@ function ServiceDetail({
         <span className={`chip detail-layer-chip layer-${baseDef.layer}`}>{layerInfo.name}</span>
         <span className="chip chip-alt">{rel.specialty.name}</span>
         <span className="chip">{RARITY_NAME[baseDef.rarity]}</span>
-        <span className="chip">Tienda base: {fmtMoney(shopBasePrice)} (×acto)</span>
+        <span className="chip" title="Precio en la tienda en los actos 1, 2 y 3">
+          Tienda: {shopPrices}
+        </span>
       </div>
 
       <div className="detail-head">
@@ -738,13 +866,14 @@ function ServiceDetail({
           </div>
           <p className="muted small">
             Prueba hasta {CONFIG_SLOTS} configuraciones sobre la carta 3D para ver cómo evolucionan su capacidad, costo
-            y defensas. Los tipos de EC2 y los interruptores (Spot, Multi-AZ) se eligen en el tablero y no ocupan
-            ranura:
+            y defensas, con las mismas reglas que en la partida: si las ranuras están llenas, quita una primero. Los
+            tipos de EC2 y los interruptores (Spot, Multi-AZ) se eligen en el tablero y no ocupan ranura:
           </p>
           <div className="workbench-grid">
             {rel.configs.map((cfgId) => {
               const cfgDef = CONFIGS[cfgId]
               const active = sandboxCfg.includes(cfgId)
+              const blocked = sandboxBlocker(cardId, sandboxCfg, cfgId)
               return (
                 <button
                   key={cfgId}
@@ -752,6 +881,8 @@ function ServiceDetail({
                   aria-pressed={active}
                   className={`workbench-btn ${active ? 'is-active' : ''}`}
                   onClick={() => onToggleConfig(cfgId)}
+                  disabled={blocked !== null}
+                  title={blocked ?? undefined}
                 >
                   <span className="workbench-btn-top">
                     <strong>⚙ {cfgDef.name}</strong>
@@ -765,6 +896,7 @@ function ServiceDetail({
                     {!usesSlot(cfgId) && <span className="tag-onlynew">En el tablero</span>}
                     {cfgDef.requires && <span className="muted small">Exige {CONFIGS[cfgDef.requires].short}</span>}
                   </span>
+                  {blocked && <span className="small muted">{blocked}</span>}
                 </button>
               )
             })}
@@ -848,51 +980,79 @@ function ServiceDetail({
         <section className="detail-section">
           <h3>Defensas y Alertas (Dominios Cloud Practitioner)</h3>
           <ul className="incident-list">
-            {rel.incidents.map((inc) => (
-              <li key={`${inc.role}-${inc.id}`} className="is-defendido">
-                <div className="incident-head">
-                  <strong>
-                    {inc.role === 'defensa' ? '🛡 Defiende:' : '👁 Anticipa en pronóstico:'} {inc.name}
-                  </strong>
-                  {inc.viaConfig && (
-                    <button
-                      type="button"
-                      className="btn btn-mini"
-                      onClick={() => {
-                        if (!sandboxCfg.includes(inc.viaConfig!)) onToggleConfig(inc.viaConfig!)
-                      }}
-                      title="Probar esta configuración en la mesa"
-                    >
-                      con ⚙ {CONFIGS[inc.viaConfig].name}
-                    </button>
-                  )}
-                  {inc.ficcion && <span className="tag-ficcion">Ficción</span>}
-                  <span className="incident-domain">{inc.domainName}</span>
-                </div>
-              </li>
-            ))}
+            {rel.incidents.map((inc) => {
+              const label =
+                inc.role === 'defensa'
+                  ? '🛡 Defiende:'
+                  : inc.role === 'atenua'
+                    ? '◐ Reduce el daño de:'
+                    : '👁 Anticipa en pronóstico:'
+              return (
+                <li key={`${inc.role}-${inc.id}`} className={inc.role === 'atenua' ? 'is-no_aplica' : 'is-defendido'}>
+                  <div className="incident-head">
+                    <strong>
+                      {label} {inc.name}
+                    </strong>
+                    <TryConfigButton
+                      cfg={inc.viaConfig}
+                      active={sandboxCfg}
+                      blocked={inc.viaConfig ? sandboxBlocker(cardId, sandboxCfg, inc.viaConfig) : null}
+                      onToggle={onToggleConfig}
+                    />
+                    {inc.ficcion && <span className="tag-ficcion">Ficción</span>}
+                    <span className="incident-domain">{inc.domainName}</span>
+                  </div>
+                  {inc.note && <span className="small muted">{inc.note}</span>}
+                </li>
+              )
+            })}
             {rel.conditions.map((cond) => (
               <li key={`cond-${cond.id}`} className="is-defendido">
                 <div className="incident-head">
                   <strong>⚖ Contrarresta condición del cliente: {cond.name}</strong>
-                  {cond.viaConfig && (
-                    <button
-                      type="button"
-                      className="btn btn-mini"
-                      onClick={() => {
-                        if (!sandboxCfg.includes(cond.viaConfig!)) onToggleConfig(cond.viaConfig!)
-                      }}
-                    >
-                      con ⚙ {CONFIGS[cond.viaConfig].name}
-                    </button>
-                  )}
+                  <TryConfigButton
+                    cfg={cond.viaConfig}
+                    active={sandboxCfg}
+                    blocked={cond.viaConfig ? sandboxBlocker(cardId, sandboxCfg, cond.viaConfig) : null}
+                    onToggle={onToggleConfig}
+                  />
                 </div>
+                {cond.note && <span className="small muted">{cond.note}</span>}
               </li>
             ))}
           </ul>
         </section>
       )}
     </div>
+  )
+}
+
+/** Botón «con ⚙ X» que carga en la Mesa la configuración que activa una defensa. */
+function TryConfigButton({
+  cfg,
+  active,
+  blocked,
+  onToggle,
+}: {
+  cfg: ConfigId | undefined
+  active: readonly ConfigId[]
+  blocked: string | null
+  onToggle: (cfg: ConfigId) => void
+}) {
+  if (!cfg) return null
+  const on = active.includes(cfg)
+  return (
+    <button
+      type="button"
+      className="btn btn-mini"
+      onClick={() => {
+        if (!on) onToggle(cfg)
+      }}
+      disabled={!on && blocked !== null}
+      title={on ? 'Ya está en la mesa' : (blocked ?? 'Probar esta configuración en la mesa')}
+    >
+      con ⚙ {CONFIGS[cfg].name}
+    </button>
   )
 }
 
@@ -907,9 +1067,10 @@ function TeamDetail({
 }) {
   const def = TEAM[teamId]
   const group = groupOfTeam(teamId)
-  const prices = BALANCE.actPriceMult.map((mult, idx) => ({
+  const prices = BALANCE.actPriceMult.map((_, idx) => ({
     act: idx + 1,
-    cost: Math.round(def.price * BALANCE.priceUnit * mult),
+    cost: priceForAct(idx + 1, def.price),
+    sell: teamSellValueForAct(idx + 1, teamId),
   }))
 
   return (
@@ -941,7 +1102,7 @@ function TeamDetail({
         <div className="chips">
           {prices.map((p) => (
             <span key={p.act} className="chip">
-              Acto {p.act}: <strong className="num gold">{fmtMoney(p.cost)}</strong> (despido +{fmtMoney(Math.floor(p.cost / 2))})
+              Acto {p.act}: <strong className="num gold">{fmtMoney(p.cost)}</strong> (despido +{fmtMoney(p.sell)})
             </span>
           ))}
         </div>

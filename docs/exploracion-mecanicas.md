@@ -1,5 +1,7 @@
 # Exploración de mecánicas de juegos de cartas y balance arquitectónico
 
+> **Documento histórico (v3, 12 dic 2026).** Describe el juego antes de la v4 y la v5 (35 cartas, 11 condiciones, 5 jefes). Varias mecánicas de este catálogo ya se adoptaron (M5, M7, M10 y M11, ver `docs/diseno-juego.md` §7) y la v5 cambió cartas, condiciones y jefes (§8). Para el estado actual, ver `docs/diseno-juego.md` y `docs/decisiones.md`.
+
 > **Estado:** documento vivo de exploración (actualizado el 12 dic 2026 tras los commits `c089083` y `b569180` — **v3**). Ninguna propuesta nueva está cerrada todavía; registramos la auditoría del estado v3 y el catálogo ampliado de mecánicas de juegos de cartas.
 
 ---

@@ -1,8 +1,8 @@
 import { CARD_IDS, CARDS } from './cards.ts'
-import { CONFIG_IDS, CONFIG_SLOTS, CONFIGS, effectiveId, usesSlot } from './configs.ts'
+import { CONFIG_IDS, CONFIGS, configBlocker, effectiveId, isUnlockable } from './configs.ts'
 import { DOMAINS, INCIDENT_IDS, INCIDENTS } from './incidents.ts'
 import { TEAM_IDS } from './team.ts'
-import { COMBOS, CONDITIONS, REQUIREMENTS } from './world.ts'
+import { BALANCE, COMBOS, CONDITIONS, REQUIREMENTS, pricesByActText } from './world.ts'
 import type {
   CardId,
   ComboId,
@@ -60,7 +60,7 @@ export const SPECIALTIES: readonly SpecialtyDef[] = [
     id: 'borde_entrega',
     layer: 'borde',
     name: 'Entrega Global y DNS',
-    role: 'Acerca el contenido al usuario con caché mundial y dirige el tráfico entre regiones.',
+    role: 'CloudFront acerca el contenido al usuario con caché mundial; Route 53 resuelve nombres y conmuta entre regiones.',
     cards: ['cloudfront', 'route53'],
   },
   {
@@ -88,7 +88,7 @@ export const SPECIALTIES: readonly SpecialtyDef[] = [
     id: 'computo_serverless_ia',
     layer: 'computo',
     name: 'Serverless e IA Generativa',
-    role: 'Ejecución por evento e inferencia de modelos de IA pagando estrictamente por uso.',
+    role: 'Ejecución por evento e inferencia de modelos de IA pagando por uso (en Bedrock también se puede reservar throughput).',
     cards: ['lambda', 'bedrock'],
   },
   {
@@ -213,7 +213,7 @@ export const DEBT_GUIDES: readonly DebtGuideDef[] = [
     specialty: 'Deuda de Fiabilidad · Parche de Emergencia',
     cause: 'Entra al mazo al cerrar un contrato donde sufriste al menos un Colapso (503) por sobrecarga.',
     penalty: 'Resta −0,15 de Satisfacción cada día mientras permanezca en tu mano. No se puede desplegar.',
-    cleanup: 'Refactorízala desde la mano ($25 × acto + 1 cupo de despliegue) o desmantélala en la tienda ($50 × acto).',
+    cleanup: `Refactorízala desde la mano (${pricesByActText(BALANCE.refactorPrice)} según el acto, más 1 cupo de despliegue) o desmantélala en la tienda (${pricesByActText(BALANCE.removePrice)}; una por visita y solo con más de 6 cartas en el mazo).`,
     prevention: 'Protege tu cómputo con throttling (API Gateway), colas (SQS) o elasticidad (Lambda / Auto Scaling).',
   },
   {
@@ -271,8 +271,11 @@ export interface IncidentRelation {
   name: string
   domain: ExamDomain
   domainName: string
-  role: 'defensa' | 'detector'
+  /** `atenua`: el evento igual golpea, pero hace menos daño. */
+  role: 'defensa' | 'atenua' | 'detector'
   viaConfig?: ConfigId
+  /** Condición o matiz que exige el motor (por ejemplo, «detrás de un ALB»). */
+  note?: string
   ficcion: boolean
 }
 
@@ -280,6 +283,7 @@ export interface ConditionRelation {
   id: ConditionId
   name: string
   viaConfig?: ConfigId
+  note?: string
 }
 
 export interface CardRelations {
@@ -291,8 +295,24 @@ export interface CardRelations {
   conditions: ConditionRelation[]
 }
 
-/** Mapa declarativo de qué cartas/configuraciones defienden cada evento sorpresa. */
-const INCIDENT_DEFENDERS: Record<IncidentId, readonly { card: CardId; cfg?: ConfigId }[]> = {
+/**
+ * Qué cartas o configuraciones defienden cada evento sorpresa, con los mismos matices que
+ * `src/engine/incidents.ts` (si cambia el motor, hay que cambiar esto).
+ * `partial`: el evento igual golpea, pero hace menos daño.
+ */
+interface Defender {
+  card: CardId
+  cfg?: ConfigId
+  note?: string
+  partial?: true
+}
+
+const BEHIND_ALB = 'detrás de un ALB'
+const WITH_ENTRY = 'asociado a CloudFront, ALB o API Gateway'
+const REGIONAL = 'regional: la caída de una zona no le afecta'
+const ALTERNATIVE = 'alternativa que no sufre esta condición'
+
+const INCIDENT_DEFENDERS: Record<IncidentId, readonly Defender[]> = {
   drop_table: [
     { card: 'rds', cfg: 'pitr' },
     { card: 'dynamodb', cfg: 'pitr' },
@@ -310,18 +330,22 @@ const INCIDENT_DEFENDERS: Record<IncidentId, readonly { card: CardId; cfg?: Conf
     { card: 's3', cfg: 'versionado' },
     { card: 'backup' },
   ],
-  bucket_expuesto: [{ card: 's3', cfg: 'bloqueo_publico' }, { card: 'cloudfront', cfg: 'oac' }, { card: 'macie' }],
+  bucket_expuesto: [
+    { card: 's3', cfg: 'bloqueo_publico' },
+    { card: 'cloudfront', cfg: 'oac' },
+    { card: 'macie', partial: true, note: 'reduce la multa a la mitad' },
+  ],
   caida_az: [
     { card: 'ec2', cfg: 'multi_az' },
     { card: 'rds', cfg: 'multi_az' },
     { card: 'elasticache', cfg: 'multi_az' },
-    { card: 'aurora' },
-    { card: 'fargate' },
-    { card: 'eks' },
-    { card: 'lambda' },
-    { card: 'dynamodb' },
-    { card: 's3' },
-    { card: 'sqs' },
+    { card: 'aurora', note: 'guarda 6 copias en 3 AZ' },
+    { card: 'fargate', note: BEHIND_ALB },
+    { card: 'eks', note: BEHIND_ALB },
+    { card: 'lambda', note: REGIONAL },
+    { card: 'dynamodb', note: REGIONAL },
+    { card: 's3', note: REGIONAL },
+    { card: 'sqs', note: REGIONAL },
   ],
   bucle_lambda: [{ card: 'lambda', cfg: 'conc_reservada' }],
   mensaje_veneno: [
@@ -330,40 +354,66 @@ const INCIDENT_DEFENDERS: Record<IncidentId, readonly { card: CardId; cfg?: Conf
   ],
   cobro_duplicado: [{ card: 'sqs', cfg: 'fifo' }],
   despliegue_roto: [{ card: 'alb', cfg: 'health_checks' }, { card: 'codedeploy' }],
-  llave_github: [{ card: 'iam', cfg: 'roles' }, { card: 'guardduty' }],
+  llave_github: [
+    { card: 'iam', cfg: 'roles' },
+    { card: 'guardduty', partial: true, note: 'lo detecta y reduce el sobrecosto a la mitad' },
+  ],
   ssrf: [{ card: 'ec2', cfg: 'imdsv2' }],
   secreto_filtrado: [{ card: 'secretsmanager' }],
   phishing: [{ card: 'iam', cfg: 'mfa' }],
   puerto_22: [{ card: 'ssm' }, { card: 'awsconfig' }],
   factura_nat: [{ card: 'vpc_endpoint' }],
   spot_recuperado: [{ card: 'ec2', cfg: 'auto_scaling' }],
-  ola_bots: [{ card: 'waf' }, { card: 'shield' }],
-  ddos: [{ card: 'waf' }, { card: 'shield' }],
+  ola_bots: [{ card: 'waf', note: WITH_ENTRY }, { card: 'shield' }],
+  ddos: [{ card: 'waf', note: WITH_ENTRY }, { card: 'shield' }],
   error_cache: [{ card: 'cloudfront', cfg: 'invalidacion' }],
-  aws_cierra_ec2: [{ card: 'lambda' }, { card: 'fargate' }, { card: 'eks' }],
-  interplanetario: [
-    { card: 'lambda' },
-    { card: 'ec2', cfg: 'auto_scaling' },
-    { card: 'fargate' },
-    { card: 'eks' },
-    { card: 'sqs' },
-    { card: 'cloudfront' },
+  aws_cierra_ec2: [
+    { card: 'lambda', note: 'cómputo que no es EC2' },
+    { card: 'fargate', note: 'cómputo que no es EC2' },
+    { card: 'eks', note: 'cómputo que no es EC2' },
   ],
-  mundial: [{ card: 'lambda' }, { card: 'dynamodb' }, { card: 's3' }, { card: 'apigateway' }],
+  interplanetario: [
+    { card: 'lambda', note: 'escala con la demanda' },
+    { card: 'ec2', cfg: 'auto_scaling', note: 'con ALB' },
+    { card: 'fargate', note: BEHIND_ALB },
+    { card: 'eks', note: BEHIND_ALB },
+    { card: 'sqs', note: 'guarda las escrituras que no caben' },
+    { card: 'cloudfront', note: 'sirve lecturas desde la caché' },
+  ],
+  mundial: [
+    { card: 'lambda', note: 'pago por uso' },
+    { card: 'dynamodb', note: 'pago por uso' },
+    { card: 's3', note: 'pago por uso' },
+    { card: 'apigateway', note: 'pago por uso' },
+  ],
   sandbox_ses: [{ card: 'ses', cfg: 'acceso_produccion' }],
   cuota_tokens: [{ card: 'bedrock', cfg: 'throughput' }],
 }
 
-const CONDITION_DEFENDERS: Record<ConditionId, readonly { card: CardId; cfg?: ConfigId }[]> = {
-  cuota_concurrencia: [{ card: 'sqs' }, { card: 'fargate' }, { card: 'eks' }, { card: 'ec2' }],
-  arranques_frio: [{ card: 'lambda', cfg: 'conc_aprovisionada' }, { card: 'fargate' }, { card: 'eks' }, { card: 'ec2' }],
+const CONDITION_DEFENDERS: Record<ConditionId, readonly Defender[]> = {
+  cuota_concurrencia: [
+    { card: 'sqs', note: 'guarda las escrituras que no caben' },
+    { card: 'fargate', note: ALTERNATIVE },
+    { card: 'eks', note: ALTERNATIVE },
+    { card: 'ec2', note: ALTERNATIVE },
+  ],
+  arranques_frio: [
+    { card: 'lambda', cfg: 'conc_aprovisionada' },
+    { card: 'fargate', note: ALTERNATIVE },
+    { card: 'eks', note: ALTERNATIVE },
+    { card: 'ec2', note: ALTERNATIVE },
+  ],
   particion_caliente: [
     { card: 'dynamodb', cfg: 'sharding' },
     { card: 'dynamodb', cfg: 'dax' },
     { card: 'elasticache' },
-    { card: 'rds' },
+    { card: 'rds', note: 'en lugar de DynamoDB: la condición solo afecta a DynamoDB' },
   ],
-  mantenimiento_rds: [{ card: 'rds', cfg: 'multi_az' }, { card: 'aurora' }, { card: 'dynamodb' }],
+  mantenimiento_rds: [
+    { card: 'rds', cfg: 'multi_az' },
+    { card: 'aurora', note: 'el mantenimiento no la detiene' },
+    { card: 'dynamodb', note: ALTERNATIVE },
+  ],
   conexiones_agotadas: [
     { card: 'rds', cfg: 'proxy' },
     { card: 'aurora', cfg: 'proxy' },
@@ -372,8 +422,8 @@ const CONDITION_DEFENDERS: Record<ConditionId, readonly { card: CardId; cfg?: Co
   avalancha_fotos: [{ card: 's3', cfg: 'ciclo_glacier' }],
   filtracion_datos: [
     { card: 'macie' },
-    { card: 'kms' },
-    { card: 'iam' },
+    { card: 'kms', note: 'junto con IAM' },
+    { card: 'iam', note: 'junto con KMS' },
     { card: 'rds', cfg: 'cifrado' },
     { card: 'aurora', cfg: 'cifrado' },
   ],
@@ -439,8 +489,9 @@ export function getCardRelations(cardId: CardId): CardRelations {
         name: def.name,
         domain: def.domain,
         domainName: DOMAINS[def.domain],
-        role: 'defensa',
+        role: match.partial ? 'atenua' : 'defensa',
         ...(match.cfg ? { viaConfig: match.cfg } : {}),
+        ...(match.note ? { note: match.note } : {}),
         ficcion: def.ficcion,
       })
     } else if (def.detector === cardId) {
@@ -463,6 +514,7 @@ export function getCardRelations(cardId: CardId): CardRelations {
         id: condId,
         name: CONDITIONS[condId].name,
         ...(match.cfg ? { viaConfig: match.cfg } : {}),
+        ...(match.note ? { note: match.note } : {}),
       })
     }
   }
@@ -484,45 +536,28 @@ export function activePillarsOf(cardId: CardId, cfg: readonly ConfigId[]): Pilla
 }
 
 /**
- * Alterna una configuración en la Mesa de Configuración en Vivo del catálogo (máximo 2 ranuras).
- * - Cambia de familia (`group: 'tipo'`) en un solo clic.
- * - Si una configuración exige otra (`requires`, p. ej. Object Lock -> Versionado), equipa ambas.
- * - Si las 2 ranuras están ocupadas, rota la más antigua para que probar combinaciones sea fluido.
+ * Por qué no se puede probar una configuración en la Mesa (null si se puede). Usa las mismas reglas
+ * que el juego (`configBlocker`): ranuras, requisitos y «solo al crear». En la Mesa se prueba una
+ * carta recién comprada, así que «solo al crear» está permitido, y los tipos de EC2 y los
+ * interruptores (Spot, Multi-AZ) también, porque en partida se eligen en el tablero.
  */
-export function toggleSandboxConfig(
-  cardId: CardId,
-  current: readonly ConfigId[],
-  target: ConfigId,
-): ConfigId[] {
-  const def = CONFIGS[target]
-  if (!def.cards.includes(cardId)) return [...current]
+export function sandboxBlocker(cardId: CardId, current: readonly ConfigId[], target: ConfigId): string | null {
+  if (current.includes(target)) return null
+  if (!CONFIGS[target].cards.includes(cardId)) return 'No aplica a este servicio'
+  if (isUnlockable(target)) return null
+  return configBlocker({ id: cardId, cfg: current }, target, true)
+}
 
-  // Desactivar si ya estaba puesta (y quitar dependientes que la requieran).
+/** Activa o desactiva una configuración en la Mesa; si el juego no lo permitiría, no cambia nada. */
+export function toggleSandboxConfig(cardId: CardId, current: readonly ConfigId[], target: ConfigId): ConfigId[] {
   if (current.includes(target)) {
+    // Quitarla también quita las que dependen de ella (Object Lock sin Versionado no existe).
     return current.filter((c) => c !== target && CONFIGS[c].requires !== target)
   }
-
-  // Si requiere otra configuración, ocupan juntas las 2 ranuras (se conservan tipo e interruptores).
-  if (def.requires) {
-    return [...current.filter((c) => !usesSlot(c)), def.requires, target]
-  }
-
-  let next = [...current]
-  if (def.group) {
-    next = next.filter((c) => CONFIGS[c].group !== def.group)
-  }
-
-  // Tipos de instancia e interruptores (Spot, Multi-AZ) se eligen en el tablero y no ocupan ranura.
-  const slotted = next.filter(usesSlot)
-  if (usesSlot(target) && slotted.length >= CONFIG_SLOTS) {
-    // Si había un par con dependencia (p. ej. versionado + object_lock), liberamos ambas para no dejar huérfanas.
-    const hasDependent = slotted.some((c) => CONFIGS[c].requires !== undefined)
-    const keep = hasDependent ? [] : slotted.slice(slotted.length - (CONFIG_SLOTS - 1))
-    next = next.filter((c) => !usesSlot(c) || keep.includes(c))
-  }
-
-  next.push(target)
-  return next
+  if (sandboxBlocker(cardId, current, target) !== null) return [...current]
+  const def = CONFIGS[target]
+  const next = def.group ? current.filter((c) => CONFIGS[c].group !== def.group) : [...current]
+  return [...next, target]
 }
 
 /** Texto indexado para búsqueda rápida en el catálogo de servicios. */

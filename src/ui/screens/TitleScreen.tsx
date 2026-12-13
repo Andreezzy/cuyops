@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { useState } from 'react'
+import { CARD_IDS } from '../../content/cards.ts'
 import { DECKS } from '../../content/world.ts'
 import type { DeckId } from '../../engine/types.ts'
 import { TUTORIAL_DECK, TUTORIAL_SEED } from '../../content/tutorial.ts'
@@ -157,8 +158,8 @@ export function TitleScreen() {
               </li>
               <li>
                 <strong>2. Cuida la caja:</strong>{' '}
-                <strong className="gold">ganancia = atendidas × pago × Satisfacción − costos</strong>. Si cierras un
-                contrato en negativo, la empresa quiebra.
+                <strong className="gold">ganancia = atendidas × pago × Satisfacción − costos</strong>. Si la caja de
+                la empresa queda por debajo de $0, quiebras.
               </li>
               <li>
                 <strong>3. Configura y arma equipo:</strong> compra servicios, desbloquea tipos EC2 e interruptores
@@ -168,11 +169,14 @@ export function TitleScreen() {
                 <strong>4. Defiende incidentes:</strong> CloudWatch y GuardDuty anticipan eventos sorpresa; al final ves
                 qué dominios de <strong>Cloud Practitioner</strong> dominaste.
               </li>
+              <li>
+                <strong>5. Gana:</strong> cumple los 9 contratos y vence a los 3 jefes. Fallar una meta gasta un corazón.
+              </li>
             </ol>
           </div>
 
           <div className="how-catalog-cta">
-            <span className="muted small">¿Quieres conocer los 42 servicios, el Equipo y probar configuraciones?</span>
+            <span className="muted small">¿Quieres conocer los {CARD_IDS.length} servicios, el Equipo y probar configuraciones?</span>
             <button type="button" className="btn btn-big btn-catalog btn-full" onClick={openCatalog}>
               Manual de cartas · Visor 3D
             </button>
