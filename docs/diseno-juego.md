@@ -1,4 +1,4 @@
-# Diseño del juego (fase 0, v2: simulación de días)
+# Diseño del juego (v4 implementada; v5 propuesta en §8)
 
 > **Nombre:** *CuyOps*.
 > **Qué es:** un roguelike deckbuilder en el que las cartas son servicios de AWS. Cada ronda es un **contrato** con un cliente: armas la arquitectura con las cartas que te tocan y luego la **simulación corre los días** del contrato, con demanda, capacidad, costos y ganancias.
@@ -462,3 +462,226 @@ Se eliminan **refactorizándolas** (clic en la carta: $25×acto y un cupo del de
 
 ### 7.4 Escalar el SLA (M11)
 Antes del segundo despliegue, botón **"Escalar SLA"**: los días 3 a 6 el cliente paga ×1,5, pero cada solicitud perdida cuesta el triple en multas.
+
+---
+
+## 8. Propuesta v5: configura, sobrevive y escala (13 dic 2026, pendiente de aprobación)
+
+### 8.0 Por qué cambiar
+Lo que encontramos al jugar la v4:
+- **El acto 1 es trivial:** con un par de combos la Satisfacción llega a ×3 y se gana $831 contra una meta de $100.
+- **El acto 3 es casi imposible** para quien no armó nada.
+- **Todas las partidas se parecen:** con un mazo de 10 cartas y una mano de 7 se ve casi todo el mazo en cada contrato.
+- **Los eventos no tienen defensa:** pasan, y no se pudo hacer nada para evitarlos.
+- **Usamos pocos servicios** y casi nada de lo que hace interesante a cada uno: backups, réplicas, rotación de claves, colas FIFO…
+
+### 8.1 Principio: los servicios son reales, el mundo es una caricatura
+- **Lo que hace cada servicio y cada configuración es correcto.** Ahí está el aprendizaje.
+- **Los eventos, jefes y personajes pueden exagerar o ser imposibles,** por ejemplo "AWS cerró EC2 por mantenimiento".
+- **Todo evento ficticio lleva la etiqueta «Ficción»** en la revisión, junto a la lección real. Ejemplo: *"En la vida real AWS no cierra EC2, pero sí hay caídas de una zona o una región. Quien no dependía de un solo servicio siguió atendiendo."*
+
+### 8.2 Tres líneas de progresión
+| Línea | Qué es | Equivalente en el género | Dónde vive |
+|---|---|---|---|
+| **Cartas** | Qué servicios tienes | Las cartas del mazo | Mazo |
+| **Configuraciones** | Cómo está configurada *esa* carta | Mejoras aplicadas a una carta | Cada carta, para siempre |
+| **Equipo** | Personas con poderes pasivos raros (5 puestos) | Comodines | Global |
+
+Las **prácticas** que son globales de verdad (IaC, Landing Zone, Soporte Business…) se quedan como mejoras permanentes de la tienda.
+
+Pasan a ser configuraciones, porque en AWS se configuran recurso por recurso:
+- las prácticas por recurso: Multi-AZ, Auto Scaling, backup y réplica de RDS;
+- las cartas que en realidad son variantes de otra: EC2 t/c/r/i/g, Glacier y RDS Proxy.
+
+El arte que ya existe se reutiliza como ícono de la configuración.
+
+### 8.3 Configuraciones
+**Reglas:**
+- Cada carta tiene **2 ranuras**: no se puede configurar todo, hay que elegir.
+- La configuración **queda en esa carta** entre contratos. Dos RDS del mismo mazo pueden ser distintas.
+- **Cada configuración cuesta por día**, como en AWS: el backup es almacenamiento y la réplica es otra instancia.
+- **Algunas tienen requisitos o restricciones reales:**
+  - *Object Lock* exige *Versionado*, así que ocupa las 2 ranuras.
+  - *Cifrado de RDS* solo se puede poner en una RDS nueva.
+- **Cómo se consiguen:**
+  - *Paquete de configuración* en la tienda: eliges 1 de 3 y la aplicas a una carta.
+  - Premio al cumplir un contrato.
+  - Algunas cartas (por ejemplo AWS Backup) aplican una configuración a varias cartas a la vez.
+- **La interfaz:** la carta muestra sus configuraciones como chips debajo del nombre, y al pasar el mouse se explica cada una.
+
+**Catálogo.** La columna "Dato de nicho" es lo que explica la revisión cuando la configuración salva el día, o cuando faltaba.
+
+| Servicio | Configuración | Efecto en el juego | Protege de | Dato de nicho (real) |
+|---|---|---|---|---|
+| RDS | Backups automáticos (PITR) | Pierdes solo medio día en lugar de 2 | `DROP TABLE` | Se puede restaurar a cualquier segundo dentro de la retención (hasta 35 días), pero se restaura **en una instancia nueva**: hay que apuntar la app al nuevo endpoint |
+| RDS | Multi-AZ | La base sobrevive si cae una AZ | Caída de AZ | En la modalidad clásica de una instancia, el standby **no atiende lecturas**: solo espera el failover. Para leer está la réplica |
+| RDS | Réplica de lectura | +50 % de capacidad de lectura | Pico de lecturas | La replicación es asíncrona: una réplica puede devolver datos con unos segundos de atraso |
+| RDS | Cifrado con KMS | Pilar de seguridad, requisito de los clientes regulados | Auditoría | Se activa **al crear** la base. Para cifrar una que ya existe hay que copiar un snapshot cifrado y restaurarlo |
+| RDS | Protección contra borrado | La base no se puede borrar | Script de limpieza borra recursos | Con la protección activa, la API rechaza el borrado hasta desactivarla |
+| RDS | RDS Proxy | Lambda no agota las conexiones | Conexiones agotadas | Reúne y reutiliza conexiones: miles de Lambdas comparten pocas conexiones a la base |
+| DynamoDB | PITR | Igual que en RDS | Borrado masivo | Respaldo continuo con restauración a cualquier segundo de los últimos 35 días |
+| DynamoDB | DAX | Caché de lecturas en microsegundos | Pico de lecturas | Solo guarda en caché las lecturas **eventualmente consistentes**; las fuertemente consistentes van directo a la tabla |
+| DynamoDB | TTL | Menos costo de almacenamiento | Factura de almacenamiento | Los ítems vencidos se borran sin consumir capacidad de escritura |
+| DynamoDB | Tablas globales | La tabla sigue viva si cae la región | Región caída | Réplicas activo-activo en varias regiones |
+| DynamoDB | Claves con sufijo (write sharding) | Reparte las escrituras | Partición caliente | Una sola clave muy usada se limita aunque la tabla tenga capacidad de sobra |
+| S3 | Versionado | Recuperas archivos borrados o cifrados | Ransomware, borrado accidental | Una vez activado **no se puede desactivar**, solo suspender. Y guardas todas las versiones: sin regla de ciclo de vida, la factura crece |
+| S3 | Ciclo de vida a Glacier | Almacenamiento mucho más barato | Avalancha de fotos | Glacier Flexible tarda **de minutos a horas** en devolver un archivo y cobra un mínimo de 90 días guardado. Glacier Instant Retrieval responde en milisegundos |
+| S3 | Bloqueo de acceso público | El bucket nunca queda público | Bucket expuesto | Desde abril de 2023 viene activado por defecto en los buckets nuevos |
+| S3 | Object Lock | Nadie puede borrar ni pisar archivos, ni siquiera un admin | Ransomware | Modelo WORM (se escribe una vez, se lee muchas). **Requiere versionado** |
+| S3 | Replicación entre regiones | Los archivos sobreviven a la caída de la región | Región caída | Exige versionado en el bucket de origen y en el de destino |
+| EC2 | Tipo de instancia (t/m/c/r/i/g) | La mecánica de cada familia, ya implementada | Según la familia | t: créditos de CPU que se agotan · c: CPU · r: memoria · i: disco local · g: GPU |
+| EC2 | Auto Scaling | Capacidad que sigue a la demanda | Picos | Escala con retraso: las instancias tardan minutos en arrancar, así que el primer día del pico sufre |
+| EC2 | Spot | −70 % de costo | — | AWS puede recuperar la instancia con **2 minutos de aviso**. Evento: *Recuperación de capacidad Spot* |
+| EC2 | Savings Plan | −40 % de costo fijo | Inflación en la nube | Es un compromiso a 1 o 3 años: **pagas aunque no uses la carta** |
+| EC2 | IMDSv2 | Pilar de seguridad | Robo de credenciales por SSRF | La versión 2 del servicio de metadatos exige un token de sesión, y eso frena los ataques SSRF que roban las credenciales del rol |
+| EC2 | Varias AZ | Sobrevive a la caída de una AZ con la mitad de la capacidad | Caída de AZ | — |
+| Lambda | Concurrencia reservada | Pone tope al costo | Bucle infinito | Limita cuántas copias corren a la vez. AWS ya corta algunos bucles recursivos (por ejemplo entre Lambda, SQS y SNS), pero no todos |
+| Lambda | Concurrencia aprovisionada | Sin arranques en frío; cuesta aunque no se use | Arranques en frío | Mantiene entornos ya iniciados |
+| Lambda | Destino de fallas (DLQ) | Los mensajes que fallan no se pierden | Mensaje veneno | — |
+| SQS | Cola de mensajes fallidos (DLQ) | La cola no se traba | Mensaje veneno | Tras N intentos fallidos (`maxReceiveCount`), el mensaje se aparta para revisarlo después |
+| SQS | FIFO | Orden y sin duplicados, con menos capacidad | Cobro duplicado | La cola estándar entrega **al menos una vez**: puede repetir mensajes. FIFO procesa exactamente una vez |
+| ALB | Health checks | No manda tráfico a instancias rotas | Despliegue roto | — |
+| API Gateway | Throttling | Frena a los clientes abusivos | Cliente abusivo | — |
+| API Gateway | Caché | Atiende lecturas repetidas | Pico de lecturas | Solo existe en las **REST API**, no en las HTTP API |
+| CloudFront | Origin Access Control | El bucket solo se lee a través de CloudFront | Bucket expuesto | — |
+| CloudFront | URLs firmadas | El contenido pago no se comparte | Contenido pirateado | — |
+| CloudFront | TTL corto | Menos caché, pero los errores no quedan publicados | Error publicado en caché | Las primeras 1.000 invalidaciones de rutas al mes son gratis |
+| IAM | MFA | — | Phishing a la consola | — |
+| IAM | Roles en lugar de llaves de acceso | — | Llave subida a GitHub | Hay bots que buscan llaves en repos públicos en minutos. AWS puede aplicar una política de cuarentena a una llave expuesta |
+| KMS | Rotación automática | Requisito de los clientes regulados | Auditoría exige rotar | Rota el material de la clave cada año, o entre 90 y 2.560 días. El material viejo se guarda para descifrar lo anterior y **no se re-cifran los datos** |
+| KMS | Alarma de borrado programado | Cancelas el borrado a tiempo | Alguien programó borrar la clave | Borrar una clave KMS tiene una espera obligatoria de 7 a 30 días. Sin la clave, los datos cifrados no se recuperan |
+
+**Sobre el ejemplo del equipo** ("se filtró la clave de KMS porque no rotaba"): el material de una clave KMS **nunca sale** del servicio sin cifrar, así que no se puede filtrar. Lo que sí se filtra son **secretos**: contraseñas de la base de datos o tokens de APIs. Por eso agregamos **Secrets Manager**, con rotación automática. La rotación de KMS entra por otro lado: es lo que exige una auditoría.
+
+### 8.4 Cartas nuevas: más servicios, cada uno con un evento que lo justifica
+| Carta | Capa | Rareza | Mecánica | Dato real |
+|---|---|---|---|---|
+| Secrets Manager | Seguridad | Poco común | Anula *Contraseña filtrada en un log* | Rota secretos de forma automática; para RDS la rotación ya viene gestionada |
+| Shield Advanced | Seguridad | Legendaria | Anula el DDoS y devuelve el costo extra de escalar durante el ataque | Shield Standard es gratis y siempre está activo. Advanced suma protección de costos y un equipo de respuesta |
+| Inspector | Seguridad | Poco común | Elimina 1 carta *CVE sin parchear* por contrato | Escanea vulnerabilidades en EC2, imágenes de contenedores y Lambda |
+| Security Hub | Seguridad | Rara | Muestra antes del contrato a qué eventos eres vulnerable | Reúne hallazgos y controles de buenas prácticas |
+| AWS Config | Seguridad | Poco común | Anula *Alguien cambió el security group* | Registra cada cambio de configuración y evalúa reglas de cumplimiento |
+| AWS Backup | Seguridad | Rara | Pone backup a todas tus cartas de Datos | Centraliza los respaldos de RDS, DynamoDB, EBS, S3 y otros |
+| Systems Manager | Seguridad | Común | Anula *Puerto 22 abierto al mundo* | Session Manager da acceso a la instancia sin abrir puertos ni usar SSH |
+| Aurora | Datos | Legendaria | Base con Multi-AZ incluido y mucha capacidad de lectura | Guarda 6 copias en 3 AZ y admite hasta 15 réplicas |
+| OpenSearch | Datos | Poco común | Cumple el requisito nuevo «búsqueda» | Motor de búsqueda y análisis |
+| Bedrock | Cómputo | Rara | Cumple «IA» pagando por uso, en lugar del costo fijo de EC2 g | Modelos de base por API, sin administrar GPUs |
+| SES | Integración | Común | Cumple el requisito nuevo «correos» | Las cuentas nuevas empiezan en **sandbox**: solo envían a direcciones verificadas. Evento: *Sigues en el sandbox* |
+| Compute Optimizer | Seguridad | Común | −20 % de costo en las EC2 que sobran | Recomienda el tamaño correcto según el uso real |
+| EKS | Cómputo | Rara | Mucha capacidad, pero un costo fijo extra por clúster | El plano de control se cobra por hora |
+| VPC Endpoint | Integración | Común | Anula *Factura de NAT Gateway* | Los endpoints de gateway para S3 y DynamoDB son gratis; el NAT Gateway cobra por GB procesado |
+
+Contando las cartas que pasan a ser configuraciones, el juego queda con unos **40 servicios y unas 40 configuraciones**.
+
+### 8.5 Eventos sorpresa
+- **Cada día** hay una probabilidad de evento: 25 % en el acto 1, 40 % en el acto 2 y 55 % en el acto 3.
+- **Está oculto** hasta que pasa. CloudWatch (alarmas) o GuardDuty avisan un día antes.
+- **Los bots dejan de ser parte de la mezcla del cliente:** llegan como evento.
+- **Las condiciones de la v3 se reparten:** las que son incidentes pasan a este mazo de eventos, con su defensa; las que son rasgos del cliente (por ejemplo, cuota de concurrencia) quedan visibles en la oferta.
+- **La simulación lo celebra:**
+  - si hay defensa, *"¡DROP TABLE! Tu RDS tenía PITR: recuperada en medio día"*;
+  - si no, *"Sin backup: perdiste 2 días de pedidos"*.
+
+| Evento | Defensa | Sin defensa | ¿Ficción? |
+|---|---|---|---|
+| Alguien hizo `DROP TABLE` | PITR o AWS Backup | La base vale 0 por 2 días y hay multa | No |
+| Ransomware cifra tus archivos | Versionado u Object Lock | S3 vale 0 por 1 día y hay multa | No |
+| Bucket expuesto en redes sociales | Bloqueo de acceso público u OAC | Filtración: multa y −0,5 de Satisfacción | No |
+| Caída de una AZ | Multi-AZ o varias AZ | La capa sin defensa queda a la mitad | No |
+| Región caída | Tablas globales, replicación entre regiones o Route 53 con failover | Todo a 0 por 1 día | No |
+| Bucle infinito en Lambda | Concurrencia reservada | Lambda cuesta ×10 ese día | No |
+| Un influencer te mencionó | Réplica, DAX, caché de API Gateway o CloudFront | Demanda ×5 de lecturas | No |
+| Mensaje veneno | DLQ en SQS o Lambda | La cola se traba por 1 día | No |
+| Cobro duplicado | Cola FIFO | Multa y −0,3 de Satisfacción | No |
+| Despliegue roto | Health checks o CodeDeploy | Cómputo en 0 por 1 día | No |
+| Llave subida a GitHub | Roles en lugar de llaves, o GuardDuty | Criptominero: costo ×3 en EC2 | No |
+| Contraseña filtrada en un log | Secrets Manager | Filtración y multa | No |
+| Phishing a la consola | MFA | Un servicio al azar se apaga por 1 día | No |
+| Puerto 22 abierto al mundo | Systems Manager | Entra una carta *CVE sin parchear* | No |
+| Factura de NAT Gateway | VPC Endpoint | +$ de costo ese día | No |
+| Recuperación de capacidad Spot | No usar Spot, o tener Auto Scaling | Las EC2 Spot se apagan por 1 día | No |
+| Sigues en el sandbox de SES | Haber pedido salir del sandbox (configuración de SES) | No se cumple «correos» ese día | No |
+| Error publicado en caché | TTL corto | −0,3 de Satisfacción por 1 día | No |
+| AWS cerró EC2 por mantenimiento | Cómputo que no sea EC2 | Las EC2 valen 0 por 1 día | **Sí** |
+| Tráfico interplanetario | Auto Scaling o SQS | Demanda ×10 por 1 día | **Sí** |
+| Final del Mundial | — | Nadie entra: demanda ×0,2 (bueno para ahorrar costos) | No |
+
+### 8.6 Jefes visibles desde la tienda
+El jefe del acto **se ve antes de entrar a la tienda**, así puedes comprar para enfrentarlo:
+
+| Jefe | Regla | Defensa | Lección |
+|---|---|---|---|
+| Black Friday | Demanda ×4 en los días 5 y 6 | Auto Scaling, colas, caché | Elasticidad |
+| Venció tu Savings Plan | Lo que más usas cuesta ×3 | Variedad de servicios | No casarse con un solo diseño |
+| El CEO leyó un blog | Mínimo 7 cartas en el tablero o −50 % de Satisfacción | Cartas baratas | Complejidad accidental |
+| Mundo al revés (ficción) | Las lecturas se vuelven escrituras | Bases que escriben bien, SQS | Elegir la base según el patrón de acceso |
+| Migración forzada (ficción) | EC2 se convierte en Lambda y Lambda en EC2 | Configurar ambas | Trade-offs entre servidor y serverless |
+| Auditoría | Cada configuración de seguridad que falte cuesta $ | Cifrado, MFA, CloudTrail, rotación | Cumplimiento |
+| Región caída | Un día entero sin la región | Multi-región | Recuperación ante desastres |
+
+### 8.7 Equipo (los comodines)
+- Hay **5 puestos**.
+- Se compran en la tienda, con rareza, y se pueden vender.
+- Todos son personajes ficticios.
+
+| Personaje | Rareza | Efecto |
+|---|---|---|
+| Becaria entusiasta | Común | +0,2 de Satisfacción por cada carta común en el tablero |
+| Ingeniero de las 3 a.m. | Común | Días con pico ×2; días tranquilos ×0,5 |
+| Arquitecta minimalista | Poco común | ×3 si hay 4 cartas o menos en el tablero |
+| Fan de los microservicios | Poco común | +0,1 por carta en el tablero, pero cada carta cuesta +10 % |
+| El que no documenta | Rara | ×2; si lo vendes, pierdes 2 cartas al azar |
+| Pasante con acceso root | Poco común | +2 cartas por mano; 10 % diario de filtración salvo que tengas IAM |
+| Cuy de producción | Rara | +×0,5 permanente por cada evento al que sobrevives |
+| Experta en FinOps | Común | −15 % de costo variable |
+| Paranoica de seguridad | Poco común | Los eventos de seguridad sin defensa solo cuestan la mitad |
+| Consultor carísimo | Rara | ×1,5 de Satisfacción; cobra $ fijo por contrato |
+
+### 8.8 Inicio, tienda y rarezas
+**Mazo inicial clásico, sin serverless:** ALB, EC2 m ×2, RDS, S3, SQS, IAM y CloudWatch (8 cartas), sin configuraciones. Lambda y API Gateway pasan a ser raras.
+
+**Los 3 mazos:**
+- **Startup:** más caja y créditos.
+- **Corporativo:** una ranura de seguridad extra y su RDS empieza con backup.
+- **Fintech:** empieza con KMS y CloudTrail; sus clientes pagan ×1,5, pero exigen cifrado.
+
+**Tienda después de cada contrato:**
+- 2 cartas;
+- 1 paquete de configuración (eliges 1 de 3);
+- 1 persona del Equipo;
+- 1 práctica;
+- volver a sortear (cuesta $);
+- desmantelar una carta.
+
+**Rareza según el acto:**
+
+| Acto | Común | Poco común | Rara | Legendaria |
+|---|---|---|---|---|
+| 1 | 70 % | 25 % | 5 % | 0 % |
+| 2 | 50 % | 35 % | 13 % | 2 % |
+| 3 | 35 % | 35 % | 25 % | 5 % |
+
+**Mano:** 6 cartas en lugar de 7, para que no se vea todo el mazo en cada contrato.
+
+### 8.9 Balance: metas exponenciales
+- **La Satisfacción base baja:** cada pilar suma +0,05 y cada combo +0,15, la mitad que en la v4. Los multiplicadores grandes salen del Equipo y de las configuraciones.
+- **Metas orientativas**, a calibrar con el bot:
+
+| Acto | Contrato 1 | Contrato 2 | Jefe |
+|---|---|---|---|
+| 1 | $100 | $150 | $250 |
+| 2 | $500 | $800 | $1.200 |
+| 3 | $2.500 | $4.000 | $6.000 |
+
+Sin construir nada, se pierde en el acto 2. Con una buena combinación de configuraciones y Equipo, las ganancias crecen más rápido que las metas.
+
+### 8.10 Fases de implementación
+- **Fase A:**
+  1. configuraciones (motor e interfaz);
+  2. eventos sorpresa con su defensa;
+  3. jefes visibles desde la tienda;
+  4. mazo inicial clásico y rarezas en la tienda;
+  5. metas exponenciales;
+  6. cartas nuevas cuya mecánica es solo "anula el evento X" (baratas de agregar).
+- **Fase B:** el Equipo.
+- **Fase C:** el resto de las cartas nuevas con mecánica propia (Aurora, EKS, Bedrock, OpenSearch, SES).

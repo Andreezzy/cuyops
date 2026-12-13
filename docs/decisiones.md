@@ -34,3 +34,9 @@
 - **Familias de EC2:** t, m, c, r, i y g, cada una con una mecánica propia. Se agregan el requisito «IA» (solo lo cumple EC2 g) y el cliente *Editor de fotos con IA*. Se dejaron fuera Mac, HPC y FPGA porque no aportan una mecánica distinta.
 - **Arte propio** para 10 cartas: los 6 tipos de EC2, Glacier, Macie, CodeDeploy y RDS Proxy. Si falta la imagen de una carta, se usa la de su capa.
 - **Balance tras agregarlas (bot, 200 partidas por mazo):** Startup gana el 47 %, Corporativo el 20 % y Fintech el 2,5 %.
+
+## 2026-12-13 · Propuesta v5 (pendiente de aprobación)
+
+- **Los servicios son reales, el mundo es una caricatura.** Los eventos y jefes pueden ser ficción si se marcan como tal y dejan una lección real. Se actualizó `.claude/rules/contenido-y-aws.md`.
+- **Configuraciones por carta** (backup, Multi-AZ, versionado, rotación…) como tercera línea de progresión. Cada evento sorpresa tiene una configuración o carta que lo anula. Detalle en `docs/diseno-juego.md` §8.
+- **Corrección técnica:** el material de una clave KMS no sale del servicio, así que "se filtró la clave KMS" no es un evento correcto. Lo que se filtra son los secretos (Secrets Manager); la rotación de KMS se pide en una auditoría.
