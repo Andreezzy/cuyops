@@ -10,6 +10,8 @@ export interface CardDef {
   /** Costo variable por cada mil solicitudes ($). */
   variable: number
   rarity: Rarity
+  /** Ilustración propia (si no, se usa la de su capa). */
+  art?: string
   capacityText: string
   effect: string
   concept: string
@@ -74,6 +76,7 @@ export const CARDS: Record<CardId, CardDef> = {
     fixed: 18,
     variable: 0,
     rarity: 'inicial',
+    art: 'carta-ec2-m',
     capacityText: '100k fija',
     effect: 'Propósito general. Capacidad fija y zonal: barata si la usas a fondo, cara si está ociosa.',
     concept: 'Servidores virtuales: pagas por hora encendida, uses o no su capacidad.',
@@ -86,9 +89,49 @@ export const CARDS: Record<CardId, CardDef> = {
     fixed: 8,
     variable: 0,
     rarity: 'comun',
+    art: 'carta-ec2-t',
     capacityText: '100k en ráfaga',
     effect: 'Barata. Si el día anterior la demanda superó 60k, se queda sin créditos de CPU y rinde 40k.',
     concept: 'Instancias T (ráfaga): acumulan créditos de CPU cuando están tranquilas y los gastan en picos.',
+  },
+  ec2_r: {
+    id: 'ec2_r',
+    name: 'EC2 r',
+    layer: 'computo',
+    pillar: 'rendimiento',
+    fixed: 28,
+    variable: 0,
+    rarity: 'poco_comun',
+    art: 'carta-ec2-r',
+    capacityText: '120k fija',
+    effect: 'Optimizada para memoria: tu capa de Datos atiende ×1,5 (consultas en memoria). Zonal.',
+    concept: 'Instancias R: mucha RAM para bases de datos y cachés en memoria.',
+  },
+  ec2_i: {
+    id: 'ec2_i',
+    name: 'EC2 i',
+    layer: 'computo',
+    pillar: 'rendimiento',
+    fixed: 30,
+    variable: 0,
+    rarity: 'poco_comun',
+    art: 'carta-ec2-i',
+    capacityText: '100k fija',
+    effect: 'Optimizada para almacenamiento: cumple «analítica» sin Athena. Zonal.',
+    concept: 'Instancias I: discos NVMe locales muy rápidos para analítica y bases de datos.',
+  },
+  ec2_g: {
+    id: 'ec2_g',
+    name: 'EC2 g',
+    layer: 'computo',
+    pillar: 'rendimiento',
+    fixed: 60,
+    variable: 0,
+    rarity: 'rara',
+    art: 'carta-ec2-g',
+    capacityText: '60k fija',
+    effect: 'GPU: cara y con poca capacidad, pero es la única que cumple «IA». Zonal.',
+    concept: 'Instancias G: GPU para inferencia de modelos de IA, gráficos y video.',
   },
   ec2_c: {
     id: 'ec2_c',
@@ -98,6 +141,7 @@ export const CARDS: Record<CardId, CardDef> = {
     fixed: 34,
     variable: 0,
     rarity: 'poco_comun',
+    art: 'carta-ec2-c',
     capacityText: '200k fija',
     effect: 'Optimizada para cómputo: el doble de capacidad que EC2 m. Zonal.',
     concept: 'Instancias C: más CPU por dólar para cargas intensivas de cómputo.',
@@ -350,6 +394,7 @@ export const CARDS: Record<CardId, CardDef> = {
     fixed: 1,
     variable: 0,
     rarity: 'comun',
+    art: 'carta-glacier',
     capacityText: '—',
     effect: 'Ciclo de vida a archivo: S3 cuesta la mitad. Anula «Avalancha de fotos».',
     concept: 'Almacenamiento de archivo muy barato para datos que casi no se leen; recuperarlos es lento.',
@@ -362,6 +407,7 @@ export const CARDS: Record<CardId, CardDef> = {
     fixed: 3,
     variable: 0,
     rarity: 'poco_comun',
+    art: 'carta-rds-proxy',
     capacityText: '—',
     effect: 'Reutiliza conexiones: anula «Conexiones agotadas» y da +0,2 Satisfacción con Lambda + RDS.',
     concept: 'Proxy administrado que agrupa conexiones a la base de datos, ideal para Lambda.',
@@ -374,6 +420,7 @@ export const CARDS: Record<CardId, CardDef> = {
     fixed: 2,
     variable: 0,
     rarity: 'poco_comun',
+    art: 'carta-macie',
     capacityText: '—',
     effect: 'Detecta datos sensibles en S3: anula «Filtración de datos».',
     concept: 'Descubre y protege datos sensibles (como datos personales) almacenados en S3.',
@@ -386,6 +433,7 @@ export const CARDS: Record<CardId, CardDef> = {
     fixed: 1,
     variable: 0,
     rarity: 'comun',
+    art: 'carta-codedeploy',
     capacityText: '—',
     effect: 'Despliegue azul/verde con rollback: anula «Despliegue defectuoso».',
     concept: 'Automatiza despliegues y revierte solo si algo sale mal.',
@@ -407,10 +455,20 @@ export const CARDS: Record<CardId, CardDef> = {
 export const CARD_IDS = Object.keys(CARDS) as CardId[]
 
 /** Cartas de cómputo con capacidad fija (para «sin ALB solo cuenta una»). */
-export const FIXED_COMPUTE: readonly CardId[] = ['ec2', 'ec2_t', 'ec2_c', 'fargate']
+export const FIXED_COMPUTE: readonly CardId[] = ['ec2', 'ec2_t', 'ec2_c', 'ec2_r', 'ec2_i', 'ec2_g', 'fargate']
 
 /** Todas las variantes de EC2 (zonales, afectadas por Spot, Reservadas, Auto Scaling, etc.). */
-export const EC2_IDS: readonly CardId[] = ['ec2', 'ec2_t', 'ec2_c']
+export const EC2_IDS: readonly CardId[] = ['ec2', 'ec2_t', 'ec2_c', 'ec2_r', 'ec2_i', 'ec2_g']
+
+/** Capacidad base (miles de solicitudes/día) de cada tipo de EC2. */
+export const EC2_CAPACITY: Partial<Record<CardId, number>> = {
+  ec2: 100,
+  ec2_t: 100,
+  ec2_c: 200,
+  ec2_r: 120,
+  ec2_i: 100,
+  ec2_g: 60,
+}
 
 /** Servicios administrados o serverless (buena práctica «Responsabilidad compartida»). */
 export const MANAGED: readonly CardId[] = [

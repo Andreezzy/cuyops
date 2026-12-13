@@ -1,5 +1,5 @@
 // Simulación de un día de operación. Función pura y determinista.
-import { CARDS, EC2_IDS, FIXED_COMPUTE, MANAGED } from '../content/cards.ts'
+import { CARDS, EC2_CAPACITY, EC2_IDS, FIXED_COMPUTE, MANAGED } from '../content/cards.ts'
 import { BALANCE, BOTS_JUNK } from '../content/world.ts'
 import { rngFor } from './rng.ts'
 import {
@@ -71,7 +71,9 @@ export function isRequirementMet(req: Requirement, n: CardCounter, mods: Modifie
     case 'tiempo_real':
       return has('kinesis')
     case 'analitica':
-      return has('s3') && has('athena')
+      return (has('s3') && has('athena')) || has('ec2_i')
+    case 'ia':
+      return has('ec2_g')
     case 'cumplimiento':
       return has('kms') && has('cloudtrail')
     case 'alta_disponibilidad': {
@@ -180,7 +182,7 @@ export function simulateDay(ctx: DayContext): DayResult {
         continue
       }
       if (azDown && !multiAz) continue
-      let raw = card.id === 'ec2_c' ? 200 : 100
+      let raw = EC2_CAPACITY[card.id] ?? 100
       if (card.id === 'ec2_t' && prevOrigin > 60) {
         raw = 40
         if (!notes.includes('sin_creditos_cpu')) notes.push('sin_creditos_cpu')
@@ -256,7 +258,9 @@ export function simulateDay(ctx: DayContext): DayResult {
     }
   }
   const cacheActive = has('elasticache') && !(azDown && !multiAz)
-  const cacheMult = cacheActive ? (p('cache_agresiva') ? 3 : 2) : 1
+  const cacheMult =
+    (cacheActive ? (p('cache_agresiva') ? 3 : 2) : 1) *
+    (board.computo.some((c) => c.id === 'ec2_r') && !(azDown && !multiAz) ? 1.5 : 1)
   const hasDb = has('rds') || has('dynamodb')
   const dbCap = (rdsCap + dynamoCap) * cacheMult
 

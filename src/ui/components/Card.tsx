@@ -49,7 +49,7 @@ export function Card({
   const body = compact ? (
     <span className="card-inner">
       <span className="card-art">
-        <Sprite name={layer.art} size={36} />
+        <Sprite name={def.art ?? layer.art} fallback={layer.art} size={36} />
       </span>
       <span className="card-text">
         <span className="card-name">{def.name}</span>
@@ -67,7 +67,7 @@ export function Card({
         )}
       </span>
       <span className="card-art">
-        <Sprite name={layer.art} size={56} />
+        <Sprite name={def.art ?? layer.art} fallback={layer.art} size={56} />
       </span>
       <span className="card-name">{def.name}</span>
       {def.capacityText !== '—' && <span className="card-cap">{def.capacityText}</span>}

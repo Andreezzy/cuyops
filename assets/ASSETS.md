@@ -45,7 +45,7 @@ Los originales van en `assets/raw/`, que está fuera de git.
 
 **Nota para los jefes:** con prompts detallados Gemini genera escenas que se vuelven ruido a 64 px. Lo que funcionó fue pedir *"bold, simple pixel art boss icon readable at 64x64 pixels, few large shapes, thick dark outline"* con un solo sujeto. Por ejemplo, Black Friday quedó como "una bolsa de compras monstruo enojada con etiqueta de precio, rodeada de tres carritos".
 
-**Estado:** los 15 assets están generados y procesados en `public/assets/`. Los íconos por servicio quedan pendientes de decisión (ver `docs/rediseno-visual.md`).
+**Estado:** 25 assets generados (15 iniciales + 10 de cartas: carta-ec2-t/m/c/r/i/g, carta-glacier, carta-macie, carta-codedeploy, carta-rds-proxy) y procesados en `public/assets/`. Los íconos por servicio quedan pendientes de decisión (ver `docs/rediseno-visual.md`).
 
 ## Créditos
 Assets generados con IA (Google Gemini) para este proyecto. Este proyecto no está afiliado a Amazon Web Services.

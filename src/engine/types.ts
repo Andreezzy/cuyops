@@ -52,6 +52,9 @@ export type CardId =
   | 'budgets'
   | 'ec2_t'
   | 'ec2_c'
+  | 'ec2_r'
+  | 'ec2_i'
+  | 'ec2_g'
   | 'glacier'
   | 'macie'
   | 'codedeploy'
@@ -67,6 +70,7 @@ export type Requirement =
   | 'analitica'
   | 'cumplimiento'
   | 'alta_disponibilidad'
+  | 'ia'
 
 export type PracticeId =
   | 'multi_az'

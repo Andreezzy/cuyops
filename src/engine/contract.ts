@@ -25,6 +25,7 @@ const REQUIREMENT_CARDS: Record<Requirement, CardId[]> = {
   analitica: ['s3', 'athena'],
   cumplimiento: ['kms', 'cloudtrail'],
   alta_disponibilidad: [],
+  ia: ['ec2_g'],
 }
 
 const DAYS = BALANCE.deploys * BALANCE.daysPerDeploy

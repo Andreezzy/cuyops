@@ -30,3 +30,7 @@
 - **Fintech** suma API Gateway, porque tenía una sola carta de Entrada.
 - **Dificultad por mazo** medida con un bot miope (200 partidas por mazo): Startup gana el 50 % (Fácil), Corporativo el 15 % (Normal) y Fintech el 5 % (Difícil). Las quiebras quedaron en 1–4 %.
 - **El cuy** solo reacciona y avisa de errores fatales. Los consejos de estrategia cuestan $25 (×acto) con «Llamar a soporte», gratis con *Soporte Business*.
+
+- **Familias de EC2:** t, m, c, r, i y g, cada una con una mecánica propia. Se agregan el requisito «IA» (solo lo cumple EC2 g) y el cliente *Editor de fotos con IA*. Se dejaron fuera Mac, HPC y FPGA porque no aportan una mecánica distinta.
+- **Arte propio** para 10 cartas: los 6 tipos de EC2, Glacier, Macie, CodeDeploy y RDS Proxy. Si falta la imagen de una carta, se usa la de su capa.
+- **Balance tras agregarlas (bot, 200 partidas por mazo):** Startup gana el 47 %, Corporativo el 20 % y Fintech el 2,5 %.

@@ -408,9 +408,17 @@ Cada contrato normal trae **una condición** que se ve en el Tablero de guardia 
 | Filtración de datos | Al cierre pierdes el 30 % de la ganancia | Datos sensibles expuestos | KMS + IAM, o Macie |
 
 ### 6.3 Cartas nuevas
-- **EC2 t (ráfaga):** cuesta $8 al día y da 100k, pero si el día anterior la demanda superó 60k se quedó sin créditos de CPU y rinde 40k.
-- **EC2 m (general):** la EC2 de siempre, con 100k por $18.
-- **EC2 c (cómputo):** 200k por $34.
+- **Familias de EC2**, cada una con su mecánica:
+
+| Carta | Capacidad | Costo/día | Mecánica (real) |
+|---|---|---|---|
+| EC2 t (ráfaga) | 100k | $8 | Si el día anterior la demanda superó 60k, se quedó sin créditos de CPU y rinde 40k |
+| EC2 m (general) | 100k | $18 | La EC2 de siempre |
+| EC2 c (cómputo) | 200k | $34 | El doble de capacidad |
+| EC2 r (memoria) | 120k | $28 | La capa de Datos atiende ×1,5 (consultas en memoria) |
+| EC2 i (almacenamiento) | 100k | $30 | Cumple «Analítica» sin Athena (discos NVMe locales) |
+| EC2 g (GPU) | 60k | $60 | La única que cumple el requisito nuevo **«IA»** (cliente *Editor de fotos con IA*) |
+
 - **S3 Glacier:** ciclo de vida a almacenamiento de archivo. Reduce el costo de S3 a la mitad y anula la *Avalancha de fotos*. Pilar de Sostenibilidad.
 - **Macie:** detecta datos sensibles en S3 y anula la *Filtración de datos*.
 - **CodeDeploy:** despliegue azul/verde con rollback que anula el *Despliegue defectuoso*.

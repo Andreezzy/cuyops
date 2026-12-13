@@ -5,24 +5,29 @@ export type CuyMood = 'normal' | 'feliz' | 'panico' | 'dormido' | 'casco'
 
 interface SpriteProps {
   name: string
+  /** Imagen alternativa si `name` no existe. */
+  fallback?: string
   size: number
   alt?: string
   className?: string
 }
 
-/** Imagen pixel art de `public/assets/<name>.webp`. Si falta el archivo, no muestra nada. */
-export function Sprite({ name, size, alt = '', className = '' }: SpriteProps) {
-  const [failed, setFailed] = useState(false)
-  if (failed) return <span className={`sprite-missing ${className}`} style={{ width: size, height: size }} />
+/** Imagen pixel art de `public/assets/<name>.webp`, con alternativa si falta el archivo. */
+export function Sprite({ name, fallback, size, alt = '', className = '' }: SpriteProps) {
+  // Imágenes que fallaron al cargar: primero se prueba `name`, luego `fallback`.
+  const [failed, setFailed] = useState<string[]>([])
+  const current = [name, fallback].find((n): n is string => !!n && !failed.includes(n))
+  if (!current) return <span className={`sprite-missing ${className}`} style={{ width: size, height: size }} />
   return (
     <img
+      key={current}
       className={`sprite ${className}`}
-      src={`/assets/${name}.webp`}
+      src={`/assets/${current}.webp`}
       width={size}
       height={size}
       alt={alt}
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={() => setFailed((prev) => [...prev, current])}
     />
   )
 }

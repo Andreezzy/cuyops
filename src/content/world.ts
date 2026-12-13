@@ -138,9 +138,10 @@ export const REQUIREMENTS: Record<Requirement, { name: string; how: string }> = 
   usuarios: { name: 'Usuarios', how: 'Cognito' },
   asincrono: { name: 'Asíncrono', how: 'SQS o EventBridge' },
   tiempo_real: { name: 'Tiempo real', how: 'Kinesis' },
-  analitica: { name: 'Analítica', how: 'S3 + Athena' },
+  analitica: { name: 'Analítica', how: 'S3 + Athena, o EC2 i' },
   cumplimiento: { name: 'Cumplimiento', how: 'KMS + CloudTrail' },
   alta_disponibilidad: { name: 'Alta disponibilidad', how: 'Nada zonal sin Multi-AZ' },
+  ia: { name: 'IA', how: 'EC2 g (GPU)' },
 }
 
 // ---------- Clientes ----------
@@ -275,6 +276,18 @@ export const CLIENTS: ClientDef[] = [
     requirements: ['cumplimiento', 'relacional', 'alta_disponibilidad'],
     shape: 'creciente',
     valueMult: 1.4,
+    minAct: 2,
+    maxAct: 3,
+  },
+  {
+    id: 'editor_ia',
+    name: 'Editor de fotos con IA',
+    emoji: '',
+    description: 'Filtros y retoques automáticos con un modelo de IA.',
+    kind: 'dinamico',
+    requirements: ['ia', 'archivos'],
+    shape: 'picos',
+    valueMult: 1.6,
     minAct: 2,
     maxAct: 3,
   },
