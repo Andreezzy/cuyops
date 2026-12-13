@@ -4,6 +4,8 @@ import type { DeckId } from './engine/types.ts'
 import { useGame } from './store/game.ts'
 import { TopBar } from './ui/components/TopBar.tsx'
 import { CatalogScreen } from './ui/screens/CatalogScreen.tsx'
+import { TutorialCoach } from './ui/components/TutorialCoach.tsx'
+import { useGameSounds } from './ui/useGameSounds.ts'
 import { ContractScreen } from './ui/screens/ContractScreen.tsx'
 import { EndScreen } from './ui/screens/EndScreen.tsx'
 import { GuardBoardScreen } from './ui/screens/GuardBoardScreen.tsx'
@@ -34,6 +36,7 @@ export default function App() {
   const simDays = useGame((s) => s.simDays)
   const catalogOpen = useGame((s) => s.catalogOpen)
   useUrlStart()
+  useGameSounds()
 
   let screen
   const fit = !!run && (run.phase === 'contrato' || !!simDays)
@@ -51,6 +54,7 @@ export default function App() {
         {run && run.phase !== 'victoria' && run.phase !== 'derrota' && <TopBar run={run} />}
         <main className={mainClass}>{screen}</main>
         <AnimatePresence>{catalogOpen && <CatalogScreen />}</AnimatePresence>
+        <TutorialCoach run={catalogOpen ? null : run} simDays={simDays} />
       </div>
     </MotionConfig>
   )

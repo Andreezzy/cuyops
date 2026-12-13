@@ -56,3 +56,23 @@
 - **Aurora, OpenSearch, SES, Bedrock, EKS, Compute Optimizer y Security Hub.** Los requisitos ahora admiten alternativas: «relacional» se cumple con RDS o Aurora, e «IA» con EC2 g o Bedrock.
 - **Bedrock no tiene capacidad propia:** es una API que llama tu cómputo. Así se enseña que la IA generativa administrada no reemplaza a la aplicación.
 - **SES empieza en sandbox,** como en AWS: salir requiere la configuración *Acceso a producción*, que en la vida real es un caso de soporte.
+
+## 2026-12-13 · Tutorial: consejos del cuy
+
+- **Consejos en contexto en vez de un tutorial guionado.** El cuy explica cada concepto (Tablero, armar la arquitectura, pronóstico, despliegue, cálculo del día, evento sorpresa, aviso de CloudWatch o GuardDuty, segundo despliegue, escalar el SLA, revisión, tienda, Equipo, deuda y jefe) la primera vez que aparece, en cualquier partida, y resalta esa parte de la pantalla. Cada consejo se muestra una sola vez y se guarda en `localStorage` (`cuyops-tutorial`).
+- **Botón «Tutorial» en la portada:** reinicia los consejos y empieza la semilla `TUTO0` con el mazo Corporativo. El primer cliente trae un DROP TABLE el día 3 (su RDS con PITR lo defiende y CloudWatch lo avisa) y un phishing el día 5 (golpea si IAM no tiene MFA).
+- **Casilla «Consejos del cuy»** para activarlos o desactivarlos, y botón «Saltar consejos» en cada globo.
+- **Arreglo:** el botón Desplegar queda fijo al fondo del panel de pronóstico; en pantallas de 728 px de alto quedaba cortado.
+
+## 2026-12-13 · Tipos de EC2 desbloqueables
+
+- **Problema (prueba de juego):** el tipo de instancia era una configuración permanente de la carta. Una EC2 pasada a tipo c quedaba cara para siempre, aunque el siguiente cliente fuera chico.
+- **Cambio:** comprar un tipo (t, c, r, i o g) lo **desbloquea para todas las EC2**. En el tablero, cada EC2 tiene un botón para recorrer m y los tipos desbloqueados, y el mazo recuerda la última elección. El tipo ya no ocupa una de las 2 ranuras de configuración.
+- **Exactitud:** en AWS el tipo de instancia se elige según la carga y se puede cambiar deteniendo e iniciando la instancia.
+- **Partidas guardadas (v6 → v7):** los tipos que ya estaban puestos en una carta quedan desbloqueados.
+- **Spot y Multi-AZ también se desbloquean** (13 dic, tras la prueba de juego). Comprarlos los habilita para todas las cartas compatibles: Spot para EC2; Multi-AZ para EC2, RDS y ElastiCache. Cada carta del tablero los activa o desactiva con un botón y el mazo recuerda la elección. Multi-AZ cobra $6/día solo cuando está activo. No ocupan ranura. El costo que muestra la carta refleja Spot (−70 %) y Multi-AZ. Las partidas v6 y v7 se migran: lo que ya estaba puesto en una carta queda desbloqueado.
+
+## 2026-12-13 · Sonido
+
+- **Efectos sintetizados con WebAudio**, estilo chiptune (`src/ui/sound.ts`): sin archivos de audio, sin dependencias y sin licencias que revisar. Suenan los clics, colocar y quitar cartas, desplegar, cada día de la simulación (moneda, pérdida, colapso, alarma de evento o escudo si lo defendiste), cumplir o fallar un contrato, comprar, contratar Equipo, victoria, derrota y cada consejo del cuy.
+- **Botón de silencio** en la barra superior («♪ Sí / ♪ No») y casilla «Sonido» en la portada; se guarda en `localStorage` (`cuyops-sonido`). El contexto de audio se crea con el primer clic, como exigen los navegadores.

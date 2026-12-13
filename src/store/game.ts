@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import * as engine from '../engine/run.ts'
-import type { DayResult, DeckId, PracticeId, RunState, TeamId } from '../engine/types.ts'
+import type { ConfigId, DayResult, DeckId, PracticeId, RunState, TeamId } from '../engine/types.ts'
 
 interface GameStore {
   run: RunState | null
@@ -26,6 +26,8 @@ interface GameStore {
   continueReview: () => void
   buy: (index: number) => void
   buyConfig: (index: number, uid: string) => void
+  changeType: (uid: string) => void
+  toggle: (uid: string, cfg: ConfigId) => void
   fire: (id: TeamId) => void
   sell: (id: PracticeId) => void
   removeCard: (uid: string) => void
@@ -68,6 +70,8 @@ export const useGame = create<GameStore>()(
         continueReview: () => update(engine.continueAfterReview),
         buy: (index) => update((r) => engine.buy(r, index)),
         buyConfig: (index, uid) => update((r) => engine.buyConfig(r, index, uid)),
+        changeType: (uid) => update((r) => engine.changeInstanceType(r, uid)),
+        toggle: (uid, cfg) => update((r) => engine.toggleConfig(r, uid, cfg)),
         fire: (id) => update((r) => engine.fireTeam(r, id)),
         sell: (id) => update((r) => engine.sellPractice(r, id)),
         removeCard: (uid) => update((r) => engine.removeCard(r, uid)),
@@ -78,9 +82,20 @@ export const useGame = create<GameStore>()(
     },
     {
       name: 'cuyops',
-      // v6: el Equipo. Las partidas guardadas con versiones anteriores se descartan.
-      version: 6,
-      migrate: () => ({ run: null }),
+      // v8: tipos de EC2, Spot y Multi-AZ se desbloquean y se eligen carta por carta en el tablero.
+      version: 8,
+      migrate: (persisted, version) => {
+        const saved = persisted as { run?: (RunState & { unlockedTypes?: ConfigId[] }) | null } | null
+        // v6 y v7: lo que ya estaba puesto en alguna carta queda desbloqueado. Versiones anteriores se descartan.
+        if ((version === 6 || version === 7) && saved?.run) {
+          const { unlockedTypes = [], ...run } = saved.run
+          const onCards = run.deck.flatMap((c) =>
+            (c.cfg ?? []).filter((x) => x.startsWith('tipo_') || x === 'spot' || x === 'multi_az'),
+          )
+          return { run: { ...run, unlocked: [...new Set([...unlockedTypes, ...onCards])] } }
+        }
+        return { run: null }
+      },
       partialize: (state) => ({ run: state.run }),
     },
   ),

@@ -20,6 +20,8 @@ interface CardProps {
   footer?: ReactNode
   /** Botón pequeño en la esquina superior derecha (por ejemplo, la × del tablero). */
   corner?: ReactNode
+  /** Botón pequeño en la esquina inferior derecha (por ejemplo, cambiar el tipo de una EC2). */
+  action?: ReactNode
   layoutId?: string
 }
 
@@ -35,13 +37,15 @@ export function Card({
   onClick,
   footer,
   corner,
+  action,
   layoutId,
 }: CardProps) {
   const id = effectiveId(baseId, cfg)
   const def = CARDS[id]
   const layer = LAYER_INFO[def.layer]
   // El tipo de instancia ya se ve en el nombre (EC2 c); el resto de configuraciones va en chips.
-  const chips = cfg.filter((c) => CONFIGS[c].group !== 'tipo')
+  // En el tablero los interruptores (Spot, Multi-AZ) se ven en sus botones, no como chips.
+  const chips = cfg.filter((c) => CONFIGS[c].group !== 'tipo' && !(action && CONFIGS[c].toggle))
   const chipList =
     chips.length > 0 ? (
       <span className="card-cfgs">
@@ -130,6 +134,7 @@ export function Card({
         <div className="card-button">{body}</div>
       )}
       {corner && <div className="card-corner">{corner}</div>}
+      {action && <div className="card-action">{action}</div>}
       {footer && <div className="card-footer">{footer}</div>}
     </motion.div>
   )

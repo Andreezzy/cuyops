@@ -792,3 +792,6 @@ Implementado y con diferencias respecto de la propuesta:
 - **Eventos nuevos (2):** *Sigues en el sandbox de SES* (facturación y soporte) y *Cuota de tokens agotada* (tecnología). En total son 24 eventos.
 - **Balance (bot, 300 partidas por mazo):** gana el 22 % con Startup, el 26 % con Corporativo y el 8 % con Fintech. El ejemplo de referencia no cambia: $611,6 y $171,1.
 - **Arte:** las 14 cartas nuevas de la v5 tienen ilustración propia generada con Gemini (prompts en `assets/ASSETS.md`).
+
+### 8.15 Ajuste tras la prueba de juego: tipos de EC2
+Comprar un tipo de instancia lo desbloquea para todas las EC2, y cada una lo elige en el tablero con el botón «m ⇄». Así una EC2 puede ser t (barata) para un cliente chico y c (potente) para un pico, sin quedar cara para siempre. El tipo no ocupa ranura de configuración. Lo mismo vale para **Spot** (EC2) y **Multi-AZ** (EC2, RDS y ElastiCache): se desbloquean una vez y cada carta los activa o desactiva en el tablero, porque son decisiones que dependen del cliente (Spot es barato pero frágil; Multi-AZ cuesta más pero sobrevive a la caída de una zona). Detalle en `docs/decisiones.md`.

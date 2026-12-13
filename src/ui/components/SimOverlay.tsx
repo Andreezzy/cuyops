@@ -8,6 +8,7 @@ import { AnimatedNumber } from './AnimatedNumber.tsx'
 import { Cuy, type CuyMood } from './Sprite.tsx'
 import { PacketFlow } from './PacketFlow.tsx'
 import { fmtK, fmtMoney, fmtMult } from '../format.ts'
+import { play } from '../sound.ts'
 
 const BAD: NoteCode[] = [
   'falta_capa',
@@ -50,6 +51,29 @@ export function SimOverlay({ days, run }: { days: DayResult[]; run: RunState }) 
   }, [index, last])
 
   if (!day) return null
+  return <SimDay day={day} last={last} run={run} setIndex={setIndex} dismiss={dismiss} />
+}
+
+/** Un día de la simulación; suena según cómo le fue a la arquitectura. */
+function SimDay({
+  day,
+  last,
+  run,
+  setIndex,
+  dismiss,
+}: {
+  day: DayResult
+  last: boolean
+  run: RunState
+  setIndex: (fn: (i: number) => number) => void
+  dismiss: () => void
+}) {
+  useEffect(() => {
+    if (day.collapsed) play('collapse')
+    else if (day.incidentOutcome === 'golpe') play('alarm')
+    else if (day.incidentOutcome === 'defendido') play('shield')
+    else play(day.profit < 0 ? 'loss' : 'coin')
+  }, [day])
   const closing = run.phase !== 'contrato'
 
   return (

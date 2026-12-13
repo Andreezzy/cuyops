@@ -1,7 +1,15 @@
 // Máquina de estados de la partida. Cada acción recibe un estado y devuelve uno nuevo.
 // Las acciones inválidas devuelven el mismo estado (la interfaz ya las deshabilita).
 import { CARD_IDS, CARDS, isDebt } from '../content/cards.ts'
-import { CONFIG_IDS, CONFIGS, configBlocker, effectiveId } from '../content/configs.ts'
+import {
+  CONFIG_IDS,
+  CONFIGS,
+  TOGGLE_IDS,
+  TYPE_IDS,
+  configBlocker,
+  effectiveId,
+  isUnlockable,
+} from '../content/configs.ts'
 import { INCIDENT_IDS, INCIDENTS } from '../content/incidents.ts'
 import { PRACTICE_IDS, PRACTICES, UPGRADE_IDS } from '../content/practices.ts'
 import { CONSULTANT_FEE, TEAM, TEAM_IDS, TEAM_SLOTS } from '../content/team.ts'
@@ -319,6 +327,7 @@ export function newRun(seed: string, deckId: DeckId): RunState {
     incidentLog: [],
     team: [],
     cuyStacks: 0,
+    unlocked: [],
   }
   return prepareSelection(base)
 }
@@ -431,6 +440,62 @@ export function previewDay(state: RunState): DayResult | null {
     escalated: round.escalated,
     hideIncident: !incidentRevealed(state, day),
   })
+}
+
+// ---------- Tipo de instancia ----------
+
+/** Siguiente tipo para una EC2 del tablero: m → tipos desbloqueados en orden → m. */
+export function nextInstanceType(state: RunState, card: CardInstance): ConfigId | null {
+  const options: (ConfigId | null)[] = [null, ...TYPE_IDS.filter((t) => state.unlocked.includes(t))]
+  const current = card.cfg?.find((c) => CONFIGS[c].group === 'tipo') ?? null
+  return options[(options.indexOf(current) + 1) % options.length] ?? null
+}
+
+export function canChangeType(state: RunState, uid: string): boolean {
+  if (state.phase !== 'contrato' || state.round.deployIndex >= BALANCE.deploys) return false
+  if (!TYPE_IDS.some((t) => state.unlocked.includes(t))) return false
+  return LAYERS.some((layer) => state.round.board[layer].some((c) => c.uid === uid && c.id === 'ec2'))
+}
+
+/** Cambia el tipo de una EC2 del tablero (el mazo recuerda la elección para el próximo contrato). */
+export function changeInstanceType(state: RunState, uid: string): RunState {
+  if (!canChangeType(state, uid)) return state
+  const card = state.round.board.computo.find((c) => c.uid === uid)
+  if (!card) return state
+  const next = nextInstanceType(state, card)
+  const retype = (c: CardInstance): CardInstance => {
+    if (c.uid !== uid) return c
+    const rest = (c.cfg ?? []).filter((x) => CONFIGS[x].group !== 'tipo')
+    const cfg = next ? [next, ...rest] : rest
+    return cfg.length > 0 ? { ...c, cfg } : { uid: c.uid, id: c.id }
+  }
+  return {
+    ...state,
+    deck: state.deck.map(retype),
+    round: { ...state.round, board: { ...state.round.board, computo: state.round.board.computo.map(retype) } },
+  }
+}
+
+/** Interruptores (Spot, Multi-AZ) que esta carta del tablero puede activar o desactivar. */
+export function togglesFor(state: RunState, uid: string): ConfigId[] {
+  if (state.phase !== 'contrato' || state.round.deployIndex >= BALANCE.deploys) return []
+  const card = LAYERS.flatMap((layer) => state.round.board[layer]).find((c) => c.uid === uid)
+  if (!card) return []
+  return TOGGLE_IDS.filter((t) => state.unlocked.includes(t) && CONFIGS[t].cards.includes(card.id))
+}
+
+/** Activa o desactiva un interruptor en una carta del tablero (el mazo lo recuerda). */
+export function toggleConfig(state: RunState, uid: string, cfg: ConfigId): RunState {
+  if (!togglesFor(state, uid).includes(cfg)) return state
+  const flip = (c: CardInstance): CardInstance => {
+    if (c.uid !== uid) return c
+    const has = c.cfg?.includes(cfg) ?? false
+    const next = has ? (c.cfg ?? []).filter((x) => x !== cfg) : [...(c.cfg ?? []), cfg]
+    return next.length > 0 ? { ...c, cfg: next } : { uid: c.uid, id: c.id }
+  }
+  const board = { ...state.round.board }
+  for (const layer of LAYERS) board[layer] = board[layer].map(flip)
+  return { ...state, deck: state.deck.map(flip), round: { ...state.round, board } }
 }
 
 // ---------- Deuda técnica y escalada de SLA ----------
@@ -699,7 +764,7 @@ function generateShop(state: RunState, rerolls: number): ShopState {
   for (const cardId of cardIds) {
     let cfg: ConfigId[] | undefined
     if (rng() < 0.35) {
-      const options = CONFIG_IDS.filter((c) => configBlocker({ id: cardId }, c, true) === null)
+      const options = CONFIG_IDS.filter((c) => !isUnlockable(c) && configBlocker({ id: cardId }, c, true) === null)
       if (options.length > 0) cfg = [pick(rng, options)]
     }
     const cfgPrice = cfg ? (BALANCE.configPrice[CONFIGS[cfg[0] as ConfigId].rarity] ?? 2) : 0
@@ -713,7 +778,11 @@ function generateShop(state: RunState, rerolls: number): ShopState {
   }
 
   // 3 configuraciones, preferentemente aplicables a tu mazo.
-  const useful = CONFIG_IDS.filter((c) => !CONFIGS[c].onlyNew && configTargets(state, c).length > 0)
+  const useful = CONFIG_IDS.filter((c) =>
+    isUnlockable(c)
+      ? !state.unlocked.includes(c) && state.deck.some((card) => CONFIGS[c].cards.includes(card.id))
+      : !CONFIGS[c].onlyNew && configTargets(state, c).length > 0,
+  )
   const configIds: ConfigId[] = []
   for (let tries = 0; configIds.length < 3 && tries < 60; tries++) {
     const rarity = rollRarity(rng, state.act)
@@ -775,7 +844,10 @@ export function canBuy(state: RunState, index: number): boolean {
   const item = state.shop?.items[index]
   if (state.phase !== 'tienda' || !item || item.sold || state.cash < item.price) return false
   if (item.kind === 'practice' && state.practices.length >= BALANCE.maxPractices) return false
-  if (item.kind === 'config' && configTargets(state, item.configId).length === 0) return false
+  if (item.kind === 'config') {
+    if (isUnlockable(item.configId)) return !state.unlocked.includes(item.configId)
+    if (configTargets(state, item.configId).length === 0) return false
+  }
   if (item.kind === 'team' && (state.team.length >= TEAM_SLOTS || state.team.includes(item.teamId))) return false
   return true
 }
@@ -825,13 +897,15 @@ export function buy(state: RunState, index: number): RunState {
   const shop = state.shop
   const item = shop?.items[index]
   if (!shop || !item || !canBuy(state, index)) return state
-  if (item.kind === 'config') return state
+  if (item.kind === 'config' && !isUnlockable(item.configId)) return state
   const items = shop.items.map((it, i) => (i === index ? { ...it, sold: true } : it))
   let next: RunState = { ...state, cash: state.cash - item.price, shop: { ...shop, items } }
   if (item.kind === 'card') {
     const card: CardInstance = { uid: `c${next.uidCounter}`, id: item.cardId }
     if (item.cfg) card.cfg = [...item.cfg]
     next = { ...next, deck: [...next.deck, card], uidCounter: next.uidCounter + 1 }
+  } else if (item.kind === 'config') {
+    next = { ...next, unlocked: [...next.unlocked, item.configId] }
   } else if (item.kind === 'team') {
     next = { ...next, team: [...next.team, item.teamId] }
   } else if (item.kind === 'practice') {

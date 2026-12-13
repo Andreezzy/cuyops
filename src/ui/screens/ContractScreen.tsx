@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { CARDS } from '../../content/cards.ts'
+import { CONFIGS, TYPE_CARD } from '../../content/configs.ts'
 import { INCIDENTS } from '../../content/incidents.ts'
 import { BALANCE, BOSSES, COMBOS, REQUIREMENTS } from '../../content/world.ts'
 import * as engine from '../../engine/run.ts'
@@ -129,6 +130,8 @@ function BoardView({ run }: { run: RunState }) {
   const { round } = run
   const unplace = useGame((s) => s.unplace)
   const retire = useGame((s) => s.retire)
+  const changeType = useGame((s) => s.changeType)
+  const toggle = useGame((s) => s.toggle)
   const slots = engine.slotsOf(run)
   return (
     <section className="board" aria-label="Arquitectura">
@@ -148,6 +151,11 @@ function BoardView({ run }: { run: RunState }) {
                 if (!card) return <div key={`empty-${i}`} className="slot-empty" />
                 const isNew = round.placedNow.includes(card.uid)
                 const canRetire = engine.canRetire(run, card)
+                const canType = engine.canChangeType(run, card.uid)
+                const current = card.cfg?.find((c) => CONFIGS[c].group === 'tipo')
+                const next = canType ? engine.nextInstanceType(run, card) : null
+                const nextCard = CARDS[next ? (TYPE_CARD[next] ?? 'ec2') : 'ec2']
+                const toggles = engine.togglesFor(run, card.uid)
                 return (
                   <Card
                     key={card.uid}
@@ -156,6 +164,38 @@ function BoardView({ run }: { run: RunState }) {
                     cfg={card.cfg}
                     compact
                     index={i}
+                    action={
+                      canType || toggles.length > 0 ? (
+                        <span className="card-actions">
+                          {toggles.map((t) => {
+                            const on = card.cfg?.includes(t) ?? false
+                            return (
+                              <button
+                                key={t}
+                                type="button"
+                                className={`btn-toggle ${on ? 'is-on' : ''}`}
+                                onClick={() => toggle(card.uid, t)}
+                                aria-pressed={on}
+                                title={`${CONFIGS[t].name}: ${on ? 'activado' : 'desactivado'}. ${CONFIGS[t].fixed > 0 ? `+$${CONFIGS[t].fixed}/día. ` : ''}Clic para ${on ? 'desactivar' : 'activar'}.`}
+                              >
+                                {CONFIGS[t].short}
+                              </button>
+                            )
+                          })}
+                          {canType && (
+                            <button
+                              type="button"
+                              className="btn-type"
+                              onClick={() => changeType(card.uid)}
+                              title={`Cambiar a ${nextCard.name}: ${nextCard.capacityText}, $${nextCard.fixed}/día`}
+                              aria-label={`Cambiar el tipo de instancia a ${nextCard.name}`}
+                            >
+                              {current ? current.replace('tipo_', '') : 'm'} ⇄
+                            </button>
+                          )}
+                        </span>
+                      ) : undefined
+                    }
                     corner={
                       isNew ? (
                         <button
