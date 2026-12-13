@@ -93,7 +93,7 @@ export function ShopScreen({ run }: { run: RunState }) {
         <div className="team-row">
           {run.team.map((id) => (
             <div key={id} className={`team-tile owned rarity-${TEAM[id].rarity}`}>
-              <Sprite name={TEAM[id].art} size={48} />
+              <Sprite name={TEAM[id].art} fallback="cuy-normal" size={48} />
               <div className="team-text">
                 <strong>{TEAM[id].name}</strong>
                 <span className="small">{TEAM[id].effect}</span>
@@ -249,7 +249,7 @@ function ShopTile({
       <div className={`practice-tile team-tile rarity-${def.rarity} ${item.sold ? 'is-dim' : ''}`}>
         <div className="practice-label">Equipo · {RARITY_LABEL[def.rarity]}</div>
         <div className="team-head">
-          <Sprite name={def.art} size={56} />
+          <Sprite name={def.art} fallback="cuy-normal" size={56} />
           <div className="practice-title">{def.name}</div>
         </div>
         <p>{def.effect}</p>

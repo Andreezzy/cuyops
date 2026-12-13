@@ -49,4 +49,4 @@
 
 - **El Equipo como comodines:** 5 puestos, 10 personajes ficticios, 1 oferta por tienda. Las buenas prácticas se quedan como mejoras globales permanentes.
 - **Metas exponenciales recalibradas** para compensar los multiplicadores del Equipo. Bot: Startup 22 %, Corporativo 19 %, Fintech 6 %.
-- **Retratos provisionales** con los sprites del cuy. Pendiente: arte propio por integrante.
+- **Retratos propios** del Equipo generados con Gemini: un cuy distinto por personaje (pelaje y atuendo), a 64 px.

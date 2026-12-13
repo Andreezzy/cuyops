@@ -9,7 +9,7 @@ export interface TeamDef {
   rarity: 'comun' | 'poco_comun' | 'rara'
   /** Precio en unidades (× priceUnit × multiplicador del acto). */
   price: number
-  /** Retrato: uno de los sprites del cuy. */
+  /** Retrato propio en public/assets (si falta, se usa el del cuy). */
   art: string
   effect: string
   /** Una línea de personalidad: personajes ficticios. */
@@ -22,7 +22,7 @@ export const TEAM: Record<TeamId, TeamDef> = {
     name: 'Becaria entusiasta',
     rarity: 'comun',
     price: 4,
-    art: 'cuy-feliz',
+    art: 'equipo-becaria',
     effect: '+0,1 Satisfacción por cada carta común o inicial en el tablero.',
     flavor: '«¡Ya leí toda la documentación de S3!»',
   },
@@ -31,7 +31,7 @@ export const TEAM: Record<TeamId, TeamDef> = {
     name: 'Experta en FinOps',
     rarity: 'comun',
     price: 4,
-    art: 'cuy-normal',
+    art: 'equipo-finops',
     effect: '−20 % de costo variable (por uso).',
     flavor: 'Revisa la factura cada mañana con el café.',
   },
@@ -40,7 +40,7 @@ export const TEAM: Record<TeamId, TeamDef> = {
     name: 'Ingeniero de las 3 a.m.',
     rarity: 'comun',
     price: 4,
-    art: 'cuy-casco',
+    art: 'equipo-ingeniero_3am',
     effect: 'Días con pico (campaña, viral, Black Friday): Satisfacción ×2. Días tranquilos (feriado, Mundial): ×0,5.',
     flavor: 'Rinde mejor cuando todo se está incendiando.',
   },
@@ -49,7 +49,7 @@ export const TEAM: Record<TeamId, TeamDef> = {
     name: 'Arquitecta minimalista',
     rarity: 'poco_comun',
     price: 6,
-    art: 'cuy-normal',
+    art: 'equipo-minimalista',
     effect: 'Satisfacción ×2,5 si el tablero tiene 4 cartas o menos.',
     flavor: '«La mejor pieza es la que no tienes que operar.»',
   },
@@ -58,7 +58,7 @@ export const TEAM: Record<TeamId, TeamDef> = {
     name: 'Fan de los microservicios',
     rarity: 'poco_comun',
     price: 6,
-    art: 'cuy-feliz',
+    art: 'equipo-microservicios',
     effect: '+0,15 Satisfacción por cada carta en el tablero, pero los costos fijos suben un 10 %.',
     flavor: 'Separó el login en 14 servicios. Funciona. Casi siempre.',
   },
@@ -67,7 +67,7 @@ export const TEAM: Record<TeamId, TeamDef> = {
     name: 'Pasante con acceso root',
     rarity: 'poco_comun',
     price: 6,
-    art: 'cuy-panico',
+    art: 'equipo-pasante_root',
     effect: '+2 cartas en la mano. Cada día, 10 % de probabilidad de filtración (multa) salvo que tengas IAM en el tablero.',
     flavor: 'Nadie recuerda quién le dio esos permisos.',
   },
@@ -76,7 +76,7 @@ export const TEAM: Record<TeamId, TeamDef> = {
     name: 'Paranoica de seguridad',
     rarity: 'poco_comun',
     price: 6,
-    art: 'cuy-casco',
+    art: 'equipo-paranoica',
     effect: 'Los eventos de seguridad que te golpean cuestan la mitad (multa y Satisfacción).',
     flavor: 'Tiene MFA hasta en la cafetera.',
   },
@@ -85,7 +85,7 @@ export const TEAM: Record<TeamId, TeamDef> = {
     name: 'El que no documenta',
     rarity: 'rara',
     price: 8,
-    art: 'cuy-dormido',
+    art: 'equipo-no_documenta',
     effect: 'Satisfacción ×1,5. Si lo despides, se lleva el conocimiento: pierdes 2 cartas al azar del mazo.',
     flavor: 'Todo está en su cabeza. Literalmente todo.',
   },
@@ -94,7 +94,7 @@ export const TEAM: Record<TeamId, TeamDef> = {
     name: 'Cuy de producción',
     rarity: 'rara',
     price: 8,
-    art: 'cuy-casco',
+    art: 'equipo-cuy_produccion',
     effect: '+0,2 Satisfacción permanente por cada evento sorpresa que defiendes mientras está en el equipo.',
     flavor: 'Sobrevivió a tres migraciones y a un DROP TABLE.',
   },
@@ -103,7 +103,7 @@ export const TEAM: Record<TeamId, TeamDef> = {
     name: 'Consultor carísimo',
     rarity: 'rara',
     price: 8,
-    art: 'cuy-normal',
+    art: 'equipo-consultor',
     effect: 'Satisfacción ×2, pero cobra su tarifa al cerrar cada contrato.',
     flavor: 'Trae diapositivas muy bonitas.',
   },

@@ -22,7 +22,7 @@ RAW = ROOT / "assets" / "raw"
 OUT = ROOT / "public" / "assets"
 
 # Tamaño (en pixeles de pixel art) del lado mayor según el prefijo del archivo.
-SIZES = {"cuy": 96, "carta": 96, "jefe": 64, "logo": 160, "icono": 32, "pilar": 32}
+SIZES = {"cuy": 96, "carta": 96, "jefe": 64, "equipo": 64, "logo": 160, "icono": 32, "pilar": 32}
 DEFAULT_SIZE = 96
 PALETTE_COLORS = 32
 

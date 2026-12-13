@@ -760,7 +760,7 @@ Implementado y con diferencias respecto de la propuesta:
 | Cuy de producción | Raro | +0,2 permanente por cada evento defendido mientras está en el equipo |
 | Consultor carísimo | Raro | ×2; cobra 3 unidades de precio al cerrar cada contrato |
 
-- **Retratos:** por ahora son los sprites del cuy. Falta generar un arte propio para cada integrante.
+- **Retratos:** 10 retratos propios generados con Gemini (`public/assets/equipo-*.webp`, prompts en `assets/ASSETS.md`).
 - **Metas exponenciales:** con el Equipo los multiplicadores se acumulan y las metas del §8.12 quedaron cortas (el bot ganaba el 54 %). Factores nuevos:
   - acto 1: 0,7 / 0,8 / 1,2;
   - acto 2: 1,3 / 1,8 / 2,2;

@@ -53,7 +53,7 @@ export function TopBar({ run }: { run: RunState }) {
           const extra = id === 'cuy_produccion' && run.cuyStacks > 0 ? ` (acumulado +${run.cuyStacks.toFixed(2)})` : ''
           return (
             <span key={id} className={`team-slot rarity-${def.rarity}`} title={`${def.name}: ${def.effect}${extra}`}>
-              <Sprite name={def.art} size={28} />
+              <Sprite name={def.art} fallback="cuy-normal" size={32} />
             </span>
           )
         })}
