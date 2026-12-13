@@ -253,8 +253,8 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   cloudfront_ttl: {
     id: 'cloudfront_ttl',
     name: 'TTL de caché más largo',
-    effect: 'CloudFront sirve el 70 % en el borde.',
-    concept: 'Un TTL mayor aumenta los aciertos de caché en el borde.',
+    effect: 'CloudFront sirve el 70 % desde caché.',
+    concept: 'Un TTL mayor aumenta los aciertos de caché de la CDN.',
   },
   s3_tiering: {
     id: 's3_tiering',

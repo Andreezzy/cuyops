@@ -10,7 +10,7 @@ export const fmtMult = (n: number) => `×${decimal.format(n)}`
 export const fmtRate = (n: number) => decimal.format(n)
 
 export const LAYER_INFO: Record<Layer, { name: string; short: string; art: string }> = {
-  borde: { name: 'Borde', short: 'Borde', art: 'carta-borde' },
+  borde: { name: 'Entrada', short: 'Entrada', art: 'carta-borde' },
   computo: { name: 'Cómputo', short: 'Cómputo', art: 'carta-computo' },
   datos: { name: 'Datos', short: 'Datos', art: 'carta-datos' },
   integracion: { name: 'Integración', short: 'Integración', art: 'carta-integracion' },

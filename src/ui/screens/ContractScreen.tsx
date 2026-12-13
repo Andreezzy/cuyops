@@ -114,14 +114,26 @@ function BoardView({ run }: { run: RunState }) {
                     id={card.id}
                     compact
                     index={i}
-                    footer={
+                    corner={
                       isNew ? (
-                        <button type="button" className="btn btn-mini" onClick={() => unplace(card.uid)}>
-                          A la mano
+                        <button
+                          type="button"
+                          className="btn-x"
+                          onClick={() => unplace(card.uid)}
+                          title="Devolver a la mano"
+                          aria-label={`Devolver ${card.id} a la mano`}
+                        >
+                          ×
                         </button>
                       ) : canRetire ? (
-                        <button type="button" className="btn btn-mini" onClick={() => retire(card.uid)}>
-                          Retirar
+                        <button
+                          type="button"
+                          className="btn-x is-retire"
+                          onClick={() => retire(card.uid)}
+                          title="Retirar del tablero (va al descarte)"
+                          aria-label={`Retirar ${card.id} del tablero`}
+                        >
+                          ×
                         </button>
                       ) : null
                     }
@@ -205,7 +217,7 @@ function SidePanel({ run }: { run: RunState }) {
           )}
         </div>
       )}
-      <Cuy mood={tip.mood} size={72} say={tip.say} className="advisor" />
+      <Cuy mood={tip.mood} size={56} say={tip.say} className="advisor" />
       <button
         type="button"
         className="btn btn-primary btn-deploy"
@@ -237,32 +249,36 @@ function HandView({ run }: { run: RunState }) {
 
   return (
     <section className="hand" aria-label="Mano">
-      <div className="hand-toolbar">
-        <span>
-          Mano · coloca hasta {BALANCE.maxPerDeploy} por despliegue{' '}
-          <strong className="num gold">
-            {round.placedNow.length}/{BALANCE.maxPerDeploy}
-          </strong>{' '}
-          · mazo <span className="num">{round.drawPile.length}</span>
+      <div className="hand-side">
+        <span className="hand-title">Mano</span>
+        <span className="small muted">
+          Coloca hasta {BALANCE.maxPerDeploy} por despliegue
+        </span>
+        <strong className="num gold hand-count">
+          {round.placedNow.length}/{BALANCE.maxPerDeploy}
+        </strong>
+        <span className="small muted">
+          Mazo: <span className="num">{round.drawPile.length}</span>
         </span>
         {selecting ? (
-          <span className="hand-actions">
-            <button type="button" className="btn" onClick={confirm} disabled={selected.length === 0}>
-              Descartar {selected.length} y robar
+          <>
+            <button type="button" className="btn btn-small" onClick={confirm} disabled={selected.length === 0}>
+              Descartar {selected.length}
             </button>
-            <button type="button" className="btn btn-ghost" onClick={() => setSelecting(false)}>
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => setSelecting(false)}>
               Cancelar
             </button>
-          </span>
+          </>
         ) : (
           <button
             type="button"
-            className="btn"
+            className="btn btn-small"
             onClick={() => {
               setSelected([])
               setSelecting(true)
             }}
             disabled={round.redesignsLeft <= 0}
+            title="Descarta hasta 3 cartas y roba otras tantas"
           >
             Rediseñar ({round.redesignsLeft})
           </button>

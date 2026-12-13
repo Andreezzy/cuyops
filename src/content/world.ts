@@ -101,7 +101,7 @@ export const COMBOS: Record<ComboId, ComboDef> = {
     id: 'perimetro',
     name: 'Perímetro',
     cards: 'CloudFront + WAF',
-    concept: 'Protección en el borde; Shield Standard viene incluido sin costo adicional.',
+    concept: 'Protección en la entrada; Shield Standard viene incluido sin costo adicional.',
   },
   observabilidad: {
     id: 'observabilidad',
@@ -349,7 +349,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     name: 'Región caída',
     emoji: '🌋',
     rule: 'El día 4 (y el 5 sin CloudWatch) toda la capacidad es 0, salvo Route 53 + Multi-Región.',
-    counters: 'Route 53 + Multi-Región, AWS Backup, CloudFront (el borde sigue sirviendo)',
+    counters: 'Route 53 + Multi-Región, AWS Backup, CloudFront (su caché sigue sirviendo)',
     concept: 'Recuperación ante desastres entre regiones con conmutación por error de DNS.',
   },
 }
@@ -459,7 +459,7 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
     text: 'Step Functions reintentó solicitudes fallidas y recuperó parte de las pérdidas.',
   },
   borde: {
-    title: 'Servido en el borde',
+    title: 'Servido desde la CDN',
     text: 'CloudFront atendió parte del tráfico desde caché sin tocar tu origen.',
   },
   az_caida: {

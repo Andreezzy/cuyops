@@ -1293,3 +1293,374 @@ button.card-button:disabled {
     animation: none;
   }
 }
+
+/* =========================================================
+   Pantalla de contrato en UNA sola pantalla (sin scroll)
+   ========================================================= */
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.app > main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.app > main.is-fit {
+  overflow: hidden;
+  padding: 0.5rem 0.75rem;
+}
+.topbar {
+  padding: 0.3rem 0.9rem;
+}
+.contract-screen {
+  height: 100%;
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(260px, 300px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+.contract-panel,
+.side-panel {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.6rem 0.75rem;
+}
+.contract-panel h2 {
+  font-size: 1.3rem;
+  margin-bottom: 0.2rem;
+}
+.contract-panel h3,
+.side-panel h3 {
+  margin-top: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+.panel-title {
+  margin: 0.15rem 0 0.4rem;
+}
+.goal-numbers {
+  font-size: 1.4rem;
+}
+
+/* Tablero: 5 filas que reparten la altura disponible. */
+.board {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.board-row {
+  grid-template-columns: 96px 1fr;
+  padding: 0.25rem 0.4rem;
+  min-height: 0;
+}
+.board-label {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.35rem;
+  padding-left: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.board-label img {
+  width: 30px;
+  height: 30px;
+}
+.board-slots {
+  min-height: 0;
+  align-items: center;
+  gap: 0.4rem;
+}
+.slot-empty {
+  width: 150px;
+  min-height: 0;
+  height: 48px;
+}
+
+/* Carta compacta (en el tablero): ficha horizontal. */
+.card.card-compact {
+  width: 150px;
+}
+.card-compact .card-inner {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem 0.2rem 0.25rem;
+}
+.card-compact .card-art {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  align-items: center;
+}
+.card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.card-compact .card-name {
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 88px;
+}
+.card-compact .card-cost {
+  font-size: 0.9rem;
+}
+
+/* × para devolver o retirar una carta del tablero. */
+.card-corner {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 2;
+}
+.btn-x {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  font: 700 1.1rem/1 var(--num);
+  color: var(--ink);
+  background: var(--amber);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  cursor: pointer;
+  padding: 0;
+}
+.btn-x.is-retire {
+  background: var(--red);
+}
+.btn-x:hover {
+  filter: brightness(1.15);
+}
+
+/* Mano: altura fija y cartas más bajas. */
+.hand {
+  padding: 0.35rem 0.75rem 0.6rem;
+}
+.hand-toolbar {
+  margin-bottom: 0.45rem;
+  font-size: 1rem;
+}
+.hand-toolbar .btn {
+  padding: 0.25rem 0.6rem;
+}
+.hand-cards {
+  flex-wrap: nowrap;
+  gap: 0.6rem;
+  overflow-x: auto;
+  padding-top: 14px;
+  margin-top: -10px;
+}
+.hand .card {
+  flex: none;
+  width: 150px;
+}
+.card-inner {
+  gap: 0.1rem;
+  padding: 0.35rem 0.45rem 0.45rem;
+}
+.card-art {
+  height: 54px;
+}
+.card-name {
+  font-size: 1.15rem;
+}
+.card-cap,
+.card-cost {
+  font-size: 0.95rem;
+}
+.card-effect {
+  font-size: 0.78rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Pronóstico y consejero más compactos. */
+.daycol-bars {
+  height: 58px;
+}
+.daycol-top {
+  height: 1.15rem;
+}
+.preview-grid {
+  font-size: 1.05rem;
+}
+.pillars {
+  margin-top: 0.35rem;
+}
+.advisor {
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.advisor .speech {
+  margin-bottom: 0;
+  flex: 1;
+  max-width: none;
+}
+.advisor .speech::after {
+  left: auto;
+  right: -9px;
+  bottom: 12px;
+  transform: rotate(-45deg);
+}
+.btn-deploy {
+  margin-top: 0.5rem;
+  padding: 0.6rem;
+}
+
+/* Ajuste fino de altura: mano ≈ 200 px y botón Desplegar siempre visible. */
+.hand .card {
+  width: 140px;
+}
+.hand .card-inner {
+  padding: 0.3rem 0.4rem 0.35rem;
+}
+.hand .card-art {
+  height: 42px;
+}
+.hand .card-art img {
+  width: 44px;
+  height: 44px;
+}
+.hand .card-name {
+  font-size: 1.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hand .card-cap,
+.hand .card-cost {
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hand .card-effect {
+  font-size: 0.72rem;
+  -webkit-line-clamp: 2;
+}
+.hand .card-layer {
+  font-size: 0.6rem;
+}
+.hand .pillar-tag {
+  font-size: 0.85rem;
+}
+.hand-toolbar {
+  margin-bottom: 0.3rem;
+}
+.side-panel {
+  display: flex;
+  flex-direction: column;
+}
+.side-panel .btn-deploy {
+  margin-top: auto;
+  position: sticky;
+  bottom: 0;
+}
+.side-panel .advisor {
+  margin-bottom: 0.5rem;
+}
+
+/* Mano con columna lateral y efecto en globo al pasar el mouse. */
+.hand {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem 0.5rem;
+}
+.hand-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  justify-content: center;
+  border-right: 3px dashed #222c52;
+  padding-right: 0.6rem;
+}
+.hand-title {
+  font-family: var(--font);
+  color: var(--amber);
+  font-size: 1.2rem;
+}
+.hand-count {
+  font-size: 2rem;
+}
+.hand-cards {
+  padding-top: 12px;
+  margin-top: 0;
+  align-items: flex-end;
+  overflow: visible;
+}
+.hand .card-effect {
+  display: none;
+}
+.card-tip {
+  display: none;
+}
+.hand .card:hover,
+.hand .card:focus-within {
+  z-index: 30;
+}
+.hand .card:hover .card-tip,
+.hand .card:focus-within .card-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  width: 230px;
+  padding: 0.5rem 0.6rem;
+  background: var(--text);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.1;
+  pointer-events: none;
+}
+.card-tip strong {
+  font-size: 1.1rem;
+}
+.card-tip em {
+  font-style: normal;
+  color: #45507a;
+  font-size: 0.85rem;
+}
+.side-panel .btn-deploy {
+  position: static;
+}
+.side-panel .daycol-bars {
+  height: 44px;
+}
+.side-panel .daycol {
+  padding: 0.1rem 0;
+}
+.side-panel .preview-grid {
+  gap: 0 0.75rem;
+  font-size: 1rem;
+}
+.side-panel .preview h3 {
+  margin-top: 0.3rem;
+}
+.side-panel .advisor {
+  margin-top: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+.side-panel .advisor img {
+  width: 48px;
+  height: 48px;
+}
+.side-panel .btn-deploy {
+  padding: 0.5rem;
+  flex: none;
+}

@@ -34,6 +34,7 @@ export default function App() {
   useUrlStart()
 
   let screen
+  const fit = !!run && (run.phase === 'contrato' || !!simDays)
   if (!run) screen = <TitleScreen />
   else if (run.phase === 'seleccion') screen = <GuardBoardScreen run={run} />
   else if (run.phase === 'contrato' || simDays) screen = <ContractScreen run={run} />
@@ -45,7 +46,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="app">
         {run && run.phase !== 'victoria' && run.phase !== 'derrota' && <TopBar run={run} />}
-        <main>{screen}</main>
+        <main className={fit ? 'is-fit' : ''}>{screen}</main>
       </div>
     </MotionConfig>
   )

@@ -15,6 +15,8 @@ interface CardProps {
   index?: number
   onClick?: () => void
   footer?: ReactNode
+  /** Botón pequeño en la esquina superior derecha (por ejemplo, la × del tablero). */
+  corner?: ReactNode
   layoutId?: string
 }
 
@@ -28,6 +30,7 @@ export function Card({
   index = 0,
   onClick,
   footer,
+  corner,
   layoutId,
 }: CardProps) {
   const def = CARDS[id]
@@ -43,7 +46,17 @@ export function Card({
   // Pequeña inclinación distinta por carta para que la mano no se vea rígida.
   const tilt = ((index * 37) % 7) - 3
 
-  const body = (
+  const body = compact ? (
+    <span className="card-inner">
+      <span className="card-art">
+        <Sprite name={layer.art} size={36} />
+      </span>
+      <span className="card-text">
+        <span className="card-name">{def.name}</span>
+        <span className="card-cost">{costLabel(id)}</span>
+      </span>
+    </span>
+  ) : (
     <span className="card-inner" style={{ '--i': index } as CSSProperties}>
       <span className="card-top">
         <span className="card-layer">{layer.short}</span>
@@ -54,12 +67,17 @@ export function Card({
         )}
       </span>
       <span className="card-art">
-        <Sprite name={layer.art} size={compact ? 44 : 76} />
+        <Sprite name={layer.art} size={56} />
       </span>
       <span className="card-name">{def.name}</span>
-      {!compact && def.capacityText !== '—' && <span className="card-cap">{def.capacityText}</span>}
+      {def.capacityText !== '—' && <span className="card-cap">{def.capacityText}</span>}
       <span className="card-cost">{costLabel(id)}</span>
-      {!compact && <span className="card-effect">{def.effect}</span>}
+      <span className="card-effect">{def.effect}</span>
+      <span className="card-tip" role="tooltip">
+        <strong>{def.name}</strong>
+        {def.effect}
+        <em>{def.concept}</em>
+      </span>
     </span>
   )
 
@@ -81,6 +99,7 @@ export function Card({
       ) : (
         <div className="card-button">{body}</div>
       )}
+      {corner && <div className="card-corner">{corner}</div>}
       {footer && <div className="card-footer">{footer}</div>}
     </motion.div>
   )

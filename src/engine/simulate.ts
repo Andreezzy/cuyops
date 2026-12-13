@@ -129,7 +129,7 @@ export function simulateDay(ctx: DayContext): DayResult {
     }
   }
 
-  // ---- Borde ----
+  // ---- Entrada (CDN) ----
   const edgeShare = has('cloudfront') ? (u('cloudfront_ttl') ? 0.7 : 0.5) : 0
   const edgeServed = demand * edgeShare
   if (edgeServed > 0) notes.push('borde')

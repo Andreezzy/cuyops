@@ -26,9 +26,9 @@ export const CARDS: Record<CardId, CardDef> = {
     fixed: 0,
     variable: 0.05,
     rarity: 'comun',
-    capacityText: 'Sirve el 50 % en el borde',
-    effect: 'Cumple «global». Lo servido en el borde no llega a tu origen.',
-    concept: 'CDN: atiende contenido en caché desde ubicaciones de borde cercanas al usuario.',
+    capacityText: 'Sirve el 50 % desde caché',
+    effect: 'Cumple «global». Lo que sirve desde caché no llega a tus servidores.',
+    concept: 'CDN: atiende contenido en caché desde ubicaciones cercanas al usuario en todo el mundo.',
   },
   route53: {
     id: 'route53',

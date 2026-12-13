@@ -57,7 +57,7 @@ La arquitectura persiste durante el contrato y se **simula día por día**. El p
 2. **Pronóstico.** Los 2 días siguientes se ven exactos. Los demás solo muestran la tendencia y los iconos de eventos ("📈 campaña el día 4").
 3. Se baraja el mazo y robas **7 cartas**.
 4. **3 despliegues, cada uno seguido de 2 días simulados:**
-   1. Colocas **de 1 a 4 cartas** en su capa. Cupos: Borde 2, Cómputo 2, Datos 2, Integración 2, Seguridad y operación 3. También puedes **retirar** cartas del tablero, que vuelven al descarte.
+   1. Colocas **de 1 a 4 cartas** en su capa. Cupos: Entrada 2, Cómputo 2, Datos 2, Integración 2, Seguridad y operación 3. También puedes **retirar** cartas del tablero, que vuelven al descarte.
    2. Se simulan 2 días. La ganancia de cada día se acumula.
    3. Repones la mano hasta 7 cartas.
 5. **2 rediseños por contrato.** Un rediseño consiste en descartar hasta 3 cartas y robar las mismas.
@@ -68,7 +68,7 @@ La arquitectura persiste durante el contrato y se **simula día por día**. El p
 Las unidades son miles de solicitudes (k) y dólares del juego ($).
 
 ```
-1. Borde        demanda D. CloudFront sirve una parte en el borde (50 %);
+1. Entrada        demanda D. CloudFront sirve una parte en el borde (50 %);
                 el resto llega al origen.
 2. Capacidad    capacidad = mín(capacidad de Cómputo, capacidad de Datos)
                 - Sin ALB solo cuenta UNA carta de cómputo de capacidad fija.
@@ -108,7 +108,7 @@ Todo es aritmética determinista con semilla, en un módulo TypeScript puro y co
 ### 2.4 Ejemplo numérico de un contrato
 **Contrato:** *Tienda de fotos* (acto 1).
 - Valor: $1 por cada mil solicitudes.
-- Capas obligatorias: Borde, Cómputo y Datos.
+- Capas obligatorias: Entrada, Cómputo y Datos.
 - Requisito: `archivos`.
 - Meta: **$500**.
 - Demanda (k/día): 40, 50, 60, **200** (campaña), 80 y 60.
@@ -163,10 +163,10 @@ Con demanda estable y alta, la **capacidad provisionada sale más barata**, y co
 
 | # | Carta | Capa | Capacidad | Costo | Pilar | Efecto |
 |---|---|---|---|---|---|---|
-| 1 | CloudFront | Borde | sirve el 50 % en el borde | 0,05 var | Rendimiento | Cumple `global`. |
-| 2 | Route 53 | Borde | — | 1 fijo | Fiabilidad | Con *Multi-Región*: conmutación por error. |
-| 3 | API Gateway | Borde | — | 0,05 var | Seguridad | Throttling: evita el colapso. |
-| 4 | Elastic Load Balancing (ALB) | Borde | — | 4 fijo | Fiabilidad | Suma la capacidad de varias cartas de cómputo. Habilita Auto Scaling y el escalado de Fargate. |
+| 1 | CloudFront | Entrada | sirve el 50 % en el borde | 0,05 var | Rendimiento | Cumple `global`. |
+| 2 | Route 53 | Entrada | — | 1 fijo | Fiabilidad | Con *Multi-Región*: conmutación por error. |
+| 3 | API Gateway | Entrada | — | 0,05 var | Seguridad | Throttling: evita el colapso. |
+| 4 | Elastic Load Balancing (ALB) | Entrada | — | 4 fijo | Fiabilidad | Suma la capacidad de varias cartas de cómputo. Habilita Auto Scaling y el escalado de Fargate. |
 | 5 | EC2 | Cómputo | 100k fija | 18 fijo | Rendimiento | Zonal. |
 | 6 | Lambda | Cómputo | escala hasta 300k (cuota) | 0,35 var | Excelencia operativa | Regional. No colapsa. |
 | 7 | ECS con Fargate | Cómputo | 80k; con ALB escala hasta 240k (0,25 var sobre 80k) | 12 fijo | Excelencia operativa | Con ALB reparte tareas en varias AZ (resiste *Falla de AZ*). |
