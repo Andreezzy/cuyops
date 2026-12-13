@@ -57,7 +57,7 @@ export const PRACTICES: Record<PracticeId, PracticeDef> = {
     name: 'Graviton',
     price: 5,
     kind: '×',
-    effect: 'EC2, Fargate y Lambda: +20 % de capacidad y −20 % de costo.',
+    effect: 'EC2 y Fargate: +20 % de capacidad y −20 % de costo. (En Lambda, Graviton es la clase arm64.)',
     concept: 'Procesadores Arm de AWS con mejor relación precio-rendimiento y menor consumo.',
   },
   responsabilidad: {
@@ -203,12 +203,6 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
     name: 'Aumento de cuota de Lambda',
     effect: 'Lambda +300k de capacidad.',
     concept: 'La cuota de concurrencia se puede aumentar con Service Quotas.',
-  },
-  dynamo_aprovisionada: {
-    id: 'dynamo_aprovisionada',
-    name: 'DynamoDB aprovisionada',
-    effect: 'DynamoDB −40 % de costo, pero su capacidad queda fija en 200k.',
-    concept: 'El modo aprovisionado es más barato con tráfico predecible, pero no absorbe picos.',
   },
   cloudfront_ttl: {
     id: 'cloudfront_ttl',

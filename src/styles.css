@@ -3477,3 +3477,30 @@ button.catalog-pillar-btn.is-picked {
   flex-wrap: nowrap;
   overflow: hidden;
 }
+
+/* Listas de clases: la etiqueta ocupa el ancho de la más larga («Intelligent-Tiering», «db.m», «t»). */
+.place-type,
+.ec2-type {
+  grid-template-columns: calc(var(--label-w, 2ch) + 0.5ch) 1fr auto auto;
+}
+.place-type .num,
+.ec2-type .num {
+  white-space: nowrap;
+}
+.place-panel {
+  width: min(560px, calc(100vw - 24px));
+}
+.hand .card:hover .card-tip:has(.ec2-types),
+.hand .card:focus-within .card-tip:has(.ec2-types) {
+  width: 340px;
+}
+.place-type b,
+.ec2-type b {
+  white-space: nowrap;
+}
+.place-type .num {
+  font-size: 0.95rem;
+}
+.place-type span:nth-child(2) {
+  font-size: 0.85rem;
+}

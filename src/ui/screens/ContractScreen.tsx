@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { CARDS } from '../../content/cards.ts'
-import { CONFIGS, TYPE_CARD, TYPE_ROLE, TYPE_SUMMARY, effectiveId } from '../../content/configs.ts'
+import { BASE_CLASS, CONFIGS, classRows, displayName, effectiveId } from '../../content/configs.ts'
 import { INCIDENTS } from '../../content/incidents.ts'
 import { BALANCE, BOSSES, COMBOS, CONDITIONS, REQUIREMENTS } from '../../content/world.ts'
 import * as engine from '../../engine/run.ts'
@@ -59,6 +59,7 @@ function PlacePanel({ run, target, onClose }: { run: RunState; target: NonNullab
   }, [onClose])
   if (!card) return null
   const options = engine.placementOptions(run, card)
+  const rows = classRows(card.id)
   const preview = engine.withChoice(run, card, choice)
   const previewId = effectiveId(preview.id, preview.cfg)
   const previewDef = CARDS[previewId]
@@ -88,44 +89,48 @@ function PlacePanel({ run, target, onClose }: { run: RunState; target: NonNullab
         className="px-panel place-panel"
         role="dialog"
         aria-modal="true"
-        aria-label={`${placing ? 'Colocar' : 'Configurar'} ${CARDS[card.id].name}`}
+        aria-label={`${placing ? 'Colocar' : 'Configurar'} ${displayName(card.cfg, CARDS[effectiveId(card.id, card.cfg)].name)}`}
         initial={{ scale: 0.94, y: 12 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.96, opacity: 0 }}
       >
         <div className="panel-title">{placing ? 'Colocar en el tablero' : 'Configurar antes de desplegar'}</div>
 
-        {options.types && (
+        {options.types && rows && (
           <fieldset className="place-step">
             <legend>
-              {++step}. Tipo de instancia
+              {++step}. {BASE_CLASS[card.id]?.title ?? 'Clase'}
             </legend>
-            <div className="place-types" role="radiogroup">
+            <div
+              className="place-types"
+              role="radiogroup"
+              style={{ '--label-w': `${Math.max(...rows.map((r) => r.label.length))}ch` } as CSSProperties}
+            >
               {options.types.map(({ id, available }) => {
-                const key = id ?? 'm'
-                const def = CARDS[id ? (TYPE_CARD[id] ?? 'ec2') : 'ec2']
+                const row = rows.find((r) => r.id === id)
+                if (!row) return null
                 const selected = choice.type === id
                 return (
                   <button
-                    key={key}
+                    key={id ?? 'base'}
                     type="button"
                     role="radio"
                     aria-checked={selected}
                     disabled={!available}
                     className={`place-type ${selected ? 'is-selected' : ''}`}
                     onClick={() => setChoice((cur) => ({ ...cur, type: id }))}
-                    title={available ? TYPE_SUMMARY[key] : 'Se desbloquea en la tienda'}
+                    title={available ? row.summary : 'Se desbloquea en la tienda'}
                   >
-                    <b>{id ? CONFIGS[id].short : 'm'}</b>
-                    <span>{TYPE_ROLE[key]}</span>
-                    <span className="num">{def.capacityText.replace(' fija', '')}</span>
-                    <span className="num">${def.fixed}/día</span>
+                    <b>{row.label}</b>
+                    <span>{row.role}</span>
+                    <span className="num">{row.capacity}</span>
+                    <span className="num">{row.cost}</span>
                   </button>
                 )
               })}
             </div>
             <p className="small muted">
-              {TYPE_SUMMARY[choice.type ?? 'm']} En gris: se desbloquea en la tienda.
+              {rows.find((r) => r.id === choice.type)?.summary} En gris: se desbloquea en la tienda.
             </p>
           </fieldset>
         )}
@@ -150,7 +155,7 @@ function PlacePanel({ run, target, onClose }: { run: RunState; target: NonNullab
 
         <div className="place-summary">
           <span>
-            Quedará como <strong>{previewDef.name}</strong>
+            Quedará como <strong>{displayName(preview.cfg, previewDef.name)}</strong>
             {(preview.cfg ?? []).some((c) => CONFIGS[c].toggle) &&
               ` + ${(preview.cfg ?? []).filter((c) => CONFIGS[c].toggle).map((c) => CONFIGS[c].name).join(' + ')}`}
           </span>

@@ -419,7 +419,12 @@ const CONDITION_DEFENDERS: Record<ConditionId, readonly Defender[]> = {
     { card: 'aurora', cfg: 'proxy' },
   ],
   cambio_requisitos: [],
-  avalancha_fotos: [{ card: 's3', cfg: 'ciclo_glacier' }],
+  avalancha_fotos: [
+    { card: 's3', cfg: 's3_it' },
+    { card: 's3', cfg: 's3_ia' },
+    { card: 's3', cfg: 's3_onezone' },
+    { card: 's3', cfg: 's3_glacier' },
+  ],
   filtracion_datos: [
     { card: 'macie' },
     { card: 'kms', note: 'junto con IAM' },

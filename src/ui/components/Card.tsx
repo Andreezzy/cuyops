@@ -1,15 +1,7 @@
 import { motion } from 'motion/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { CARDS } from '../../content/cards.ts'
-import {
-  BASE_TYPES,
-  CONFIGS,
-  TYPE_CARD,
-  TYPE_SUMMARY,
-  TYPE_IDS,
-  TYPE_ROLE,
-  effectiveId,
-} from '../../content/configs.ts'
+import { CONFIGS, FREE_CLASSES, classOf, classRows, displayName, effectiveId } from '../../content/configs.ts'
 import type { CardId, ConfigId } from '../../engine/types.ts'
 import { LAYER_INFO, PILLAR_INFO, costLabel } from '../format.ts'
 import { Sprite } from './Sprite.tsx'
@@ -67,27 +59,32 @@ export function Card({
         ))}
       </span>
     ) : null
-  // La ventana de una EC2 muestra la lista de tipos (con capacidad y costo) en vez del concepto.
+  // Si el servicio tiene clases, la ventana muestra la lista (uso, capacidad, costo) en vez del concepto.
   const tipList = cfg.filter((c) => CONFIGS[c].group !== 'tipo')
-  const currentType = cfg.find((c) => CONFIGS[c].group === 'tipo') ?? null
-  const isEc2Tip = baseId === 'ec2' && unlocked !== undefined
-  const typeRow = isEc2Tip ? (
-    <span className="ec2-types" aria-label="Tipos de instancia">
-      {[null, ...TYPE_IDS].map((t) => {
-        const key = t ?? 'm'
-        const card = CARDS[t ? (TYPE_CARD[t] ?? 'ec2') : 'ec2']
-        const available = t === null || BASE_TYPES.includes(t) || (unlocked?.includes(t) ?? false)
-        const state = t === currentType ? 'is-current' : available ? 'is-available' : 'is-locked'
+  const currentClass = classOf(cfg)
+  const rows = unlocked !== undefined ? classRows(baseId) : null
+  const isClassTip = rows !== null
+  const name = displayName(cfg, def.name)
+  const art = (currentClass ? CONFIGS[currentClass].art : undefined) ?? def.art ?? layer.art
+  const typeRow = rows ? (
+    <span
+      className="ec2-types"
+      aria-label="Clases del servicio"
+      style={{ '--label-w': `${Math.max(...rows.map((r) => r.label.length))}ch` } as CSSProperties}
+    >
+      {rows.map((row) => {
+        const available = row.id === null || FREE_CLASSES.includes(row.id) || (unlocked?.includes(row.id) ?? false)
+        const state = row.id === currentClass ? 'is-current' : available ? 'is-available' : 'is-locked'
         return (
-          <span key={key} className={`ec2-type ${state}`}>
-            <b>{t ? CONFIGS[t].short : 'm'}</b>
-            <span>{TYPE_ROLE[key]}</span>
-            <span className="num">{card.capacityText.replace(' fija', '')}</span>
-            <span className="num">${card.fixed}</span>
+          <span key={row.id ?? 'base'} className={`ec2-type ${state}`}>
+            <b>{row.label}</b>
+            <span>{row.role}</span>
+            <span className="num">{row.capacity}</span>
+            <span className="num">{row.cost}</span>
           </span>
         )
       })}
-      <span className="tip-hint">Lo eliges al colocar la carta. En gris: se desbloquea en la tienda.</span>
+      <span className="tip-hint">La eliges al colocar la carta. En gris: se desbloquea en la tienda.</span>
     </span>
   ) : null
   const tipCfg =
@@ -115,10 +112,10 @@ export function Card({
   const body = compact ? (
     <span className="card-inner">
       <span className="card-art">
-        <Sprite name={def.art ?? layer.art} fallback={layer.art} size={36} />
+        <Sprite name={art} fallback={layer.art} size={36} />
       </span>
       <span className="card-text">
-        <span className="card-name">{def.name}</span>
+        <span className="card-name">{name}</span>
         {chipList ?? <span className="card-cost">{costLabel(id, cfg)}</span>}
       </span>
     </span>
@@ -133,19 +130,19 @@ export function Card({
         )}
       </span>
       <span className="card-art">
-        <Sprite name={def.art ?? layer.art} fallback={layer.art} size={56} />
+        <Sprite name={art} fallback={layer.art} size={56} />
       </span>
-      <span className="card-name">{def.name}</span>
+      <span className="card-name">{name}</span>
       {chipList}
       {def.capacityText !== '—' && <span className="card-cap">{def.capacityText}</span>}
       <span className="card-cost">{costLabel(id, cfg)}</span>
       <span className="card-effect">{def.effect}</span>
       <span className="card-tip" role="tooltip">
-        <strong>{def.name}</strong>
-        {isEc2Tip ? TYPE_SUMMARY[currentType ?? 'm'] : def.effect}
+        <strong>{name}</strong>
+        {isClassTip ? (rows.find((r) => r.id === currentClass)?.summary ?? def.effect) : def.effect}
         {typeRow}
         {tipCfg}
-        {!isEc2Tip && <em>{def.concept}</em>}
+        {!isClassTip && <em>{def.concept}</em>}
       </span>
     </span>
   )
@@ -155,7 +152,7 @@ export function Card({
       layout
       layoutId={layoutId}
       className={className}
-      title={`${def.name}${cfg.length > 0 ? ` (${cfg.map((c) => CONFIGS[c].name).join(', ')})` : ''}: ${def.concept}`}
+      title={`${name}${cfg.length > 0 ? ` (${cfg.map((c) => CONFIGS[c].name).join(', ')})` : ''}: ${def.concept}`}
       initial={{ opacity: 0, y: 24, rotate: tilt }}
       animate={{ opacity: 1, y: selected ? -14 : 0, rotate: selected ? 0 : tilt * 0.4 }}
       whileHover={onClick && !disabled ? { y: -10, rotate: -tilt, scale: 1.04 } : undefined}

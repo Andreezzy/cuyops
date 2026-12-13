@@ -1,7 +1,9 @@
 import { create } from 'zustand'
+import { CONFIGS } from '../content/configs.ts'
+import { UPGRADES } from '../content/practices.ts'
 import { persist } from 'zustand/middleware'
 import * as engine from '../engine/run.ts'
-import type { ConfigId, DayResult, DeckId, PracticeId, RunState, TeamId } from '../engine/types.ts'
+import type { CardInstance, ConfigId, DayResult, DeckId, PracticeId, RunState, TeamId } from '../engine/types.ts'
 
 interface GameStore {
   run: RunState | null
@@ -84,19 +86,44 @@ export const useGame = create<GameStore>()(
     },
     {
       name: 'cuyops',
-      // v8: tipos de EC2, Spot y Multi-AZ se desbloquean y se eligen carta por carta en el tablero.
-      version: 8,
+      // v9: clases de S3, RDS, DynamoDB, Lambda y Aurora (reemplazan «Ciclo de vida a Glacier» y la
+      // mejora «DynamoDB aprovisionada»).
+      version: 9,
       migrate: (persisted, version) => {
         const saved = persisted as { run?: (RunState & { unlockedTypes?: ConfigId[] }) | null } | null
-        // v6 y v7: lo que ya estaba puesto en alguna carta queda desbloqueado. Versiones anteriores se descartan.
-        if ((version === 6 || version === 7) && saved?.run) {
-          const { unlockedTypes = [], ...run } = saved.run
-          const onCards = run.deck.flatMap((c) =>
+        if (!saved?.run || version < 6) return { run: null }
+        let run: RunState = saved.run
+        // v6 y v7: lo que ya estaba puesto en alguna carta queda desbloqueado.
+        if (version === 6 || version === 7) {
+          const { unlockedTypes = [], ...rest } = saved.run
+          const onCards = rest.deck.flatMap((c) =>
             (c.cfg ?? []).filter((x) => x.startsWith('tipo_') || x === 'spot' || x === 'multi_az'),
           )
-          return { run: { ...run, unlocked: [...new Set([...unlockedTypes, ...onCards])] } }
+          run = { ...rest, unlocked: [...new Set([...unlockedTypes, ...onCards])] }
         }
-        return { run: null }
+        // v8 y anteriores: se quitan configuraciones y mejoras que ya no existen (ciclo de vida a
+        // Glacier, DynamoDB aprovisionada como mejora); ahora son clases.
+        const known = (c: ConfigId) => c in CONFIGS
+        const clean = (c: CardInstance): CardInstance => (c.cfg ? { ...c, cfg: c.cfg.filter(known) } : c)
+        return {
+          run: {
+            ...run,
+            upgrades: run.upgrades.filter((u) => u in UPGRADES),
+            unlocked: run.unlocked.filter(known),
+            deck: run.deck.map(clean),
+            round: {
+              ...run.round,
+              hand: run.round.hand.map(clean),
+              board: {
+                borde: run.round.board.borde.map(clean),
+                computo: run.round.board.computo.map(clean),
+                datos: run.round.board.datos.map(clean),
+                integracion: run.round.board.integracion.map(clean),
+                seguridad: run.round.board.seguridad.map(clean),
+              },
+            },
+          },
+        }
       },
       partialize: (state) => ({ run: state.run }),
     },

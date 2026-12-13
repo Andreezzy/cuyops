@@ -21,6 +21,21 @@ export interface ConfigDef {
   group?: 'tipo'
   /** Interruptor: se desbloquea para todas las cartas compatibles y cada una lo activa al colocarla. */
   toggle?: true
+  /** Clase de un servicio (tipo de instancia, clase de almacenamiento, modo de capacidad…). */
+  classOf?: CardId
+  /** Nombre corto de la clase: «t», «Glacier», «db.r», «arm64»… */
+  label?: string
+  /** Para qué sirve, en dos o tres palabras. */
+  role?: string
+  /** Capacidad y costo que muestra la lista de clases. */
+  capacityText?: string
+  costText?: string
+  /** Lo especial de la clase, en una línea. */
+  summary?: string
+  /** Reemplaza el costo fijo diario de la carta (db.t cuesta $7 en vez de $15). */
+  fixedOverride?: number
+  /** Ilustración propia de la clase (si no, la de la carta). */
+  art?: string
   /** Necesita otra configuración ya puesta en la misma carta. */
   requires?: ConfigId
   /** Solo se elige al crear el recurso: llega con cartas nuevas de la tienda, no se aplica después. */
@@ -42,6 +57,12 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'comun',
     pillar: 'costos',
     group: 'tipo',
+    classOf: 'ec2',
+    label: 't',
+    role: 'económica',
+    capacityText: '40–100k',
+    costText: '$8/día',
+    summary: 'Barata, pero tras un día de más de 60k se queda sin CPU y rinde 40k.',
     effect: '$8/día. Si el día anterior la demanda superó 60k, se queda sin créditos de CPU y rinde 40k.',
     niche: 'Las instancias T son de «rendimiento ampliable»: acumulan créditos de CPU cuando están tranquilas y los gastan en los picos.',
   },
@@ -54,6 +75,12 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'poco_comun',
     pillar: 'rendimiento',
     group: 'tipo',
+    classOf: 'ec2',
+    label: 'c',
+    role: 'cómputo',
+    capacityText: '200k',
+    costText: '$34/día',
+    summary: 'El doble de capacidad que m.',
     effect: 'Desbloquea el tipo c para todas tus EC2: 200k por $34/día. Lo eliges al colocar la EC2.',
     niche: 'Las instancias C dan más CPU por dólar para cargas intensivas de cómputo.',
   },
@@ -66,6 +93,12 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'poco_comun',
     pillar: 'rendimiento',
     group: 'tipo',
+    classOf: 'ec2',
+    label: 'r',
+    role: 'memoria',
+    capacityText: '120k',
+    costText: '$28/día',
+    summary: 'Mucha memoria: tu capa de Datos atiende ×1,5.',
     effect: 'Desbloquea el tipo r para todas tus EC2: la capa de Datos atiende ×1,5. Lo eliges al colocar la EC2.',
     niche: 'Las instancias R tienen mucha RAM para bases de datos y cachés en memoria.',
   },
@@ -78,6 +111,12 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'poco_comun',
     pillar: 'rendimiento',
     group: 'tipo',
+    classOf: 'ec2',
+    label: 'i',
+    role: 'almacenamiento',
+    capacityText: '100k',
+    costText: '$30/día',
+    summary: 'Disco local rápido: cumple «analítica» sin Athena.',
     effect: 'Desbloquea el tipo i para todas tus EC2: cumple «analítica» sin Athena. Lo eliges al colocar la EC2.',
     niche: 'Las instancias I traen discos NVMe locales muy rápidos.',
   },
@@ -90,8 +129,181 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'rara',
     pillar: 'rendimiento',
     group: 'tipo',
+    classOf: 'ec2',
+    label: 'g',
+    role: 'GPU',
+    capacityText: '60k',
+    costText: '$60/día',
+    summary: 'GPU: poca capacidad, pero cumple «IA».',
     effect: 'Desbloquea el tipo g para todas tus EC2: GPU cara y con poca capacidad que cumple «IA». Lo eliges al colocar la EC2.',
     niche: 'Las instancias G llevan GPU para inferencia de modelos de IA, gráficos y video.',
+  },
+  s3_it: {
+    id: 's3_it',
+    name: 'S3 Intelligent-Tiering',
+    short: 'IT',
+    cards: ['s3'],
+    fixed: 0,
+    rarity: 'comun',
+    pillar: 'costos',
+    group: 'tipo',
+    classOf: 's3',
+    label: 'Intelligent-Tiering',
+    role: 'uso cambiante',
+    capacityText: '',
+    costText: '$1/día · guardar ×0,6',
+    summary: 'Mueve solo cada archivo al nivel más barato según su uso.',
+    fixedOverride: 1,
+    effect: 'Disponible desde el inicio: guardar cuesta un 40 % menos, más $1/día de monitoreo.',
+    niche: 'Mueve cada objeto entre niveles de acceso según cuánto se usa, sin cargo por recuperarlo; cobra una pequeña tarifa de monitoreo por objeto.',
+  },
+  s3_ia: {
+    id: 's3_ia',
+    name: 'S3 Standard-IA',
+    short: 'IA',
+    cards: ['s3'],
+    fixed: 0,
+    rarity: 'comun',
+    pillar: 'costos',
+    group: 'tipo',
+    classOf: 's3',
+    label: 'Standard-IA',
+    role: 'acceso poco frecuente',
+    capacityText: '',
+    costText: 'guardar ×0,4 · leer ×2,5',
+    summary: 'Guardar es barato, pero cada lectura cuesta más: para archivos que casi no se leen.',
+    effect: 'Desbloquea Standard-IA para tus S3: guardar cuesta ×0,4 y leer ×2,5. La eliges al colocar la carta.',
+    niche: 'Standard-IA cobra menos por GB guardado, pero cobra cada GB recuperado y un mínimo de 30 días de almacenamiento.',
+  },
+  s3_onezone: {
+    id: 's3_onezone',
+    name: 'S3 One Zone-IA',
+    short: '1Z',
+    cards: ['s3'],
+    fixed: 0,
+    rarity: 'comun',
+    pillar: 'costos',
+    group: 'tipo',
+    classOf: 's3',
+    label: 'One Zone-IA',
+    role: 'barata, una zona',
+    capacityText: '',
+    costText: 'guardar ×0,3 · leer ×2',
+    summary: 'La más barata de acceso poco frecuente, pero vive en una sola zona: si cae, S3 deja de responder.',
+    effect: 'Desbloquea One Zone-IA para tus S3: más barata que Standard-IA, pero cae con su zona de disponibilidad.',
+    niche: 'One Zone-IA guarda los datos en una sola zona de disponibilidad: si esa zona se pierde, los datos también.',
+  },
+  s3_glacier: {
+    id: 's3_glacier',
+    name: 'S3 Glacier Flexible Retrieval',
+    short: 'Glacier',
+    cards: ['s3'],
+    fixed: 0,
+    rarity: 'poco_comun',
+    pillar: 'sostenibilidad',
+    group: 'tipo',
+    classOf: 's3',
+    label: 'Glacier',
+    role: 'archivo',
+    capacityText: '',
+    costText: 'guardar ×0,1 · leer lento',
+    summary: 'Casi gratis para guardar, pero recuperar tarda horas: solo para archivo histórico.',
+    art: 'carta-glacier',
+    effect: 'Desbloquea Glacier para tus S3: guardar cuesta ×0,1, pero las lecturas son lentas (un sitio estático sirve solo 20k al día; una app pierde 0,3 de Satisfacción).',
+    niche: 'Glacier Flexible Retrieval tarda de minutos a horas en devolver un archivo y cobra un mínimo de 90 días guardado. Para acceso inmediato existe Glacier Instant Retrieval.',
+  },
+  rds_t: {
+    id: 'rds_t',
+    name: 'RDS db.t',
+    short: 'db.t',
+    cards: ['rds'],
+    fixed: 0,
+    rarity: 'comun',
+    pillar: 'costos',
+    group: 'tipo',
+    classOf: 'rds',
+    label: 'db.t',
+    role: 'económica',
+    capacityText: '50–120k',
+    costText: '$7/día',
+    summary: 'Barata, pero tras un día de más de 60k se queda sin créditos de CPU y atiende 50k.',
+    fixedOverride: 7,
+    effect: 'Disponible desde el inicio: $7/día en lugar de $15, pero tras un día de más de 60k atiende solo 50k.',
+    niche: 'Las clases db.t de RDS son de rendimiento ampliable, como las instancias T de EC2: acumulan créditos de CPU y los gastan en los picos.',
+  },
+  rds_r: {
+    id: 'rds_r',
+    name: 'RDS db.r',
+    short: 'db.r',
+    cards: ['rds'],
+    fixed: 0,
+    rarity: 'poco_comun',
+    pillar: 'rendimiento',
+    group: 'tipo',
+    classOf: 'rds',
+    label: 'db.r',
+    role: 'memoria',
+    capacityText: '220k',
+    costText: '$28/día',
+    summary: 'Mucha memoria: casi el doble de consultas que db.m.',
+    fixedOverride: 28,
+    effect: 'Desbloquea db.r para tus RDS: 220k de capacidad por $28/día. La eliges al colocar la carta.',
+    niche: 'Las clases db.r tienen más memoria: más datos quedan en caché y las consultas responden más rápido.',
+  },
+  ddb_aprov: {
+    id: 'ddb_aprov',
+    name: 'DynamoDB aprovisionada',
+    short: 'Aprov.',
+    cards: ['dynamodb'],
+    fixed: 0,
+    rarity: 'comun',
+    pillar: 'costos',
+    group: 'tipo',
+    classOf: 'dynamodb',
+    label: 'Aprovisionada',
+    role: 'capacidad reservada',
+    capacityText: '200k',
+    costText: 'por solicitud ×0,6',
+    summary: 'Más barata con tráfico predecible, pero con tope fijo: un pico la satura.',
+    effect: 'Disponible desde el inicio: cada solicitud cuesta un 40 % menos, pero la capacidad queda fija en 200k.',
+    niche: 'En modo aprovisionado reservas unidades de lectura y escritura por segundo: es más barato con tráfico estable, pero si te pasas, DynamoDB limita las solicitudes.',
+  },
+  lambda_arm: {
+    id: 'lambda_arm',
+    name: 'Lambda arm64',
+    short: 'arm64',
+    cards: ['lambda'],
+    fixed: 0,
+    rarity: 'comun',
+    pillar: 'sostenibilidad',
+    group: 'tipo',
+    classOf: 'lambda',
+    label: 'arm64',
+    role: 'Graviton',
+    capacityText: 'hasta 300k',
+    costText: 'por solicitud ×0,8',
+    summary: 'Procesadores Graviton: la misma capacidad por un 20 % menos.',
+    effect: 'Desbloquea arm64 para tus Lambda: cada solicitud cuesta un 20 % menos. La eliges al colocar la carta.',
+    niche: 'Lambda puede correr sobre Graviton (arm64), con mejor relación precio-rendimiento; el código y sus librerías deben ser compatibles con ARM.',
+  },
+  aurora_sv2: {
+    id: 'aurora_sv2',
+    name: 'Aurora Serverless v2',
+    short: 'Serverless',
+    cards: ['aurora'],
+    fixed: 0,
+    rarity: 'rara',
+    pillar: 'rendimiento',
+    group: 'tipo',
+    classOf: 'aurora',
+    label: 'Serverless v2',
+    role: 'elástica',
+    capacityText: 'hasta 400k',
+    costText: '$8/día + uso',
+    summary: 'Relacional y elástica: escala con la demanda y cobra por uso.',
+    fixedOverride: 8,
+    effect: 'Desbloquea Serverless v2 para tus Aurora: escala hasta 400k y cobra $8/día más $0,08 por cada mil consultas.',
+    niche: 'Aurora Serverless v2 ajusta su capacidad en ACU según la carga y factura por segundo de uso.',
   },
   multi_az: {
     id: 'multi_az',
@@ -244,18 +456,6 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     effect: 'Recuperas archivos borrados o cifrados por ransomware (con una pequeña multa).',
     niche:
       'Una vez activado no se puede desactivar, solo suspender. Guarda todas las versiones: sin una regla de ciclo de vida, la factura crece.',
-  },
-  ciclo_glacier: {
-    id: 'ciclo_glacier',
-    name: 'Ciclo de vida a Glacier',
-    short: 'Glacier',
-    cards: ['s3'],
-    fixed: 0,
-    rarity: 'comun',
-    pillar: 'sostenibilidad',
-    effect: 'S3 cuesta la mitad. Anula «Avalancha de fotos».',
-    niche:
-      'Glacier Flexible Retrieval tarda de minutos a horas en devolver un archivo y cobra un mínimo de 90 días guardado. Glacier Instant Retrieval responde en milisegundos.',
   },
   bloqueo_publico: {
     id: 'bloqueo_publico',
@@ -454,30 +654,110 @@ export const isUnlockable = (c: ConfigId) => CONFIGS[c].group === 'tipo' || CONF
 /** Interruptores que se activan carta por carta en el tablero. */
 export const TOGGLE_IDS: ConfigId[] = ['spot', 'multi_az']
 
-/** Tipos de instancia en el orden en que se recorren en el tablero (null = tipo m, el de base). */
-export const TYPE_IDS: ConfigId[] = ['tipo_t', 'tipo_c', 'tipo_r', 'tipo_i', 'tipo_g']
-
-/** Tipos disponibles desde el inicio (sin comprarlos): siempre se puede bajar una EC2 a la barata. */
-export const BASE_TYPES: ConfigId[] = ['tipo_t']
-
-/** Lo especial de cada tipo en una línea, para la ventana de la carta (m = el de base). */
-export const TYPE_SUMMARY: Record<string, string> = {
-  m: 'Uso general: capacidad fija en una sola zona.',
-  tipo_t: 'Barata, pero tras un día de más de 60k se queda sin CPU y rinde 40k.',
-  tipo_c: 'El doble de capacidad que m.',
-  tipo_r: 'Mucha memoria: tu capa de Datos atiende ×1,5.',
-  tipo_i: 'Disco local rápido: cumple «analítica» sin Athena.',
-  tipo_g: 'GPU: poca capacidad, pero cumple «IA».',
+/** Clases de cada servicio, en el orden en que se muestran (la base no está en la lista). */
+export const CLASSES: Partial<Record<CardId, ConfigId[]>> = {}
+for (const id of Object.keys(CONFIGS) as ConfigId[]) {
+  const owner = CONFIGS[id].classOf
+  if (owner) (CLASSES[owner] ??= []).push(id)
 }
 
-/** Para qué sirve cada tipo de instancia, en pocas palabras (null = m, el de base). */
-export const TYPE_ROLE: Record<string, string> = {
-  m: 'uso general',
-  tipo_t: 'económica',
-  tipo_c: 'cómputo',
-  tipo_r: 'memoria',
-  tipo_i: 'almacenamiento',
-  tipo_g: 'GPU',
+/** Clases disponibles desde el inicio, sin comprarlas: la opción económica de cada servicio. */
+export const FREE_CLASSES: ConfigId[] = ['tipo_t', 's3_it', 'rds_t', 'ddb_aprov']
+
+/** La clase de base de cada servicio con clases (la que trae la carta sin configurar). */
+export const BASE_CLASS: Partial<
+  Record<CardId, { title: string; label: string; role: string; capacity: string; cost: string; summary: string }>
+> = {
+  ec2: {
+    title: 'Tipo de instancia',
+    label: 'm',
+    role: 'uso general',
+    capacity: '100k',
+    cost: '$18/día',
+    summary: 'Uso general: capacidad fija en una sola zona.',
+  },
+  s3: {
+    title: 'Clase de almacenamiento',
+    label: 'Standard',
+    role: 'acceso frecuente',
+    capacity: '',
+    cost: 'guardar $0,10 · leer $0,01',
+    summary: 'Para archivos que se leen seguido.',
+  },
+  rds: {
+    title: 'Clase de instancia',
+    label: 'db.m',
+    role: 'uso general',
+    capacity: '120k',
+    cost: '$15/día',
+    summary: 'Base relacional de uso general.',
+  },
+  dynamodb: {
+    title: 'Modo de capacidad',
+    label: 'Bajo demanda',
+    role: 'escala sola',
+    capacity: 'hasta 400k',
+    cost: 'por solicitud',
+    summary: 'Escala sola con la demanda; pagas cada solicitud.',
+  },
+  lambda: {
+    title: 'Arquitectura',
+    label: 'x86',
+    role: 'estándar',
+    capacity: 'hasta 300k',
+    cost: 'por solicitud',
+    summary: 'Procesadores x86: la opción por defecto.',
+  },
+  aurora: {
+    title: 'Modo',
+    label: 'Aprovisionada',
+    role: 'capacidad fija',
+    capacity: '300k',
+    cost: '$32/día',
+    summary: 'Capacidad fija con copias en 3 zonas.',
+  },
+}
+
+/** La clase que tiene puesta una carta (null = la de base). */
+export function classOf(cfg: readonly ConfigId[] | undefined): ConfigId | null {
+  return cfg?.find((c) => CONFIGS[c].group === 'tipo') ?? null
+}
+
+export interface ClassRow {
+  id: ConfigId | null
+  label: string
+  role: string
+  capacity: string
+  cost: string
+  summary: string
+}
+
+/** Las filas de la lista de clases de un servicio (null si no tiene clases). */
+export function classRows(cardId: CardId): ClassRow[] | null {
+  const base = BASE_CLASS[cardId]
+  const list = CLASSES[cardId]
+  if (!base || !list) return null
+  return [
+    { id: null, label: base.label, role: base.role, capacity: base.capacity, cost: base.cost, summary: base.summary },
+    ...list.map((id) => {
+      const def = CONFIGS[id]
+      return {
+        id,
+        label: def.label ?? def.short,
+        role: def.role ?? '',
+        capacity: def.capacityText ?? '',
+        cost: def.costText ?? '',
+        summary: def.summary ?? def.effect,
+      }
+    }),
+  ]
+}
+
+/** El nombre que muestra una carta con su clase: «EC2 c», «S3 Glacier», «RDS db.t». */
+export function displayName(cfg: readonly ConfigId[] | undefined, baseName: string): string {
+  const cls = classOf(cfg)
+  if (!cls || CONFIGS[cls].classOf === 'ec2') return baseName
+  return `${baseName} ${CONFIGS[cls].label ?? ''}`.trim()
 }
 
 /** Tipo de instancia → carta de EC2 equivalente (para la simulación y el arte). */

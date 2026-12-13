@@ -62,6 +62,7 @@ const hasCfg = (card: CardInstance, cfg: ConfigId) => card.cfg?.includes(cfg) ??
 /** Cartas zonales: viven en una sola AZ salvo que tengan Multi-AZ. */
 export function isZonal(card: CardInstance, board: Board): boolean {
   if (EC2_IDS.includes(card.id) || card.id === 'rds' || card.id === 'elasticache') return true
+  if (card.id === 's3' && card.cfg?.includes('s3_onezone')) return true
   return (card.id === 'fargate' || card.id === 'eks') && board.borde.every((c) => c.id !== 'alb')
 }
 
@@ -125,7 +126,7 @@ export function resolveIncident(id: IncidentId | null, board: Board, ctx: Incide
     case 'caida_az': {
       impact.azDown = true
       const zonal = cards.filter((c) => isZonal(c, board))
-      const safe = zonal.every((c) => hasCfg(c, 'multi_az') && c.id !== 'fargate' && c.id !== 'eks')
+      const safe = zonal.every((c) => hasCfg(c, 'multi_az') && c.id !== 'fargate' && c.id !== 'eks' && c.id !== 's3')
       return set(safe ? 'defendido' : 'golpe')
     }
     case 'bucle_lambda': {

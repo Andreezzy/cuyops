@@ -3,10 +3,10 @@
 import { CARD_IDS, CARDS, isDebt } from '../content/cards.ts'
 import {
   CONFIG_IDS,
-  BASE_TYPES,
+  CLASSES,
   CONFIGS,
+  FREE_CLASSES,
   TOGGLE_IDS,
-  TYPE_IDS,
   configBlocker,
   effectiveId,
   isUnlockable,
@@ -452,28 +452,29 @@ export interface PlacementChoice {
 }
 
 export interface PlacementOptions {
-  /** Tipos de EC2 (null = m) con su disponibilidad; null si la carta no es una EC2. */
+  /** Clases del servicio (null = la de base) con su disponibilidad; null si no tiene clases. */
   types: { id: ConfigId | null; available: boolean }[] | null
   /** Interruptores desbloqueados que admite la carta. */
   toggles: ConfigId[]
 }
 
 export function placementOptions(state: RunState, card: CardInstance): PlacementOptions {
-  const types =
-    card.id === 'ec2'
-      ? [null, ...TYPE_IDS].map((id) => ({
-          id,
-          available: id === null || BASE_TYPES.includes(id) || state.unlocked.includes(id),
-        }))
-      : null
+  const list = CLASSES[card.id]
+  const types = list
+    ? [null, ...list].map((id) => ({
+        id,
+        available: id === null || FREE_CLASSES.includes(id) || state.unlocked.includes(id),
+      }))
+    : null
   const toggles = TOGGLE_IDS.filter((t) => state.unlocked.includes(t) && CONFIGS[t].cards.includes(card.id))
   return { types, toggles }
 }
 
-/** ¿La carta tiene algo que elegir antes de colocarla? */
+/** ¿La carta tiene algo que elegir antes de colocarla? (más de una clase disponible, o interruptores) */
 export function needsChoice(state: RunState, card: CardInstance): boolean {
   const options = placementOptions(state, card)
-  return options.types !== null || options.toggles.length > 0
+  const classes = options.types?.filter((t) => t.available).length ?? 0
+  return classes > 1 || options.toggles.length > 0
 }
 
 /** La elección actual de una carta (lo que ya trae puesto). */
@@ -806,7 +807,7 @@ function generateShop(state: RunState, rerolls: number): ShopState {
   const useful = CONFIG_IDS.filter((c) =>
     isUnlockable(c)
       ? !state.unlocked.includes(c) &&
-        !BASE_TYPES.includes(c) &&
+        !FREE_CLASSES.includes(c) &&
         state.deck.some((card) => CONFIGS[c].cards.includes(card.id))
       : !CONFIGS[c].onlyNew && configTargets(state, c).length > 0,
   )

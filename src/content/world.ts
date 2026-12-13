@@ -24,6 +24,8 @@ export const BALANCE = {
   maxPractices: 5,
   slots: { borde: 2, computo: 2, datos: 2, integracion: 2, seguridad: 3 },
   slaPenaltyPerK: 0.5,
+  /** S3: guardar (cada mil escrituras) cuesta más que servir (cada mil lecturas, `CARDS.s3.variable`). */
+  s3WritePerK: 0.1,
   collapseFactor: 2,
   queueCapacity: 200,
   stepFunctionsRecovery: 0.2,
@@ -616,7 +618,7 @@ export const CONDITIONS: Record<ConditionId, ConditionDef> = {
     name: 'Avalancha de fotos',
     effect: 'Los usuarios suben muchísimo: S3 cuesta ×4.',
     concept: 'El almacenamiento crece sin control si no hay políticas de ciclo de vida.',
-    counters: 'Ciclo de vida a Glacier (configuración de S3)',
+    counters: 'Una clase de S3 más barata: Intelligent-Tiering, Standard-IA, One Zone-IA o Glacier',
     minAct: 1,
   },
   filtracion_datos: {
@@ -698,6 +700,18 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
   bots: {
     title: 'Tráfico de bots',
     text: 'Llegó tráfico automatizado que no paga. Sin AWS WAF, consume capacidad y servicios por uso.',
+  },
+  s3_zona: {
+    title: 'S3 One Zone-IA cayó con su zona',
+    text: 'One Zone-IA guarda los datos en una sola zona de disponibilidad: es la más barata, pero si esa zona cae, tus archivos no responden.',
+  },
+  s3_glacier: {
+    title: 'Archivos en Glacier',
+    text: 'Glacier es casi gratis para guardar, pero recuperar un archivo tarda de minutos a horas: no sirve para contenido que se lee a diario.',
+  },
+  rds_sin_creditos: {
+    title: 'RDS db.t sin créditos',
+    text: 'Ayer hubo mucha demanda y la base de rendimiento ampliable gastó sus créditos de CPU: hoy atiende menos consultas.',
   },
   expuesto: {
     title: 'Servidor expuesto directo a internet',

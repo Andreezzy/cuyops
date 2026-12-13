@@ -188,7 +188,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.01,
     rarity: 'inicial',
     capacityText: 'Archivos y sitios estáticos',
-    effect: 'Guarda archivos y sirve sitios estáticos. Cobra por uso.',
+    effect: 'Guarda archivos y sirve sitios estáticos. Guardar cuesta $0,10 y servir $0,01 por cada mil.',
     concept: 'Almacenamiento de objetos regional, diseñado para 99,999999999 % de durabilidad.',
   },
   dynamodb: {

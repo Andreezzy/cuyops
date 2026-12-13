@@ -1,6 +1,6 @@
 // Simulación de un día de operación. Función pura y determinista.
 import { CARDS, EC2_CAPACITY, EC2_IDS, FIXED_COMPUTE, MANAGED } from '../content/cards.ts'
-import { CONFIGS, configCost, effectiveId } from '../content/configs.ts'
+import { CONFIGS, classOf, configCost, effectiveId } from '../content/configs.ts'
 import { INCIDENTS } from '../content/incidents.ts'
 import { BALANCE, DEFAULT_MIX } from '../content/world.ts'
 import { isZonal, resolveIncident } from './incidents.ts'
@@ -177,6 +177,14 @@ export function simulateDay(ctx: DayContext): DayResult {
       notes.push('equipo_root')
     }
   }
+  // S3 One Zone-IA vive en una sola zona: si cae una AZ (evento o jefe), deja de responder.
+  const bossAzEarly =
+    contract.boss === 'falla_az' && (day === 2 || (day === 3 && !allCards(fullBoard).some((c) => c.id === 'cloudwatch')))
+  const oneZone = fullBoard.datos.filter((c) => c.id === 's3' && classOf(c.cfg) === 's3_onezone')
+  if ((impact.azDown || bossAzEarly) && oneZone.length > 0) {
+    for (const c of oneZone) impact.removeUids.add(c.uid)
+    notes.push('s3_zona')
+  }
   const board = impact.removeUids.size > 0 ? withoutUids(fullBoard, impact.removeUids) : fullBoard
   const cards = allCards(board)
   const n = cardCounter(board)
@@ -235,6 +243,10 @@ export function simulateDay(ctx: DayContext): DayResult {
   const computeDiscount = (p('savings_plans') ? 0.7 : 1) * (p('graviton') ? 0.8 : 1)
   const capBoost = p('graviton') ? 1.2 : 1
   const units: ComputeUnit[] = []
+  // Lambda: Graviton es su propia clase (arm64); la práctica Graviton solo afecta a EC2 y Fargate.
+  const lambdas = board.computo.filter((c) => c.id === 'lambda')
+  const armShare = lambdas.length > 0 ? lambdas.filter((c) => classOf(c.cfg) === 'lambda_arm').length / lambdas.length : 0
+  const lambdaDiscount = (p('savings_plans') ? 0.7 : 1) * (1 - 0.2 * armShare)
   const prevOrigin = day > 0 ? (contract.demand[day - 1] ?? 0) * (1 - cfShare) : 0
   const lambdaBase = cond === 'cuota_concurrencia' ? 100 : 300
   for (const card of board.computo) {
@@ -261,8 +273,8 @@ export function simulateDay(ctx: DayContext): DayResult {
       units.push({
         id: 'lambda',
         base: 0,
-        max: (lambdaBase + (u('lambda_cuota') ? 300 : 0)) * capBoost,
-        overCost: CARDS.lambda.variable * computeDiscount,
+        max: lambdaBase + (u('lambda_cuota') ? 300 : 0),
+        overCost: CARDS.lambda.variable * lambdaDiscount,
       })
     }
   }
@@ -277,20 +289,31 @@ export function simulateDay(ctx: DayContext): DayResult {
   const computeCap = counted.reduce((sum, x) => sum + x.max, 0)
 
   // ---- Datos ----
-  const dynamoProvisioned = u('dynamo_aprovisionada')
+  const dynamoProvisioned = board.datos.some((c) => c.id === 'dynamodb' && classOf(c.cfg) === 'ddb_aprov')
   let rdsCap = 0
   let dynamoCap = 0
   const rdsMaintenance = cond === 'mantenimiento_rds' && day === condDay && has('rds')
   for (const card of board.datos) {
     if (card.id === 'rds' && alive(card) && !(rdsMaintenance && !hasCfg(card, 'multi_az'))) {
-      rdsCap += 120 + (hasCfg(card, 'replica') ? 100 : 0)
+      const cls = classOf(card.cfg)
+      let base = cls === 'rds_r' ? 220 : 120
+      // db.t: rendimiento ampliable; tras un día de mucha demanda se queda sin créditos de CPU.
+      if (cls === 'rds_t' && prevOrigin > 60) {
+        base = 50
+        if (!notes.includes('rds_sin_creditos')) notes.push('rds_sin_creditos')
+      }
+      rdsCap += base + (hasCfg(card, 'replica') ? 100 : 0)
     }
-    if (card.id === 'dynamodb') dynamoCap += dynamoProvisioned ? 200 : 400
+    if (card.id === 'dynamodb') dynamoCap += classOf(card.cfg) === 'ddb_aprov' ? 200 : 400
   }
   rdsCap *= impact.dbFactor.rds
   // Aurora: 6 copias en 3 AZ, sobrevive a la caída de una zona y al mantenimiento sin configurar nada.
-  const auroraCap = board.datos.filter((c) => c.id === 'aurora').length * 300 * impact.dbFactor.aurora
-  rdsCap += auroraCap
+  // Serverless v2 escala hasta 400k y se cobra por uso.
+  const auroras = board.datos.filter((c) => c.id === 'aurora')
+  const auroraServerlessCap =
+    auroras.filter((c) => classOf(c.cfg) === 'aurora_sv2').length * 400 * impact.dbFactor.aurora
+  const auroraCap = auroras.filter((c) => classOf(c.cfg) !== 'aurora_sv2').length * 300 * impact.dbFactor.aurora
+  rdsCap += auroraCap + auroraServerlessCap
   dynamoCap *= impact.dbFactor.dynamodb
   if (rdsMaintenance) {
     notes.push(board.datos.some((c) => c.id === 'rds' && hasCfg(c, 'multi_az')) ? 'cond_mitigada' : 'cond_mantenimiento')
@@ -353,7 +376,9 @@ export function simulateDay(ctx: DayContext): DayResult {
 
   // ---- Cómputo procesa todo lo que llega (bots incluidos) ----
   let processed = 0
-  if (serviceUp && !collapsed) processed = isStatic ? originLoad : Math.min(originLoad, computeCap)
+  const s3Class = classOf(board.datos.find((c) => c.id === 's3')?.cfg)
+  const staticCap = s3Class === 's3_glacier' ? 20 : Number.POSITIVE_INFINITY
+  if (serviceUp && !collapsed) processed = isStatic ? Math.min(originLoad, staticCap) : Math.min(originLoad, computeCap)
   const share = (x: number) => (originLoad > 0 ? x / originLoad : 0)
   const pReads = processed * share(readsO)
   const pWrites = processed * share(writesO)
@@ -419,7 +444,7 @@ export function simulateDay(ctx: DayContext): DayResult {
   }
   const freeTier = p('nivel_gratuito') && contract.act === 1 ? 20 : 0
   computeVar +=
-    Math.max(0, lambdaLoad - freeTier) * CARDS.lambda.variable * computeDiscount * impact.lambdaCostMult
+    Math.max(0, lambdaLoad - freeTier) * CARDS.lambda.variable * lambdaDiscount * impact.lambdaCostMult
   const computeUse = fixedBase > 0 ? fixedUsed / fixedBase : 1
 
   // ---- Uso de datos (RDS primero, luego DynamoDB) ----
@@ -436,7 +461,9 @@ export function simulateDay(ctx: DayContext): DayResult {
   if (expensive) notes.push('jefe_savings')
   let fixedCost = 0
   for (const card of cards) {
-    let cost = CARDS[card.id].fixed
+    // Algunas clases reemplazan el costo fijo de la carta (db.t cuesta $7 en vez de $15).
+    const cls = classOf(card.cfg)
+    let cost = (cls ? CONFIGS[cls].fixedOverride : undefined) ?? CARDS[card.id].fixed
     if (EC2_IDS.includes(card.id)) {
       cost *= computeDiscount * (p('reservadas') ? 0.5 : 1) * (hasCfg(card, 'spot') ? 0.3 : 1)
       if (rightsizing && computeUse < BALANCE.rightsizingMaxUse) cost *= 0.5
@@ -467,19 +494,31 @@ export function simulateDay(ctx: DayContext): DayResult {
     varCost += Math.max(0, dynamoLoad - freeTier) * rate
   }
   if (has('s3')) {
-    const lifecycle = has('glacier') || anyCfg('ciclo_glacier')
-    let s3Mult = lifecycle ? 0.5 : 1
+    // Clase de almacenamiento: cambia cuánto cuesta escribir (guardar) y leer (recuperar).
+    const rates: Record<string, { write: number; read: number }> = {
+      s3_it: { write: 0.6, read: 1 },
+      s3_ia: { write: 0.4, read: 2.5 },
+      s3_onezone: { write: 0.3, read: 2 },
+      s3_glacier: { write: 0.1, read: 1 },
+    }
+    const rate = (s3Class ? rates[s3Class] : undefined) ?? { write: 1, read: 1 }
+    let avalanche = 1
     if (cond === 'avalancha_fotos') {
-      if (lifecycle) {
+      if (s3Class !== null) {
         if (day === 0) notes.push('cond_mitigada')
       } else {
-        s3Mult *= 4
+        avalanche = 4
         notes.push('cond_fotos')
       }
     }
+    const s3Reads = Math.max(0, served - servedWrites)
+    varCost +=
+      avalanche * (servedWrites * BALANCE.s3WritePerK * rate.write + s3Reads * CARDS.s3.variable * rate.read)
     // El almacenamiento de fotos pesa: la avalancha cobra además $0,05 por mil.
-    varCost += served * CARDS.s3.variable * s3Mult + (cond === 'avalancha_fotos' && s3Mult >= 4 ? served * 0.05 : 0)
+    if (avalanche > 1) varCost += served * 0.05
   }
+  // Aurora Serverless v2 cobra por las consultas que atiende.
+  if (auroraServerlessCap > 0) varCost += 0.08 * Math.min(rdsLoad, auroraServerlessCap)
   if (has('athena')) varCost += served * CARDS.athena.variable
   // Bedrock cobra por uso (tokens) cada solicitud que llega a tu origen.
   if (has('bedrock')) varCost += servedOrigin * CARDS.bedrock.variable * impact.lambdaCostMult
@@ -556,6 +595,12 @@ export function simulateDay(ctx: DayContext): DayResult {
     notes.push('deuda_en_mano')
   }
   bonus += impact.satDelta
+  // Glacier en una app: recuperar archivos tarda horas y el cliente lo nota.
+  if (!isStatic && s3Class === 's3_glacier' && reads > 0) {
+    bonus -= 0.3
+    notes.push('s3_glacier')
+  }
+  if (isStatic && s3Class === 's3_glacier' && originLoad > staticCap) notes.push('s3_glacier')
   // ---- Equipo ----
   if (t('becaria')) {
     bonus += 0.1 * cards.filter((c) => CARDS[c.id].rarity === 'inicial' || CARDS[c.id].rarity === 'comun').length
