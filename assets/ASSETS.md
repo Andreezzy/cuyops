@@ -45,6 +45,15 @@ Los originales van en `assets/raw/`, que está fuera de git.
 
 **Nota para los jefes:** con prompts detallados Gemini genera escenas que se vuelven ruido a 64 px. Lo que funcionó fue pedir *"bold, simple pixel art boss icon readable at 64x64 pixels, few large shapes, thick dark outline"* con un solo sujeto. Por ejemplo, Black Friday quedó como "una bolsa de compras monstruo enojada con etiqueta de precio, rodeada de tres carritos".
 
+## Jefes nuevos (v5)
+Prefijo: el general de pixel art más *"Bold, simple pixel art boss icon readable at 64x64 pixels, few large shapes, thick dark outline"* y *"no text, no letters, no numbers"*.
+
+| Archivo final | Sujeto |
+|---|---|
+| `jefe-savings_vencido.webp` | An angry green price tag monster with sharp teeth and a torn discount coupon in its claws, a few gold coins flying away from it. |
+| `jefe-ceo_blog.webp` | A pompous boss character made of a giant folded newspaper with an excited face, wearing a red necktie, holding a megaphone, with three small boxes floating around its head. |
+| `jefe-mundo_reves.webp` | A dizzy upside-down server tower monster with swirly spiral eyes and a goofy wobbly smile, standing on its head, with two big curved arrows circling around it. |
+
 ## Retratos del Equipo (v5, Fase B)
 Cada personaje es un cuy distinto (pelaje y atuendo propios), en primer plano de cabeza y hombros. Prefijo:
 
@@ -65,7 +74,7 @@ Cada personaje es un cuy distinto (pelaje y atuendo propios), en primer plano de
 
 **Descarga desde Gemini:** el botón «Download» del menú en el chat a veces solo abre el editor. Lo fiable es abrir la imagen en el editor, esperar unos 5 segundos y usar «⋯ → Download».
 
-**Estado:** 35 assets generados (25 anteriores + 10 retratos del Equipo). Antes: 25 assets generados (15 iniciales + 10 de cartas: carta-ec2-t/m/c/r/i/g, carta-glacier, carta-macie, carta-codedeploy, carta-rds-proxy) y procesados en `public/assets/`. Los íconos por servicio quedan pendientes de decisión (ver `docs/rediseno-visual.md`).
+**Estado:** 38 assets generados (25 anteriores, 10 retratos del Equipo y 3 jefes nuevos). Antes: 25 assets generados (15 iniciales + 10 de cartas: carta-ec2-t/m/c/r/i/g, carta-glacier, carta-macie, carta-codedeploy, carta-rds-proxy) y procesados en `public/assets/`. Los íconos por servicio quedan pendientes de decisión (ver `docs/rediseno-visual.md`).
 
 ## Créditos
 Assets generados con IA (Google Gemini) para este proyecto. Este proyecto no está afiliado a Amazon Web Services.
