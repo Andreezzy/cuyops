@@ -45,7 +45,7 @@ export const TIPS: TipDef[] = [
   {
     id: 'contrato',
     title: 'Arma la arquitectura',
-    text: 'Cada fila es una capa. Entrada, Cómputo y Datos son obligatorias: sin ellas no hay servicio. Haz clic en las cartas de tu mano para colocarlas: hasta 4 por despliegue, y se quedan puestas.',
+    text: 'Cada fila es una capa. Cómputo y Datos son obligatorias: sin ellas no hay servicio. La Entrada (balanceador, API o CDN) es opcional, pero reparte y protege el tráfico. Haz clic en las cartas de tu mano para colocarlas: hasta 4 por despliegue, y se quedan puestas.',
     target: '.board',
     at: 'left',
   },

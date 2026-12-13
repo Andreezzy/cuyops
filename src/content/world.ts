@@ -629,7 +629,7 @@ export const CONDITIONS: Record<ConditionId, ConditionDef> = {
 export const NOTES: Record<NoteCode, { title: string; text: string }> = {
   falta_capa: {
     title: '502 Bad Gateway',
-    text: 'Faltaba una capa obligatoria: sin entrada, cómputo o datos no hay servicio.',
+    text: 'Faltaba una capa obligatoria: sin cómputo o sin datos no hay servicio.',
   },
   sin_bd: {
     title: 'Sin base de datos',
@@ -694,6 +694,10 @@ export const NOTES: Record<NoteCode, { title: string; text: string }> = {
   bots: {
     title: 'Tráfico de bots',
     text: 'Llegó tráfico automatizado que no paga. Sin AWS WAF, consume capacidad y servicios por uso.',
+  },
+  expuesto: {
+    title: 'Servidor expuesto directo a internet',
+    text: 'Funciona, pero sin Entrada no hay balanceador que reparta entre varios servidores, ni WAF que frene bots, ni throttling o caché que aguanten un pico. Para un cliente chico puede bastar.',
   },
   bots_filtrados: {
     title: 'Bots bloqueados',

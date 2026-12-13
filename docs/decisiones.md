@@ -95,3 +95,10 @@
   - En el tutorial, el DROP TABLE del día 3 ahora golpea (la RDS ya no trae PITR) y la revisión enseña la defensa.
 - **Configurar antes de colocar** (13 dic, prueba de juego: «hago clic y luego edito en el tablero; debería ser antes, por pasos»). Al hacer clic en una carta de la mano que tiene algo que elegir se abre un panel con pasos: 1) tipo de instancia (EC2; los bloqueados en gris), 2) opciones desbloqueadas (Spot, Multi-AZ) y un resumen con la capacidad y el costo que tendrá; se confirma con «Colocar en el tablero». Las cartas sin opciones se colocan con un clic. Antes de desplegar, tocar la carta en el tablero abre el mismo panel. Se quitaron los botones pequeños del tablero.
 - **Barra superior en una línea:** con el botón «Cartas» del manual la barra se partía en dos a 1268 px; se compactaron separaciones y casillas vacías.
+- **La Entrada deja de ser obligatoria** (13 dic, prueba de juego: «una EC2 sirve sola, ¿por qué siempre hace falta Entrada?»). En AWS una EC2 con IP pública, un sitio en S3 o una Lambda con URL atienden directo a internet. Ahora solo Cómputo y Datos son obligatorias (en sitios estáticos, solo Datos). Sin Entrada hay consecuencias:
+  - cuenta un solo servidor, porque no hay balanceador;
+  - WAF no tiene dónde asociarse;
+  - un pico sin throttling ni cola colapsa;
+  - la revisión lo explica con la nota «Servidor expuesto directo a internet».
+  - El bot miope baja (Startup 12 %, Corporativo 17 %, Fintech 1 %) porque se ahorra el ALB y después no puede escalar; una persona aprende de la nota.
+- **Textos de cartas sin ayudas:** el efecto dice qué hace el servicio en el juego, con números, sin «Cumple «x»», «Anula «evento»» ni advertencias. El concepto da un dato real de AWS que no repite el efecto. Qué servicio cumple cada requisito se ve en la lista de requisitos del contrato.

@@ -308,6 +308,7 @@ export type NoteCode =
   | 'region_caida'
   | 'region_inmune'
   | 'bots'
+  | 'expuesto'
   | 'bots_filtrados'
   | 'sin_costos'
   | 'ocioso'

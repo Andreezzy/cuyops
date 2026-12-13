@@ -33,8 +33,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.05,
     rarity: 'comun',
     capacityText: '50 % de lecturas en caché',
-    effect: 'Cumple «global». Sirve lecturas desde caché; las escrituras siempre pasan a tus servidores.',
-    concept: 'CDN: atiende contenido en caché desde ubicaciones cercanas al usuario en todo el mundo.',
+    effect: 'Sirve el 50 % de las lecturas desde la caché; las escrituras pasan a tus servidores.',
+    concept: 'CDN con cientos de ubicaciones en el mundo: el contenido queda cerca del usuario y baja la latencia.',
   },
   route53: {
     id: 'route53',
@@ -45,7 +45,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'comun',
     capacityText: '—',
-    effect: 'Con Multi-Región: conmutación por error ante «Región caída».',
+    effect: 'Con un plan multirregión desvía el tráfico si tu región cae.',
     concept: 'DNS administrado con comprobaciones de estado y enrutamiento de conmutación por error.',
   },
   apigateway: {
@@ -57,8 +57,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.05,
     rarity: 'rara',
     capacityText: '—',
-    effect: 'Throttling: tu servicio nunca colapsa por sobrecarga.',
-    concept: 'Puerta de entrada de APIs con limitación de solicitudes (HTTP 429) y autorización.',
+    effect: 'Ante una sobrecarga rechaza el exceso en vez de colapsar. Cobra por solicitud.',
+    concept: 'Puerta de entrada de APIs: responde HTTP 429 cuando se supera el límite de solicitudes.',
   },
   alb: {
     id: 'alb',
@@ -69,8 +69,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'inicial',
     capacityText: '—',
-    effect: 'Suma la capacidad de varias cartas de cómputo. Habilita Auto Scaling y Fargate escalable.',
-    concept: 'Elastic Load Balancing reparte el tráfico entre instancias en varias zonas.',
+    effect: 'Suma la capacidad de varios servidores y permite escalar con Auto Scaling.',
+    concept: 'Elastic Load Balancing reparte el tráfico entre instancias de varias zonas y solo envía a las que responden bien.',
   },
   ec2: {
     id: 'ec2',
@@ -82,7 +82,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'inicial',
     art: 'carta-ec2-m',
     capacityText: '100k fija',
-    effect: 'Propósito general. Capacidad fija y zonal. Configúrala: tipo (t, c, r, i, g), Auto Scaling, Spot, Multi-AZ.',
+    effect: '100k de capacidad fija en una sola zona.',
     concept: 'Servidores virtuales: pagas por hora encendida, uses o no su capacidad.',
   },
   ec2_t: {
@@ -110,7 +110,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'poco_comun',
     art: 'carta-ec2-r',
     capacityText: '120k fija',
-    effect: 'Optimizada para memoria: tu capa de Datos atiende ×1,5 (consultas en memoria). Zonal.',
+    effect: 'Tu capa de Datos atiende ×1,5.',
     concept: 'Instancias R: mucha RAM para bases de datos y cachés en memoria.',
   },
   ec2_i: {
@@ -124,7 +124,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'poco_comun',
     art: 'carta-ec2-i',
     capacityText: '100k fija',
-    effect: 'Optimizada para almacenamiento: cumple «analítica» sin Athena. Zonal.',
+    effect: 'Disco local muy rápido.',
     concept: 'Instancias I: discos NVMe locales muy rápidos para analítica y bases de datos.',
   },
   ec2_g: {
@@ -138,7 +138,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'rara',
     art: 'carta-ec2-g',
     capacityText: '60k fija',
-    effect: 'GPU: cara y con poca capacidad, pero es la única que cumple «IA». Zonal.',
+    effect: 'GPU: cara y con poca capacidad (60k).',
     concept: 'Instancias G: GPU para inferencia de modelos de IA, gráficos y video.',
   },
   ec2_c: {
@@ -152,7 +152,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'poco_comun',
     art: 'carta-ec2-c',
     capacityText: '200k fija',
-    effect: 'Optimizada para cómputo: el doble de capacidad que EC2 m. Zonal.',
+    effect: 'El doble de capacidad que una m (200k).',
     concept: 'Instancias C: más CPU por dólar para cargas intensivas de cómputo.',
   },
   lambda: {
@@ -164,8 +164,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.35,
     rarity: 'rara',
     capacityText: 'Escala hasta 300k',
-    effect: 'Elástica y regional. Nunca colapsa: al llegar a su cuota limita solicitudes.',
-    concept: 'Cómputo serverless: pagas por invocación; escala solo hasta la cuota de concurrencia.',
+    effect: 'Escala sola hasta 300k y cobra por solicitud. Al llegar a su cuota limita, no colapsa.',
+    concept: 'Funciones sin servidor: AWS administra todo y la concurrencia tiene una cuota por cuenta y región.',
   },
   fargate: {
     id: 'fargate',
@@ -176,7 +176,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'poco_comun',
     capacityText: '80k (240k con ALB)',
-    effect: 'Con ALB escala hasta 240k (0,25 por mil extra) y reparte tareas en varias AZ.',
+    effect: '80k, o hasta 240k detrás de un ALB.',
     concept: 'Contenedores sin administrar servidores; el servicio agrega tareas según la carga.',
   },
   s3: {
@@ -188,7 +188,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.01,
     rarity: 'inicial',
     capacityText: 'Archivos y sitios estáticos',
-    effect: 'Cumple «archivos». Atiende sitios estáticos. No es una base de datos.',
+    effect: 'Guarda archivos y sirve sitios estáticos. Cobra por uso.',
     concept: 'Almacenamiento de objetos regional, diseñado para 99,999999999 % de durabilidad.',
   },
   dynamodb: {
@@ -200,8 +200,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.1,
     rarity: 'rara',
     capacityText: 'Escala hasta 400k',
-    effect: 'Base de datos elástica y regional, se paga por solicitud.',
-    concept: 'NoSQL clave-valor administrada; en modo bajo demanda pagas por lectura y escritura.',
+    effect: 'Escala sola hasta 400k y cobra por solicitud.',
+    concept: 'Base NoSQL clave-valor administrada; en modo bajo demanda pagas por lectura y escritura.',
   },
   rds: {
     id: 'rds',
@@ -212,8 +212,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'inicial',
     capacityText: '120k fija',
-    effect: 'Cumple «relacional». Capacidad fija y zonal. Configúrala: PITR, Multi-AZ, réplica, Proxy.',
-    concept: 'Base de datos relacional administrada; una instancia Single-AZ vive en una sola zona.',
+    effect: '120k de capacidad fija en una sola zona.',
+    concept: 'Base relacional administrada (MySQL, PostgreSQL y otros motores); una instancia Single-AZ vive en una sola zona.',
   },
   elasticache: {
     id: 'elasticache',
@@ -224,8 +224,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'poco_comun',
     capacityText: '60 % de lecturas',
-    effect: 'Absorbe el 60 % de las lecturas antes de la base de datos. No ayuda con escrituras. Zonal.',
-    concept: 'Caché en memoria que descarga lecturas repetidas de la base de datos.',
+    effect: 'Responde el 60 % de las lecturas antes de la base de datos.',
+    concept: 'Caché en memoria (Valkey, Redis OSS o Memcached) que descarga consultas repetidas.',
   },
   athena: {
     id: 'athena',
@@ -236,8 +236,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.02,
     rarity: 'poco_comun',
     capacityText: '—',
-    effect: 'Con S3 cumple «analítica».',
-    concept: 'Consultas SQL sobre datos en S3, pagando por datos escaneados.',
+    effect: 'Cobra por datos escaneados en S3.',
+    concept: 'Consultas SQL directas sobre archivos en S3, sin servidores que administrar.',
   },
   sqs: {
     id: 'sqs',
@@ -248,7 +248,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.04,
     rarity: 'inicial',
     capacityText: 'Cola de 200k',
-    effect: 'Evita el colapso. Las escrituras que no caben esperan en la cola y se atienden al día siguiente.',
+    effect: 'Guarda las escrituras que no caben y las procesa al día siguiente.',
     concept: 'Cola administrada que desacopla productores y consumidores y absorbe ráfagas.',
   },
   sns: {
@@ -260,7 +260,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.02,
     rarity: 'comun',
     capacityText: '—',
-    effect: '+0,1 Satisfacción por cada SQS y cada Lambda.',
+    effect: '+0,1 Satisfacción por cada SQS y Lambda.',
     concept: 'Publicación/suscripción: un mensaje llega a muchos suscriptores (fan-out).',
   },
   eventbridge: {
@@ -272,7 +272,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.03,
     rarity: 'comun',
     capacityText: '—',
-    effect: '+0,1 Satisfacción por cada Lambda. Cumple «asíncrono».',
+    effect: '+0,1 Satisfacción por cada Lambda.',
     concept: 'Bus de eventos para arquitecturas orientadas a eventos.',
   },
   stepfunctions: {
@@ -284,7 +284,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0.05,
     rarity: 'poco_comun',
     capacityText: '—',
-    effect: 'Reintentos: recupera el 20 % de las solicitudes perdidas.',
+    effect: 'Recupera el 20 % de las solicitudes perdidas.',
     concept: 'Orquestación de flujos con reintentos y manejo de errores declarativos.',
   },
   kinesis: {
@@ -296,8 +296,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'poco_comun',
     capacityText: '—',
-    effect: 'Cumple «tiempo real».',
-    concept: 'Ingesta y procesamiento de flujos de datos en tiempo real.',
+    effect: 'Procesa flujos continuos de datos.',
+    concept: 'Ingesta de datos en tiempo real, repartidos en shards que se leen en orden.',
   },
   iam: {
     id: 'iam',
@@ -308,7 +308,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'inicial',
     capacityText: '—',
-    effect: '+0,2 Satisfacción. Roles en vez de claves en el código.',
+    effect: '+0,2 Satisfacción.',
     concept: 'Identidades y permisos; IAM no tiene costo. Usa roles con credenciales temporales.',
   },
   kms: {
@@ -320,8 +320,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'comun',
     capacityText: '—',
-    effect: 'Con CloudTrail cumple «cumplimiento».',
-    concept: 'Gestión de claves para cifrar datos en reposo.',
+    effect: 'Cifra tus datos en reposo.',
+    concept: 'El material de una clave nunca sale de KMS sin cifrar, y se puede rotar solo cada año.',
   },
   waf: {
     id: 'waf',
@@ -332,7 +332,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'poco_comun',
     capacityText: '—',
-    effect: 'Asociado a CloudFront, ALB o API Gateway, bloquea todos los bots antes de que te cuesten.',
+    effect: 'Asociado a CloudFront, ALB o API Gateway, bloquea los bots antes de que te cuesten.',
     concept: 'Firewall de aplicaciones web; se asocia a CloudFront, ALB, API Gateway (REST) y otros.',
   },
   cognito: {
@@ -344,8 +344,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'comun',
     capacityText: '—',
-    effect: 'Cumple «usuarios».',
-    concept: 'Registro e inicio de sesión de usuarios para tus aplicaciones.',
+    effect: 'Registro e inicio de sesión de tus usuarios.',
+    concept: 'Grupos de usuarios con MFA e inicio de sesión con proveedores como Google, Apple o SAML.',
   },
   guardduty: {
     id: 'guardduty',
@@ -356,7 +356,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'rara',
     capacityText: '—',
-    effect: '+0,1 Satisfacción por cada carta de Seguridad. Reduce a la mitad la multa de Auditoría.',
+    effect: 'Detecta amenazas en tu cuenta y las anticipa en el pronóstico (+0,1 Satisfacción por cada carta de Seguridad).',
     concept: 'Detección de amenazas analizando registros de tu cuenta.',
   },
   cloudwatch: {
@@ -368,7 +368,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'inicial',
     capacityText: '—',
-    effect: '+0,1 Satisfacción por combo activo. Los incidentes duran 1 día en vez de 2.',
+    effect: 'Métricas y alarmas: ves 2 días más del pronóstico y las caídas duran menos (+0,1 Satisfacción por combo).',
     concept: 'Métricas, registros y alarmas: con observabilidad se recupera antes.',
   },
   cloudtrail: {
@@ -380,8 +380,8 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'comun',
     capacityText: '—',
-    effect: 'Con KMS cumple «cumplimiento».',
-    concept: 'Registro de auditoría de las acciones realizadas en tu cuenta.',
+    effect: 'Registra quién hizo qué en tu cuenta.',
+    concept: 'Audita las llamadas a la API de tu cuenta; los eventos de administración de los últimos 90 días se consultan gratis.',
   },
   trustedadvisor: {
     id: 'trustedadvisor',
@@ -392,7 +392,7 @@ export const CARDS: Record<CardId, CardDef> = {
     variable: 0,
     rarity: 'rara',
     capacityText: '—',
-    effect: 'Ajuste de tamaño: la capacidad fija usada a menos del 40 % cuesta la mitad.',
+    effect: 'Recomienda ajustes: la capacidad fija usada a menos del 40 % cuesta la mitad.',
     concept: 'Recomendaciones de costos, seguridad y fiabilidad (completas con plan Business).',
   },
   glacier: {
@@ -406,7 +406,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'comun',
     art: 'carta-glacier',
     capacityText: '—',
-    effect: 'Ciclo de vida a archivo: S3 cuesta la mitad. Anula «Avalancha de fotos».',
+    effect: 'Almacenamiento de archivo: S3 cuesta la mitad.',
     concept: 'Almacenamiento de archivo muy barato para datos que casi no se leen; recuperarlos es lento.',
   },
   rds_proxy: {
@@ -420,7 +420,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'poco_comun',
     art: 'carta-rds-proxy',
     capacityText: '—',
-    effect: 'Reutiliza conexiones: anula «Conexiones agotadas» y da +0,2 Satisfacción con Lambda + RDS.',
+    effect: 'Agrupa conexiones a la base de datos (+0,2 Satisfacción con Lambda y RDS).',
     concept: 'Proxy administrado que agrupa conexiones a la base de datos, ideal para Lambda.',
   },
   macie: {
@@ -433,8 +433,8 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'poco_comun',
     art: 'carta-macie',
     capacityText: '—',
-    effect: 'Detecta datos sensibles en S3: anula «Filtración de datos».',
-    concept: 'Descubre y protege datos sensibles (como datos personales) almacenados en S3.',
+    effect: 'Revisa tus buckets en busca de datos sensibles.',
+    concept: 'Usa aprendizaje automático para descubrir datos personales almacenados en S3.',
   },
   codedeploy: {
     id: 'codedeploy',
@@ -446,8 +446,8 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'comun',
     art: 'carta-codedeploy',
     capacityText: '—',
-    effect: 'Despliegue azul/verde con rollback: anula el evento «Despliegue roto».',
-    concept: 'Automatiza despliegues y revierte solo si algo sale mal.',
+    effect: 'Vuelve atrás solo si un despliegue falla.',
+    concept: 'Automatiza despliegues azul/verde o graduales en EC2, ECS y Lambda.',
   },
   deuda_hotfix: {
     id: 'deuda_hotfix',
@@ -501,8 +501,8 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'poco_comun',
     art: 'carta-secretsmanager',
     capacityText: '—',
-    effect: 'Anula «Contraseña de la base en un log».',
-    concept: 'Guarda contraseñas y tokens fuera del código y los rota de forma automática.',
+    effect: 'Las contraseñas no quedan en el código ni en los logs.',
+    concept: 'Guarda secretos cifrados con KMS y los rota con una función Lambda; para RDS la rotación viene integrada.',
   },
   shield: {
     id: 'shield',
@@ -514,7 +514,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'legendaria',
     art: 'carta-shield',
     capacityText: '—',
-    effect: 'Bloquea bots y DDoS aunque no tengas WAF, y no pagas el tráfico basura. Muy caro.',
+    effect: 'Frena bots y DDoS y te devuelve el costo extra. Muy cara.',
     concept: 'Protección DDoS avanzada con protección de costos. Shield Standard ya viene gratis con todas las cuentas.',
   },
   inspector: {
@@ -527,7 +527,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'poco_comun',
     art: 'carta-inspector',
     capacityText: '—',
-    effect: 'Al cerrar el contrato elimina una carta «CVE sin parchear» de tu mazo.',
+    effect: 'Escanea vulnerabilidades: al cerrar el contrato parchea una carta «CVE sin parchear» de tu mazo.',
     concept: 'Escanea vulnerabilidades conocidas en EC2, imágenes de contenedores y Lambda.',
   },
   awsconfig: {
@@ -540,7 +540,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'poco_comun',
     art: 'carta-awsconfig',
     capacityText: '—',
-    effect: 'Anula «Puerto 22 abierto al mundo».',
+    effect: 'Revierte los cambios de configuración que rompen tus reglas.',
     concept: 'Registra cada cambio de configuración y evalúa reglas de cumplimiento; puede corregir solo.',
   },
   backup: {
@@ -553,7 +553,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'rara',
     art: 'carta-backup',
     capacityText: '—',
-    effect: 'Respaldo de todas tus bases y buckets: cuenta como PITR y Versionado ante los eventos.',
+    effect: 'Respalda todas tus bases de datos y buckets.',
     concept: 'Centraliza los respaldos de RDS, DynamoDB, EBS, S3 y otros servicios con una sola política.',
   },
   ssm: {
@@ -566,7 +566,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'comun',
     art: 'carta-ssm',
     capacityText: '—',
-    effect: 'Anula «Puerto 22 abierto al mundo»: entras a tus EC2 sin SSH.',
+    effect: 'Entras a tus EC2 sin abrir puertos.',
     concept: 'Session Manager da acceso a las instancias sin abrir puertos ni usar llaves SSH.',
   },
   vpc_endpoint: {
@@ -579,7 +579,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'comun',
     art: 'carta-vpc-endpoint',
     capacityText: '—',
-    effect: 'Anula «La factura del NAT Gateway».',
+    effect: 'Tu tráfico a S3 y DynamoDB no pasa por el NAT Gateway.',
     concept: 'Conecta tu VPC con S3 y DynamoDB sin pasar por internet; los de tipo gateway son gratis.',
   },
   aurora: {
@@ -592,7 +592,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'legendaria',
     art: 'carta-aurora',
     capacityText: '300k fija',
-    effect: 'Relacional y resistente: cumple «relacional» y sobrevive a la caída de una AZ sin configurar nada.',
+    effect: '300k de capacidad relacional, con copias en 3 zonas.',
     concept: 'Base relacional compatible con MySQL y PostgreSQL. Guarda 6 copias en 3 AZ y admite hasta 15 réplicas de lectura.',
   },
   opensearch: {
@@ -605,7 +605,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'poco_comun',
     art: 'carta-opensearch',
     capacityText: '—',
-    effect: 'Cumple «búsqueda». Responde el 20 % de las lecturas (búsquedas) antes de la base de datos.',
+    effect: 'Responde el 20 % de las lecturas antes de la base de datos.',
     concept: 'Motor de búsqueda y análisis de texto completo, administrado.',
   },
   ses: {
@@ -618,7 +618,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'comun',
     art: 'carta-ses',
     capacityText: '—',
-    effect: 'Cumple «correos». Ojo: empieza en sandbox (configura «Acceso a producción»).',
+    effect: 'Envía correos a tus usuarios.',
     concept: 'Envío de correo electrónico a escala. Las cuentas nuevas empiezan en sandbox.',
   },
   bedrock: {
@@ -631,7 +631,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'rara',
     art: 'carta-bedrock',
     capacityText: 'Sin capacidad propia',
-    effect: 'Cumple «IA» pagando por uso. No atiende solicitudes solo: tu cómputo lo llama.',
+    effect: 'Cobra por uso y no atiende solicitudes solo: lo llama tu cómputo.',
     concept: 'Modelos de IA generativa por API, sin administrar GPUs; se paga por tokens.',
   },
   eks: {
@@ -644,7 +644,7 @@ export const CARDS: Record<CardId, CardDef> = {
     rarity: 'rara',
     art: 'carta-eks',
     capacityText: '150k (450k con ALB)',
-    effect: 'Kubernetes: con ALB escala hasta 450k (0,15 por mil extra) y reparte en varias AZ. Caro: pagas el clúster.',
+    effect: '150k, o hasta 450k detrás de un ALB. Pagas el clúster aunque esté ocioso.',
     concept: 'Kubernetes administrado: AWS opera el plano de control, que se cobra por hora y por clúster.',
   },
   compute_optimizer: {

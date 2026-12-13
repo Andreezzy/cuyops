@@ -338,6 +338,7 @@ export function simulateDay(ctx: DayContext): DayResult {
     serviceUp = false
   }
   if (regionDown) serviceUp = false
+  if (serviceUp && !isStatic && board.borde.length === 0) notes.push('expuesto')
 
   // ---- Colapso ----
   const collapsed =

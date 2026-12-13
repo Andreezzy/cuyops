@@ -127,8 +127,8 @@ export function generateContract(
   if (deckId === 'fintech' && act >= 2 && !requirements.includes('cumplimiento')) {
     requirements.push('cumplimiento')
   }
-  const requiredLayers: Layer[] =
-    client.kind === 'estatico' ? ['borde', 'datos'] : ['borde', 'computo', 'datos']
+  // La Entrada (balanceador, API, CDN) es opcional: un servidor o un bucket pueden atender directo a internet.
+  const requiredLayers: Layer[] = client.kind === 'estatico' ? ['datos'] : ['computo', 'datos']
   const picked = pickCondition(rng, act, index, boss, client.kind, requirements)
 
   return {
