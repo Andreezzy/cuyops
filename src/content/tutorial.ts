@@ -10,6 +10,7 @@ export type TipId =
   | 'aviso'
   | 'escalar'
   | 'segundo_despliegue'
+  | 'tipo_ec2'
   | 'revision'
   | 'tienda'
   | 'equipo'
@@ -26,7 +27,10 @@ export interface TipDef {
   at: 'left' | 'right' | 'bottom'
 }
 
-/** Semilla y mazo de la partida del tutorial (primer cliente con un DROP TABLE que su RDS con PITR defiende). */
+/**
+ * Semilla y mazo de la partida del tutorial: el primer cliente trae un DROP TABLE el día 3 (CloudWatch
+ * lo avisa; sin PITR te golpea y la revisión enseña la defensa) y un phishing el día 5 (MFA en IAM).
+ */
 export const TUTORIAL_SEED = 'TUTO0'
 export const TUTORIAL_DECK = 'corporativo'
 
@@ -78,6 +82,13 @@ export const TIPS: TipDef[] = [
     title: 'Un aviso en el pronóstico',
     text: 'El ⚠ es un evento que viene. Lo ves porque CloudWatch (problemas operativos) o GuardDuty (amenazas de seguridad) está en tu tablero. Pasa el mouse encima para ver cuál es y prepara su defensa.',
     target: '.daychart',
+    at: 'left',
+  },
+  {
+    id: 'tipo_ec2',
+    title: 'Configura tu EC2',
+    text: 'El botón «m ⇄» de tu EC2 cambia el tipo de instancia: t es más barata ($8/día) pero se queda sin CPU tras un día de mucha demanda. En la tienda desbloqueas tipos potentes (c, r, i, g) y los interruptores Spot y Multi-AZ, que también aparecen aquí.',
+    target: '.btn-type',
     at: 'left',
   },
   {
