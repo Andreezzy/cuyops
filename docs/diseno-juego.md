@@ -791,4 +791,4 @@ Implementado y con diferencias respecto de la propuesta:
   - *Bolsa de empleo* (búsqueda y usuarios; actos 2 y 3).
 - **Eventos nuevos (2):** *Sigues en el sandbox de SES* (facturación y soporte) y *Cuota de tokens agotada* (tecnología). En total son 24 eventos.
 - **Balance (bot, 300 partidas por mazo):** gana el 22 % con Startup, el 26 % con Corporativo y el 8 % con Fintech. El ejemplo de referencia no cambia: $611,6 y $171,1.
-- **Arte:** las 14 cartas nuevas de la v5 (las 7 de la Fase A y las 7 de esta fase) todavía usan la ilustración de su capa.
+- **Arte:** las 14 cartas nuevas de la v5 tienen ilustración propia generada con Gemini (prompts en `assets/ASSETS.md`).

@@ -45,6 +45,26 @@ Los originales van en `assets/raw/`, que está fuera de git.
 
 **Nota para los jefes:** con prompts detallados Gemini genera escenas que se vuelven ruido a 64 px. Lo que funcionó fue pedir *"bold, simple pixel art boss icon readable at 64x64 pixels, few large shapes, thick dark outline"* con un solo sujeto. Por ejemplo, Black Friday quedó como "una bolsa de compras monstruo enojada con etiqueta de precio, rodeada de tres carritos".
 
+## Cartas nuevas de la v5 (fases A y C)
+Mismo Cuy de Guardia de cuerpo entero. Primer prompt: el prefijo común + *"Full body character: a cute chubby Peruvian guinea pig mascot with brown and white patches, wearing black headphones with a microphone and a small pager on its belt."* Los siguientes, en el mismo chat: *"Generate a new image in exactly the same style with the same guinea pig mascot (full body, headphones, pager, compact square composition, solid flat magenta background #FF00FF, no text). Pose: …"*. Pedir *compact square composition* evita que el objeto ocupe todo y el cuy quede diminuto.
+
+| Archivo final | Pose |
+|---|---|
+| `carta-secretsmanager.webp` | Holds a small locked steel safe box with a golden key in the keyhole, a small circular arrow floating above the safe. |
+| `carta-shield.webp` | Holds up a huge glowing golden round shield, many tiny red arrows bounce off it. |
+| `carta-inspector.webp` | Wears a white lab coat and points a scanner with a green beam at a small server box where a tiny bug is found. |
+| `carta-awsconfig.webp` | Holds a clipboard with green check marks and one red cross, next to an old camera on a tripod taking a snapshot of a big gear. |
+| `carta-backup.webp` | Pushes a hand truck carrying a stack of identical blue storage boxes, a circular arrow above. |
+| `carta-ssm.webp` | Points a glowing retro remote control at a small server tower a few steps away, a dotted sparkle line and no cables. |
+| `carta-vpc-endpoint.webp` | Miner helmet with a lamp, holds a short metal pipe like a mini tunnel under one arm, a small blue bucket at its feet. |
+| `carta-aurora.webp` | Stands next to a glowing database cylinder with green and purple northern lights above and three tiny copies around. |
+| `carta-opensearch.webp` | Stands on a pile of documents looking through binoculars, a yellow spotlight searching the papers. |
+| `carta-ses.webp` | Pulls the lever of a retro letter-sending machine, three envelopes with tiny wings fly out. |
+| `carta-bedrock.webp` | Small purple wizard hat, holds a glowing crystal ball with a tiny brain shape inside. |
+| `carta-eks.webp` | Sailor cap, guides a stack of three colorful shipping containers like a dock captain. |
+| `carta-compute-optimizer.webp` | A tailor measuring a small server box with a yellow tape measure, big scissors in the other paw. |
+| `carta-securityhub.webp` | Sits in a swivel chair in front of three little monitors with green and red dots, holding a round radar screen. |
+
 ## Jefes nuevos (v5)
 Prefijo: el general de pixel art más *"Bold, simple pixel art boss icon readable at 64x64 pixels, few large shapes, thick dark outline"* y *"no text, no letters, no numbers"*.
 
@@ -74,7 +94,7 @@ Cada personaje es un cuy distinto (pelaje y atuendo propios), en primer plano de
 
 **Descarga desde Gemini:** el botón «Download» del menú en el chat a veces solo abre el editor. Lo fiable es abrir la imagen en el editor, esperar unos 5 segundos y usar «⋯ → Download».
 
-**Estado:** 38 assets generados (25 anteriores, 10 retratos del Equipo y 3 jefes nuevos). Antes: 25 assets generados (15 iniciales + 10 de cartas: carta-ec2-t/m/c/r/i/g, carta-glacier, carta-macie, carta-codedeploy, carta-rds-proxy) y procesados en `public/assets/`. Los íconos por servicio quedan pendientes de decisión (ver `docs/rediseno-visual.md`).
+**Estado:** 52 assets generados (25 anteriores, 10 retratos del Equipo, 3 jefes nuevos y 14 cartas nuevas). Todas las cartas del juego tienen arte propio o el de su capa. Antes: 25 assets generados (15 iniciales + 10 de cartas: carta-ec2-t/m/c/r/i/g, carta-glacier, carta-macie, carta-codedeploy, carta-rds-proxy) y procesados en `public/assets/`. Los íconos por servicio quedan pendientes de decisión (ver `docs/rediseno-visual.md`).
 
 ## Créditos
 Assets generados con IA (Google Gemini) para este proyecto. Este proyecto no está afiliado a Amazon Web Services.
