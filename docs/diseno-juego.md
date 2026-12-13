@@ -732,7 +732,7 @@ Implementado y con diferencias respecto de la propuesta:
 - **Mazos** (actualizado tras la prueba de juego):
   - Base de todos: ALB, RDS, S3, SQS, IAM y CloudWatch, más 2 EC2: Startup con 2 EC2 t; Corporativo y Fintech con 1 EC2 m y 1 EC2 t.
   - Startup: $100 y créditos de startup.
-  - Corporativo: $150, +1 cupo de Seguridad y RDS con PITR.
+  - Corporativo: $150, +1 cupo de Seguridad y RDS con PITR. *(Reemplazado: ver la nota sobre mazos iguales en `docs/decisiones.md`.)*
   - Fintech: $100, KMS, CloudTrail, RDS cifrada y pago ×1,3.
 - **Mano** de 6 cartas.
 - **Balance:**

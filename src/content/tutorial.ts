@@ -27,7 +27,10 @@ export interface TipDef {
   at: 'left' | 'right' | 'bottom'
 }
 
-/** Semilla y mazo de la partida del tutorial (primer cliente con un DROP TABLE que su RDS con PITR defiende). */
+/**
+ * Semilla y mazo de la partida del tutorial: el primer cliente trae un DROP TABLE el día 3 (CloudWatch
+ * lo avisa; sin PITR te golpea y la revisión enseña la defensa) y un phishing el día 5 (MFA en IAM).
+ */
 export const TUTORIAL_SEED = 'TUTO0'
 export const TUTORIAL_DECK = 'corporativo'
 

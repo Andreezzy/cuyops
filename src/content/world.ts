@@ -492,46 +492,47 @@ export interface DeckDef {
 
 export const deckCardId = (card: DeckCard): CardId => (typeof card === 'string' ? card : card.id)
 
-/** Arquitectura clásica con la que empiezan todos: serverless se descubre en la tienda. */
-const CLASSIC: DeckCard[] = ['alb', 's3', 'sqs', 'iam', 'cloudwatch']
-
-/** EC2 que ya empieza en tipo t (la barata); con «m ⇄» se cambia en el tablero. */
+/**
+ * Todos empiezan con la misma arquitectura base, sin configuraciones: lo que se mejora se compra
+ * en la tienda. El mazo solo cambia la caja inicial y una ventaja.
+ */
 const EC2_T: DeckCard = { id: 'ec2', cfg: ['tipo_t'] }
+const BASE_DECK: DeckCard[] = ['alb', EC2_T, EC2_T, 'rds', 's3', 'sqs', 'iam', 'cloudwatch']
 
 export const DECKS: Record<DeckId, DeckDef> = {
   startup: {
     id: 'startup',
     name: 'Startup',
     emoji: '🚀',
-    description: 'Arquitectura clásica con 2 EC2 t (baratas), caja chica y Créditos de startup.',
-    cards: [...CLASSIC, EC2_T, EC2_T, 'rds'],
+    description: 'Caja chica, pero con Créditos de startup: +$40 en cada uno de los 3 primeros contratos.',
+    cards: BASE_DECK,
     cash: 100,
     practices: ['startup_credits'],
     extraSecuritySlot: false,
     valueMult: 1,
-    difficulty: 'Fácil',
+    difficulty: 'Normal',
   },
   corporativo: {
     id: 'corporativo',
     name: 'Corporativo',
     emoji: '🏢',
-    description: 'Más caja, +1 cupo de Seguridad y su RDS ya tiene backup con PITR.',
-    cards: [...CLASSIC, 'ec2', EC2_T, { id: 'rds', cfg: ['pitr'] }],
+    description: 'Más caja y +1 cupo de Seguridad para desplegar más controles.',
+    cards: BASE_DECK,
     cash: 150,
     practices: [],
     extraSecuritySlot: true,
     valueMult: 1,
-    difficulty: 'Normal',
+    difficulty: 'Fácil',
   },
   fintech: {
     id: 'fintech',
     name: 'Fintech',
     emoji: '🏦',
-    description: 'Con KMS, CloudTrail y RDS cifrada. Paga ×1,3, pero desde el acto 2 todos piden cumplimiento.',
-    cards: [...CLASSIC, 'ec2', EC2_T, { id: 'rds', cfg: ['cifrado'] }, 'kms', 'cloudtrail'],
-    cash: 100,
+    description: 'Sus clientes pagan ×1,3, pero desde el acto 2 todos piden cumplimiento (KMS + CloudTrail).',
+    cards: BASE_DECK,
+    cash: 120,
     practices: [],
-    extraSecuritySlot: true,
+    extraSecuritySlot: false,
     valueMult: 1.3,
     difficulty: 'Difícil',
   },

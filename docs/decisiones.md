@@ -78,3 +78,9 @@
 - **Botón de silencio** en la barra superior («♪ Sí / ♪ No») y casilla «Sonido» en la portada; se guarda en `localStorage` (`cuyops-sonido`). El contexto de audio se crea con el primer clic, como exigen los navegadores.
 - **El tipo t está disponible desde el inicio** (13 dic, prueba de juego: «tengo EC2 m y no puedo bajarle»). Toda EC2 del tablero muestra el botón «m ⇄» desde el primer contrato para bajar a la instancia barata; en la tienda solo se desbloquean los tipos potentes (c, r, i, g). Un consejo del cuy señala el botón la primera vez.
 - **Mazos iniciales con EC2 t** (13 dic, prueba de juego: «¿no deberíamos comenzar con el tipo t?»). En el acto 1 la demanda ronda 50k por día y dos EC2 m (200k) era pagar de más. Startup empieza con 2 EC2 t; Corporativo y Fintech, con 1 EC2 m y 1 EC2 t. Para compensar, la meta del acto 1 sube a 0,8 / 0,95 / 1,4. Bot (300 partidas): Startup 20 %, Corporativo 20 %, Fintech 2 %.
+- **Todos los mazos empiezan con la misma arquitectura base** (13 dic, prueba de juego: el mazo no debe decidir qué instancias «puedes pagar»). Todos traen ALB, 2 EC2 t, RDS, S3, SQS, IAM y CloudWatch, sin configuraciones; lo que se mejora se compra en la tienda. El mazo solo cambia la caja y una ventaja:
+  - Startup: $100 y Créditos de startup.
+  - Corporativo: $150 y +1 cupo de Seguridad.
+  - Fintech: $120 y pago ×1,3, con cumplimiento obligatorio desde el acto 2.
+  - Bot (300 partidas): Corporativo 20 % (Fácil), Startup 17 % (Normal), Fintech 3 % (Difícil).
+  - En el tutorial, el DROP TABLE del día 3 ahora golpea (la RDS ya no trae PITR) y la revisión enseña la defensa.
