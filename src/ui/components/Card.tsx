@@ -20,6 +20,8 @@ interface CardProps {
   footer?: ReactNode
   /** Botón pequeño en la esquina superior derecha (por ejemplo, la × del tablero). */
   corner?: ReactNode
+  /** Botón pequeño en la esquina inferior derecha (por ejemplo, cambiar el tipo de una EC2). */
+  action?: ReactNode
   layoutId?: string
 }
 
@@ -35,6 +37,7 @@ export function Card({
   onClick,
   footer,
   corner,
+  action,
   layoutId,
 }: CardProps) {
   const id = effectiveId(baseId, cfg)
@@ -130,6 +133,7 @@ export function Card({
         <div className="card-button">{body}</div>
       )}
       {corner && <div className="card-corner">{corner}</div>}
+      {action && <div className="card-action">{action}</div>}
       {footer && <div className="card-footer">{footer}</div>}
     </motion.div>
   )

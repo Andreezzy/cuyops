@@ -14,7 +14,10 @@ export interface ConfigDef {
   fixed: number
   rarity: Exclude<Rarity, 'inicial'>
   pillar: Pillar | null
-  /** Solo una configuración de cada grupo por carta (por ejemplo, el tipo de instancia). */
+  /**
+   * Tipo de instancia: no ocupa ranura. Comprarlo lo desbloquea para todas las EC2 y cada una
+   * elige su tipo en el tablero (en AWS se cambia deteniendo e iniciando la instancia).
+   */
   group?: 'tipo'
   /** Necesita otra configuración ya puesta en la misma carta. */
   requires?: ConfigId
@@ -37,7 +40,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'comun',
     pillar: 'costos',
     group: 'tipo',
-    effect: 'La EC2 pasa a ser EC2 t: cuesta $8/día, pero sin créditos de CPU rinde 40k.',
+    effect: 'Desbloquea el tipo t para todas tus EC2: $8/día, pero sin créditos de CPU rinde 40k. Lo eliges en el tablero.',
     niche: 'Las instancias T acumulan créditos de CPU cuando están tranquilas y los gastan en ráfagas.',
   },
   tipo_c: {
@@ -49,7 +52,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'poco_comun',
     pillar: 'rendimiento',
     group: 'tipo',
-    effect: 'La EC2 pasa a ser EC2 c: 200k de capacidad por $34/día.',
+    effect: 'Desbloquea el tipo c para todas tus EC2: 200k por $34/día. Lo eliges en el tablero.',
     niche: 'Las instancias C dan más CPU por dólar para cargas intensivas de cómputo.',
   },
   tipo_r: {
@@ -61,7 +64,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'poco_comun',
     pillar: 'rendimiento',
     group: 'tipo',
-    effect: 'La EC2 pasa a ser EC2 r: tu capa de Datos atiende ×1,5.',
+    effect: 'Desbloquea el tipo r para todas tus EC2: la capa de Datos atiende ×1,5. Lo eliges en el tablero.',
     niche: 'Las instancias R tienen mucha RAM para bases de datos y cachés en memoria.',
   },
   tipo_i: {
@@ -73,7 +76,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'poco_comun',
     pillar: 'rendimiento',
     group: 'tipo',
-    effect: 'La EC2 pasa a ser EC2 i: cumple «analítica» sin Athena.',
+    effect: 'Desbloquea el tipo i para todas tus EC2: cumple «analítica» sin Athena. Lo eliges en el tablero.',
     niche: 'Las instancias I traen discos NVMe locales muy rápidos.',
   },
   tipo_g: {
@@ -85,7 +88,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'rara',
     pillar: 'rendimiento',
     group: 'tipo',
-    effect: 'La EC2 pasa a ser EC2 g: cara y con poca capacidad, pero cumple «IA».',
+    effect: 'Desbloquea el tipo g para todas tus EC2: GPU cara y con poca capacidad que cumple «IA». Lo eliges en el tablero.',
     niche: 'Las instancias G llevan GPU para inferencia de modelos de IA, gráficos y video.',
   },
   multi_az: {
@@ -438,6 +441,9 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
 
 export const CONFIG_IDS = Object.keys(CONFIGS) as ConfigId[]
 
+/** Tipos de instancia en el orden en que se recorren en el tablero (null = tipo m, el de base). */
+export const TYPE_IDS: ConfigId[] = ['tipo_t', 'tipo_c', 'tipo_r', 'tipo_i', 'tipo_g']
+
 /** Tipo de instancia → carta de EC2 equivalente (para la simulación y el arte). */
 export const TYPE_CARD: Partial<Record<ConfigId, CardId>> = {
   tipo_t: 'ec2_t',
@@ -472,8 +478,9 @@ export function configBlocker(
   const cfg = card.cfg ?? []
   if (!def.cards.includes(card.id)) return 'No aplica a este servicio'
   if (cfg.includes(configId)) return 'Ya la tiene'
+  if (def.group === 'tipo') return 'Se elige en el tablero'
   if (def.onlyNew && !fromShopCard) return 'Solo al crear el recurso'
-  if (cfg.length >= CONFIG_SLOTS) return 'Sin ranuras libres'
+  if (cfg.filter((c) => CONFIGS[c].group !== 'tipo').length >= CONFIG_SLOTS) return 'Sin ranuras libres'
   if (def.group && cfg.some((c) => CONFIGS[c].group === def.group)) return 'Ya tiene un tipo'
   if (def.requires && !cfg.includes(def.requires)) return `Requiere ${CONFIGS[def.requires].name}`
   return null

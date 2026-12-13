@@ -22,6 +22,7 @@ interface GameStore {
   continueReview: () => void
   buy: (index: number) => void
   buyConfig: (index: number, uid: string) => void
+  changeType: (uid: string) => void
   fire: (id: TeamId) => void
   sell: (id: PracticeId) => void
   removeCard: (uid: string) => void
@@ -61,6 +62,7 @@ export const useGame = create<GameStore>()(
         continueReview: () => update(engine.continueAfterReview),
         buy: (index) => update((r) => engine.buy(r, index)),
         buyConfig: (index, uid) => update((r) => engine.buyConfig(r, index, uid)),
+        changeType: (uid) => update((r) => engine.changeInstanceType(r, uid)),
         fire: (id) => update((r) => engine.fireTeam(r, id)),
         sell: (id) => update((r) => engine.sellPractice(r, id)),
         removeCard: (uid) => update((r) => engine.removeCard(r, uid)),
@@ -71,9 +73,17 @@ export const useGame = create<GameStore>()(
     },
     {
       name: 'cuyops',
-      // v6: el Equipo. Las partidas guardadas con versiones anteriores se descartan.
-      version: 6,
-      migrate: () => ({ run: null }),
+      // v7: los tipos de EC2 se desbloquean para todas las instancias y se eligen en el tablero.
+      version: 7,
+      migrate: (persisted, version) => {
+        const saved = persisted as { run?: RunState | null } | null
+        // v6 → v7: los tipos ya puestos en una carta quedan desbloqueados. Versiones anteriores se descartan.
+        if (version === 6 && saved?.run) {
+          const types = saved.run.deck.flatMap((c) => (c.cfg ?? []).filter((x) => x.startsWith('tipo_')))
+          return { run: { ...saved.run, unlockedTypes: [...new Set(types)] } }
+        }
+        return { run: null }
+      },
       partialize: (state) => ({ run: state.run }),
     },
   ),

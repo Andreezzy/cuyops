@@ -2284,3 +2284,26 @@ button.card-button:disabled {
   margin-top: auto;
   box-shadow: 0 -8px 0 var(--panel);
 }
+
+/* Cambiar el tipo de una EC2 en el tablero. */
+.card-action {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  z-index: 2;
+}
+.btn-type {
+  font-family: var(--num);
+  font-size: 0.85rem;
+  line-height: 1;
+  padding: 2px 5px;
+  color: var(--ink);
+  background: var(--l-computo);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  cursor: pointer;
+}
+.btn-type:hover,
+.btn-type:focus-visible {
+  background: var(--gold);
+}

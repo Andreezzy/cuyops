@@ -490,6 +490,8 @@ export interface RunState {
   incidentLog: IncidentRecord[]
   /** El Equipo (máximo 5). */
   team: TeamId[]
+  /** Tipos de instancia de EC2 desbloqueados (cada EC2 elige el suyo en el tablero). */
+  unlockedTypes: ConfigId[]
   /** Satisfacción acumulada por el Cuy de producción. */
   cuyStacks: number
 }

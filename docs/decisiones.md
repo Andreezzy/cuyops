@@ -63,3 +63,10 @@
 - **Botón «Tutorial» en la portada:** reinicia los consejos y empieza la semilla `TUTO0` con el mazo Corporativo. El primer cliente trae un DROP TABLE el día 3 (su RDS con PITR lo defiende y CloudWatch lo avisa) y un phishing el día 5 (golpea si IAM no tiene MFA).
 - **Casilla «Consejos del cuy»** para activarlos o desactivarlos, y botón «Saltar consejos» en cada globo.
 - **Arreglo:** el botón Desplegar queda fijo al fondo del panel de pronóstico; en pantallas de 728 px de alto quedaba cortado.
+
+## 2026-12-13 · Tipos de EC2 desbloqueables
+
+- **Problema (prueba de juego):** el tipo de instancia era una configuración permanente de la carta. Una EC2 pasada a tipo c quedaba cara para siempre, aunque el siguiente cliente fuera chico.
+- **Cambio:** comprar un tipo (t, c, r, i o g) lo **desbloquea para todas las EC2**. En el tablero, cada EC2 tiene un botón para recorrer m y los tipos desbloqueados, y el mazo recuerda la última elección. El tipo ya no ocupa una de las 2 ranuras de configuración.
+- **Exactitud:** en AWS el tipo de instancia se elige según la carga y se puede cambiar deteniendo e iniciando la instancia.
+- **Partidas guardadas (v6 → v7):** los tipos que ya estaban puestos en una carta quedan desbloqueados.
