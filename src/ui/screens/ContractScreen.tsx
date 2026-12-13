@@ -197,22 +197,22 @@ function ContractPanel({ run }: { run: RunState }) {
       <ConditionBox contract={contract} />
       <SecurityHubBox run={run} />
       <dl className="facts">
-        <dt>Pago</dt>
-        <dd className="num">{fmtMoney(contract.valuePerK)} / mil</dd>
+        <dt>Tarifa</dt>
+        <dd>
+          <span className="num gold">{fmtMoney(contract.valuePerK)}</span> por cada mil solicitudes atendidas
+        </dd>
         <dt>Tipo</dt>
         <dd>{contract.kind === 'estatico' ? 'Sitio estático' : 'App dinámica'}</dd>
-        <dt>Capas</dt>
-        <dd>{contract.requiredLayers.map((l) => LAYER_INFO[l].name).join(', ')}</dd>
       </dl>
-      <h3>Requisitos</h3>
+      <h3>Lo que pide el cliente</h3>
       {contract.requirements.length === 0 && <p className="muted">Ninguno.</p>}
       <ul className="reqs">
         {contract.requirements.map((req) => {
           const met = isRequirementMet(req, board)
           return (
             <li key={req} className={met ? 'met' : 'unmet'}>
-              <span className="req-mark">{met ? '✓' : '✗'}</span> {REQUIREMENTS[req].name}
-              <span className="muted"> · {REQUIREMENTS[req].how}</span>
+              <span className="req-mark">{met ? '✓' : '✗'}</span> <strong>{REQUIREMENTS[req].name}:</strong>{' '}
+              <span className="muted">{REQUIREMENTS[req].need}</span>
             </li>
           )
         })}
@@ -221,8 +221,10 @@ function ContractPanel({ run }: { run: RunState }) {
             <span className="req-mark">
               {isRequirementMet(contract.extraRequirement, board) ? '✓' : '✗'}
             </span>{' '}
-            {REQUIREMENTS[contract.extraRequirement].name}
-            <span className="muted"> · desde el día {contract.conditionDay + 1}</span>
+            <strong>{REQUIREMENTS[contract.extraRequirement].name}:</strong>{' '}
+            <span className="muted">
+              {REQUIREMENTS[contract.extraRequirement].need} Desde el día {contract.conditionDay + 1}.
+            </span>
           </li>
         )}
       </ul>

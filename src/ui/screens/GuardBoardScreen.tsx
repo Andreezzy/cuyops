@@ -100,8 +100,8 @@ function Offer({ contract, safe, onChoose }: { contract: Contract; safe: boolean
       <div className="offer-name">{contract.name}</div>
       <p className="muted small">{contract.description}</p>
       <dl className="facts">
-        <dt>Pago</dt>
-        <dd>{fmtMoney(contract.valuePerK)}/mil</dd>
+        <dt>Tarifa</dt>
+        <dd title="Lo que te pagan por cada mil solicitudes que atiendes">{fmtMoney(contract.valuePerK)} por mil solicitudes</dd>
         <dt>Demanda</dt>
         <dd>
           ~{fmtK(total / contract.demand.length)}/día · {SHAPE_LABEL[contract.shape]}
@@ -113,7 +113,7 @@ function Offer({ contract, safe, onChoose }: { contract: Contract; safe: boolean
       {contract.condition && <ConditionBox contract={contract} />}
       <div className="chips">
         {contract.requirements.map((r) => (
-          <span key={r} className="chip">
+          <span key={r} className="chip" title={REQUIREMENTS[r].need}>
             {REQUIREMENTS[r].name}
           </span>
         ))}
@@ -140,7 +140,7 @@ export function ConditionBox({ contract }: { contract: Contract }) {
   const def = CONDITIONS[contract.condition]
   let detail = ''
   if (contract.condition === 'cambio_requisitos' && contract.extraRequirement) {
-    detail = ` Pedirá «${REQUIREMENTS[contract.extraRequirement].name}» (${REQUIREMENTS[contract.extraRequirement].how}).`
+    detail = ` Pedirá «${REQUIREMENTS[contract.extraRequirement].name}»: ${REQUIREMENTS[contract.extraRequirement].need.toLowerCase()}`
   }
   return (
     <div className="condition-box" title={def.concept}>
