@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CARDS } from '../../content/cards.ts'
 import { CONFIGS, TYPE_CARD, TYPE_ROLE, TYPE_SUMMARY, effectiveId } from '../../content/configs.ts'
 import { INCIDENTS } from '../../content/incidents.ts'
-import { BALANCE, BOSSES, COMBOS, REQUIREMENTS } from '../../content/world.ts'
+import { BALANCE, BOSSES, COMBOS, CONDITIONS, REQUIREMENTS } from '../../content/world.ts'
 import * as engine from '../../engine/run.ts'
 import { cardCounter, effectiveBoard, isRequirementMet } from '../../engine/simulate.ts'
 import { LAYERS, PILLARS, type ConfigId, type DayResult, type RunState } from '../../engine/types.ts'
@@ -189,7 +189,6 @@ function ContractPanel({ run }: { run: RunState }) {
           <div>
             <strong>{BOSSES[contract.boss].name}</strong>
             <p>{BOSSES[contract.boss].rule}</p>
-            <p className="muted small">Contramedidas: {BOSSES[contract.boss].counters}</p>
           </div>
         </div>
       )}
@@ -362,6 +361,12 @@ function advice(run: RunState, preview: DayResult | null): { mood: CuyMood; say:
   if (preview.unmet[0]) {
     const req = REQUIREMENTS[preview.unmet[0]]
     return { mood: 'normal', say: `El cliente pide «${req.name}»: ${req.how}.` }
+  }
+  // Las contramedidas de jefes y condiciones solo se revelan pagando soporte.
+  const { boss, condition } = run.contract
+  if (boss) return { mood: 'casco', say: `Contra «${BOSSES[boss].name}» sirven: ${BOSSES[boss].counters}.` }
+  if (condition && condition !== 'cambio_requisitos') {
+    return { mood: 'normal', say: `Para «${CONDITIONS[condition].name}» sirven: ${CONDITIONS[condition].counters}.` }
   }
   if (preview.lost > 0.5) return { mood: 'panico', say: 'No alcanza la capacidad para el próximo día.' }
   if (preview.notes.includes('ocioso')) return { mood: 'dormido', say: 'Mucha capacidad ociosa… estás pagando de más.' }

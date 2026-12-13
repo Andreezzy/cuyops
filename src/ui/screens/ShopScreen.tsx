@@ -49,8 +49,7 @@ export function ShopScreen({ run }: { run: RunState }) {
               <Sprite name={`jefe-${boss}`} fallback="cuy-panico" size={48} />
               <p>
                 {nextIndex === 2 ? 'Próximo contrato' : `Jefe del acto ${nextAct}`}:{' '}
-                <strong>{BOSSES[boss].name}</strong>. {BOSSES[boss].rule}{' '}
-                <span className="muted">Contra: {BOSSES[boss].counters}.</span>
+                <strong>{BOSSES[boss].name}</strong>. {BOSSES[boss].rule}
               </p>
             </div>
           )}

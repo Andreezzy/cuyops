@@ -571,7 +571,6 @@ export function CatalogScreen() {
                         </div>
                       </div>
                       <p>{def.rule}</p>
-                      <p className="small pos">Contra: {def.counters}</p>
                       <p className="small muted">{def.concept}</p>
                     </article>
                   )

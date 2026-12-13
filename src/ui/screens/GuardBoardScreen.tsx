@@ -150,7 +150,6 @@ export function ConditionBox({ contract }: { contract: Contract }) {
         {def.effect}
         {detail}
       </span>
-      <span className="muted small">Contra: {def.counters}</span>
     </div>
   )
 }
