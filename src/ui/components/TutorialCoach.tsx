@@ -34,7 +34,8 @@ function applies(id: TipId, run: RunState, simDays: DayResult[] | null): boolean
         Array.from({ length: TOTAL_DAYS }, (_, d) => d).some((d) => !round.days[d] && incidentRevealed(run, d))
       )
     case 'tipo_ec2':
-      return inContract && round.board.computo.some((c) => c.id === 'ec2')
+      // Sale cuando el panel de colocación está abierto (su `target` debe existir en pantalla).
+      return run.phase === 'contrato' && !simDays
     case 'segundo_despliegue':
       return inContract && round.deployIndex === 1
     case 'escalar':

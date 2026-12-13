@@ -443,60 +443,84 @@ export function previewDay(state: RunState): DayResult | null {
   })
 }
 
-// ---------- Tipo de instancia ----------
+// ---------- Configurar al colocar ----------
 
-/** Siguiente tipo para una EC2 del tablero: m → tipos desbloqueados en orden → m. */
-export function nextInstanceType(state: RunState, card: CardInstance): ConfigId | null {
-  const available = TYPE_IDS.filter((t) => BASE_TYPES.includes(t) || state.unlocked.includes(t))
-  const options: (ConfigId | null)[] = [null, ...available]
-  const current = card.cfg?.find((c) => CONFIGS[c].group === 'tipo') ?? null
-  return options[(options.indexOf(current) + 1) % options.length] ?? null
+/** Lo que se elige al colocar una carta: tipo de instancia (EC2) e interruptores (Spot, Multi-AZ). */
+export interface PlacementChoice {
+  type: ConfigId | null
+  toggles: ConfigId[]
 }
 
-export function canChangeType(state: RunState, uid: string): boolean {
-  if (state.phase !== 'contrato' || state.round.deployIndex >= BALANCE.deploys) return false
-  return LAYERS.some((layer) => state.round.board[layer].some((c) => c.uid === uid && c.id === 'ec2'))
+export interface PlacementOptions {
+  /** Tipos de EC2 (null = m) con su disponibilidad; null si la carta no es una EC2. */
+  types: { id: ConfigId | null; available: boolean }[] | null
+  /** Interruptores desbloqueados que admite la carta. */
+  toggles: ConfigId[]
 }
 
-/** Cambia el tipo de una EC2 del tablero (el mazo recuerda la elección para el próximo contrato). */
-export function changeInstanceType(state: RunState, uid: string): RunState {
-  if (!canChangeType(state, uid)) return state
-  const card = state.round.board.computo.find((c) => c.uid === uid)
-  if (!card) return state
-  const next = nextInstanceType(state, card)
-  const retype = (c: CardInstance): CardInstance => {
-    if (c.uid !== uid) return c
-    const rest = (c.cfg ?? []).filter((x) => CONFIGS[x].group !== 'tipo')
-    const cfg = next ? [next, ...rest] : rest
-    return cfg.length > 0 ? { ...c, cfg } : { uid: c.uid, id: c.id }
+export function placementOptions(state: RunState, card: CardInstance): PlacementOptions {
+  const types =
+    card.id === 'ec2'
+      ? [null, ...TYPE_IDS].map((id) => ({
+          id,
+          available: id === null || BASE_TYPES.includes(id) || state.unlocked.includes(id),
+        }))
+      : null
+  const toggles = TOGGLE_IDS.filter((t) => state.unlocked.includes(t) && CONFIGS[t].cards.includes(card.id))
+  return { types, toggles }
+}
+
+/** ¿La carta tiene algo que elegir antes de colocarla? */
+export function needsChoice(state: RunState, card: CardInstance): boolean {
+  const options = placementOptions(state, card)
+  return options.types !== null || options.toggles.length > 0
+}
+
+/** La elección actual de una carta (lo que ya trae puesto). */
+export function currentChoice(card: CardInstance): PlacementChoice {
+  return {
+    type: card.cfg?.find((c) => CONFIGS[c].group === 'tipo') ?? null,
+    toggles: (card.cfg ?? []).filter((c) => CONFIGS[c].toggle === true),
   }
+}
+
+/** La carta con la elección aplicada; ignora lo que no esté desbloqueado o no aplique. */
+export function withChoice(state: RunState, card: CardInstance, choice: PlacementChoice): CardInstance {
+  const options = placementOptions(state, card)
+  const keep = (card.cfg ?? []).filter((c) => CONFIGS[c].group !== 'tipo' && !CONFIGS[c].toggle)
+  const type =
+    options.types?.some((t) => t.id === choice.type && t.available) && choice.type ? [choice.type] : []
+  const toggles = choice.toggles.filter((t) => options.toggles.includes(t))
+  const cfg = [...type, ...keep, ...toggles]
+  return cfg.length > 0 ? { ...card, cfg } : { uid: card.uid, id: card.id }
+}
+
+/** ¿Se puede reconfigurar esta carta ahora (en la mano o en el tablero, antes de desplegar)? */
+export function canConfigure(state: RunState, uid: string): boolean {
+  if (state.phase !== 'contrato' || state.round.deployIndex >= BALANCE.deploys) return false
+  const card =
+    state.round.hand.find((c) => c.uid === uid) ??
+    LAYERS.flatMap((layer) => state.round.board[layer]).find((c) => c.uid === uid)
+  return !!card && needsChoice(state, card)
+}
+
+/** Aplica la elección a la carta donde esté (mano o tablero); el mazo la recuerda para el próximo contrato. */
+export function configureCard(state: RunState, uid: string, choice: PlacementChoice): RunState {
+  if (!canConfigure(state, uid)) return state
+  const apply = (c: CardInstance) => (c.uid === uid ? withChoice(state, c, choice) : c)
+  const board = { ...state.round.board }
+  for (const layer of LAYERS) board[layer] = board[layer].map(apply)
   return {
     ...state,
-    deck: state.deck.map(retype),
-    round: { ...state.round, board: { ...state.round.board, computo: state.round.board.computo.map(retype) } },
+    deck: state.deck.map(apply),
+    round: { ...state.round, hand: state.round.hand.map(apply), board },
   }
 }
 
-/** Interruptores (Spot, Multi-AZ) que esta carta del tablero puede activar o desactivar. */
-export function togglesFor(state: RunState, uid: string): ConfigId[] {
-  if (state.phase !== 'contrato' || state.round.deployIndex >= BALANCE.deploys) return []
-  const card = LAYERS.flatMap((layer) => state.round.board[layer]).find((c) => c.uid === uid)
-  if (!card) return []
-  return TOGGLE_IDS.filter((t) => state.unlocked.includes(t) && CONFIGS[t].cards.includes(card.id))
-}
-
-/** Activa o desactiva un interruptor en una carta del tablero (el mazo lo recuerda). */
-export function toggleConfig(state: RunState, uid: string, cfg: ConfigId): RunState {
-  if (!togglesFor(state, uid).includes(cfg)) return state
-  const flip = (c: CardInstance): CardInstance => {
-    if (c.uid !== uid) return c
-    const has = c.cfg?.includes(cfg) ?? false
-    const next = has ? (c.cfg ?? []).filter((x) => x !== cfg) : [...(c.cfg ?? []), cfg]
-    return next.length > 0 ? { ...c, cfg: next } : { uid: c.uid, id: c.id }
-  }
-  const board = { ...state.round.board }
-  for (const layer of LAYERS) board[layer] = board[layer].map(flip)
-  return { ...state, deck: state.deck.map(flip), round: { ...state.round, board } }
+/** Configura una carta de la mano y la coloca en el tablero en un solo paso. */
+export function placeConfigured(state: RunState, uid: string, choice: PlacementChoice): RunState {
+  if (!canPlace(state, uid)) return state
+  return placeCard(configureCard(state, uid, choice), uid)
 }
 
 // ---------- Deuda técnica y escalada de SLA ----------

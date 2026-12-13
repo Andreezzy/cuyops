@@ -3,7 +3,7 @@ import { allCards } from '../engine/simulate.ts'
 import { useGame } from '../store/game.ts'
 import { play } from './sound.ts'
 
-const BUTTONS = '.btn, .btn-x, .btn-type, .btn-toggle, .btn-mini'
+const BUTTONS = '.btn, .btn-x, .btn-mini, .place-type'
 
 /** Sonidos que dependen de cambios en la partida (colocar, desplegar, comprar, ganar…) y de los clics. */
 export function useGameSounds() {

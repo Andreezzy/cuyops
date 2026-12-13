@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CARDS } from '../../content/cards.ts'
-import { CONFIGS, TYPE_CARD } from '../../content/configs.ts'
+import { CONFIGS, TYPE_CARD, TYPE_ROLE, TYPE_SUMMARY, effectiveId } from '../../content/configs.ts'
 import { INCIDENTS } from '../../content/incidents.ts'
 import { BALANCE, BOSSES, COMBOS, REQUIREMENTS } from '../../content/world.ts'
 import * as engine from '../../engine/run.ts'
 import { cardCounter, effectiveBoard, isRequirementMet } from '../../engine/simulate.ts'
-import { LAYERS, PILLARS, type DayResult, type RunState } from '../../engine/types.ts'
+import { LAYERS, PILLARS, type ConfigId, type DayResult, type RunState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { Card } from '../components/Card.tsx'
 import { DayChart } from '../components/DayChart.tsx'
@@ -15,18 +15,161 @@ import { Cuy, Sprite, type CuyMood } from '../components/Sprite.tsx'
 import { ConditionBox } from './GuardBoardScreen.tsx'
 import { MixBar } from '../components/MixBar.tsx'
 import { isDebt } from '../../content/cards.ts'
-import { LAYER_INFO, PILLAR_INFO, fmtK, fmtMoney, fmtMult } from '../format.ts'
+import { LAYER_INFO, PILLAR_INFO, costLabel, fmtK, fmtMoney, fmtMult } from '../format.ts'
+
+/** Carta que se está configurando antes de colocarla (desde la mano) o antes de desplegar (en el tablero). */
+type Configuring = { uid: string; mode: 'colocar' | 'editar' } | null
 
 export function ContractScreen({ run }: { run: RunState }) {
   const simDays = useGame((s) => s.simDays)
+  const [configuring, setConfiguring] = useState<Configuring>(null)
   return (
     <div className="contract-screen">
       <ContractPanel run={run} />
-      <BoardView run={run} />
+      <BoardView run={run} onConfigure={(uid) => setConfiguring({ uid, mode: 'editar' })} />
       <SidePanel run={run} />
-      <HandView run={run} />
+      <HandView run={run} onConfigure={(uid) => setConfiguring({ uid, mode: 'colocar' })} />
+      <AnimatePresence>
+        {configuring && <PlacePanel run={run} target={configuring} onClose={() => setConfiguring(null)} />}
+      </AnimatePresence>
       <AnimatePresence>{simDays && <SimOverlay days={simDays} run={run} />}</AnimatePresence>
     </div>
+  )
+}
+
+/**
+ * Configurar una carta en pasos antes de colocarla: 1) tipo de instancia (EC2), 2) opciones
+ * desbloqueadas (Spot, Multi-AZ) y un resumen con la capacidad y el costo que tendrá.
+ */
+function PlacePanel({ run, target, onClose }: { run: RunState; target: NonNullable<Configuring>; onClose: () => void }) {
+  const placeWith = useGame((s) => s.placeWith)
+  const configure = useGame((s) => s.configure)
+  const card =
+    run.round.hand.find((c) => c.uid === target.uid) ??
+    LAYERS.flatMap((layer) => run.round.board[layer]).find((c) => c.uid === target.uid)
+  const [choice, setChoice] = useState<engine.PlacementChoice>(() =>
+    card ? engine.currentChoice(card) : { type: null, toggles: [] },
+  )
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  if (!card) return null
+  const options = engine.placementOptions(run, card)
+  const preview = engine.withChoice(run, card, choice)
+  const previewId = effectiveId(preview.id, preview.cfg)
+  const previewDef = CARDS[previewId]
+  const placing = target.mode === 'colocar'
+  const confirm = () => {
+    if (placing) placeWith(card.uid, choice)
+    else configure(card.uid, choice)
+    onClose()
+  }
+  const toggleOption = (t: ConfigId) =>
+    setChoice((cur) => ({
+      ...cur,
+      toggles: cur.toggles.includes(t) ? cur.toggles.filter((x) => x !== t) : [...cur.toggles, t],
+    }))
+  let step = 0
+  return (
+    <motion.div
+      className="place-backdrop"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <motion.div
+        className="px-panel place-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${placing ? 'Colocar' : 'Configurar'} ${CARDS[card.id].name}`}
+        initial={{ scale: 0.94, y: 12 }}
+        animate={{ scale: 1, y: 0 }}
+        exit={{ scale: 0.96, opacity: 0 }}
+      >
+        <div className="panel-title">{placing ? 'Colocar en el tablero' : 'Configurar antes de desplegar'}</div>
+
+        {options.types && (
+          <fieldset className="place-step">
+            <legend>
+              {++step}. Tipo de instancia
+            </legend>
+            <div className="place-types" role="radiogroup">
+              {options.types.map(({ id, available }) => {
+                const key = id ?? 'm'
+                const def = CARDS[id ? (TYPE_CARD[id] ?? 'ec2') : 'ec2']
+                const selected = choice.type === id
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={!available}
+                    className={`place-type ${selected ? 'is-selected' : ''}`}
+                    onClick={() => setChoice((cur) => ({ ...cur, type: id }))}
+                    title={available ? TYPE_SUMMARY[key] : 'Se desbloquea en la tienda'}
+                  >
+                    <b>{id ? CONFIGS[id].short : 'm'}</b>
+                    <span>{TYPE_ROLE[key]}</span>
+                    <span className="num">{def.capacityText.replace(' fija', '')}</span>
+                    <span className="num">${def.fixed}/día</span>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="small muted">
+              {TYPE_SUMMARY[choice.type ?? 'm']} En gris: se desbloquea en la tienda.
+            </p>
+          </fieldset>
+        )}
+
+        {options.toggles.length > 0 && (
+          <fieldset className="place-step">
+            <legend>{++step}. Opciones</legend>
+            {options.toggles.map((t) => {
+              const on = choice.toggles.includes(t)
+              return (
+                <label key={t} className={`place-toggle ${on ? 'is-on' : ''}`}>
+                  <input type="checkbox" checked={on} onChange={() => toggleOption(t)} />
+                  <strong>{CONFIGS[t].name}</strong>
+                  <span className="small">
+                    {t === 'spot' ? '−70 % de costo, pero AWS puede recuperarla.' : '+$6/día: sobrevive a la caída de una zona.'}
+                  </span>
+                </label>
+              )
+            })}
+          </fieldset>
+        )}
+
+        <div className="place-summary">
+          <span>
+            Quedará como <strong>{previewDef.name}</strong>
+            {(preview.cfg ?? []).some((c) => CONFIGS[c].toggle) &&
+              ` + ${(preview.cfg ?? []).filter((c) => CONFIGS[c].toggle).map((c) => CONFIGS[c].name).join(' + ')}`}
+          </span>
+          <span className="num gold">
+            {previewDef.capacityText !== '—' ? `${previewDef.capacityText} · ` : ''}
+            {costLabel(previewId, preview.cfg)}
+          </span>
+        </div>
+
+        <div className="place-actions">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            Cancelar (Esc)
+          </button>
+          <button type="button" className="btn btn-primary" onClick={confirm} autoFocus>
+            {placing ? 'Colocar en el tablero' : 'Guardar'}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
   )
 }
 
@@ -126,12 +269,10 @@ function SecurityHubBox({ run }: { run: RunState }) {
   )
 }
 
-function BoardView({ run }: { run: RunState }) {
+function BoardView({ run, onConfigure }: { run: RunState; onConfigure: (uid: string) => void }) {
   const { round } = run
   const unplace = useGame((s) => s.unplace)
   const retire = useGame((s) => s.retire)
-  const changeType = useGame((s) => s.changeType)
-  const toggle = useGame((s) => s.toggle)
   const slots = engine.slotsOf(run)
   return (
     <section className="board" aria-label="Arquitectura">
@@ -151,11 +292,7 @@ function BoardView({ run }: { run: RunState }) {
                 if (!card) return <div key={`empty-${i}`} className="slot-empty" />
                 const isNew = round.placedNow.includes(card.uid)
                 const canRetire = engine.canRetire(run, card)
-                const canType = engine.canChangeType(run, card.uid)
-                const current = card.cfg?.find((c) => CONFIGS[c].group === 'tipo')
-                const next = canType ? engine.nextInstanceType(run, card) : null
-                const nextCard = CARDS[next ? (TYPE_CARD[next] ?? 'ec2') : 'ec2']
-                const toggles = engine.togglesFor(run, card.uid)
+                const configurable = engine.canConfigure(run, card.uid)
                 return (
                   <Card
                     key={card.uid}
@@ -164,38 +301,7 @@ function BoardView({ run }: { run: RunState }) {
                     cfg={card.cfg}
                     compact
                     index={i}
-                    action={
-                      canType || toggles.length > 0 ? (
-                        <span className="card-actions">
-                          {toggles.map((t) => {
-                            const on = card.cfg?.includes(t) ?? false
-                            return (
-                              <button
-                                key={t}
-                                type="button"
-                                className={`btn-toggle ${on ? 'is-on' : ''}`}
-                                onClick={() => toggle(card.uid, t)}
-                                aria-pressed={on}
-                                title={`${CONFIGS[t].name}: ${on ? 'activado' : 'desactivado'}. ${CONFIGS[t].fixed > 0 ? `+$${CONFIGS[t].fixed}/día. ` : ''}Clic para ${on ? 'desactivar' : 'activar'}.`}
-                              >
-                                {CONFIGS[t].short}
-                              </button>
-                            )
-                          })}
-                          {canType && (
-                            <button
-                              type="button"
-                              className="btn-type"
-                              onClick={() => changeType(card.uid)}
-                              title={`Cambiar a ${nextCard.name}: ${nextCard.capacityText}, $${nextCard.fixed}/día`}
-                              aria-label={`Cambiar el tipo de instancia a ${nextCard.name}`}
-                            >
-                              {current ? current.replace('tipo_', '') : 'm'} ⇄
-                            </button>
-                          )}
-                        </span>
-                      ) : undefined
-                    }
+                    onClick={configurable ? () => onConfigure(card.uid) : undefined}
                     corner={
                       isNew ? (
                         <button
@@ -361,7 +467,7 @@ function SidePanel({ run }: { run: RunState }) {
   )
 }
 
-function HandView({ run }: { run: RunState }) {
+function HandView({ run, onConfigure }: { run: RunState; onConfigure: (uid: string) => void }) {
   const { round } = run
   const place = useGame((s) => s.place)
   const refactor = useGame((s) => s.refactor)
@@ -454,7 +560,11 @@ function HandView({ run }: { run: RunState }) {
               floating
               selected={selecting && selected.includes(card.uid)}
               dim={!selecting && !can}
-              onClick={() => (selecting ? toggle(card.uid) : place(card.uid))}
+              onClick={() => {
+                if (selecting) toggle(card.uid)
+                else if (engine.needsChoice(run, card)) onConfigure(card.uid)
+                else place(card.uid)
+              }}
               disabled={!selecting && !can}
               footer={!selecting && full ? <span className="muted small">Capa llena</span> : undefined}
             />

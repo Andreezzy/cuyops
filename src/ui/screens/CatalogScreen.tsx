@@ -867,7 +867,7 @@ function ServiceDetail({
           <p className="muted small">
             Prueba hasta {CONFIG_SLOTS} configuraciones sobre la carta 3D para ver cómo evolucionan su capacidad, costo
             y defensas, con las mismas reglas que en la partida: si las ranuras están llenas, quita una primero. Los
-            tipos de EC2 y los interruptores (Spot, Multi-AZ) se eligen en el tablero y no ocupan ranura:
+            tipos de EC2 y los interruptores (Spot, Multi-AZ) se eligen al colocar la carta y no ocupan ranura:
           </p>
           <div className="workbench-grid">
             {rel.configs.map((cfgId) => {
@@ -893,7 +893,7 @@ function ServiceDetail({
                       <span className={`pillar-tag p-${cfgDef.pillar} on`}>{PILLAR_INFO[cfgDef.pillar].short}</span>
                     )}
                     {cfgDef.onlyNew && <span className="tag-onlynew">Solo al crear</span>}
-                    {!usesSlot(cfgId) && <span className="tag-onlynew">En el tablero</span>}
+                    {!usesSlot(cfgId) && <span className="tag-onlynew">Al colocar</span>}
                     {cfgDef.requires && <span className="muted small">Exige {CONFIGS[cfgDef.requires].short}</span>}
                   </span>
                   {blocked && <span className="small muted">{blocked}</span>}

@@ -3363,3 +3363,117 @@ button.catalog-pillar-btn.is-picked {
   font-size: 0.78rem;
   color: #45507a;
 }
+
+/* Colocar una carta en pasos: tipo de instancia, opciones y resumen. */
+.place-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 6, 13, 0.6);
+}
+.place-panel {
+  width: min(460px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.place-step {
+  margin: 0;
+  padding: 0.4rem 0.6rem 0.5rem;
+  border: 2px solid var(--panel-2);
+}
+.place-step legend {
+  padding: 0 0.3rem;
+  color: var(--gold);
+  font-family: var(--font);
+}
+.place-step p {
+  margin: 0.35rem 0 0;
+}
+.place-types {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.place-type {
+  display: grid;
+  grid-template-columns: 1.2rem 1fr auto 4.2rem;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--bg-2);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.place-type b {
+  font-family: var(--num);
+  font-size: 1.05rem;
+}
+.place-type .num:last-child {
+  text-align: right;
+}
+.place-type:hover:not(:disabled),
+.place-type:focus-visible {
+  border-color: var(--gold);
+}
+.place-type.is-selected {
+  color: var(--ink);
+  background: var(--l-computo);
+}
+.place-type:disabled {
+  color: #5d6787;
+  background: transparent;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.place-type:disabled b {
+  text-decoration: line-through;
+}
+.place-toggle {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0.3rem;
+  cursor: pointer;
+}
+.place-toggle.is-on strong {
+  color: var(--cyan);
+}
+.place-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.4rem 0.6rem;
+  background: var(--bg-2);
+  border: 2px solid var(--ink);
+}
+.place-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* La barra superior entra en una línea a 1268 px aunque tenga Equipo, prácticas y el botón Cartas. */
+.topbar {
+  column-gap: 0.6rem;
+  flex-wrap: nowrap;
+}
+.topbar .practice-slot.empty {
+  width: 1.4rem;
+}
+.topbar .team-slot {
+  width: 32px;
+  height: 32px;
+}
+.topbar .practices-bar {
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}

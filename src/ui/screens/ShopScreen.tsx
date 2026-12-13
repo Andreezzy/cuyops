@@ -230,7 +230,7 @@ function ShopTile({
           {def.group === 'tipo'
             ? 'Tipo de instancia · todas tus EC2'
             : def.toggle
-              ? `Se activa en el tablero · ${def.cards.map((c) => CARDS[c].name).join(', ')}`
+              ? `Se elige al colocar · ${def.cards.map((c) => CARDS[c].name).join(', ')}`
               : `Configuración · ${def.cards.map((c) => CARDS[c].name).join(', ')}`}
         </div>
         <div className="practice-title">⚙ {def.name}</div>

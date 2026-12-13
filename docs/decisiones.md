@@ -93,3 +93,5 @@
   - Fintech: $120 y pago ×1,3, con cumplimiento obligatorio desde el acto 2.
   - Bot (300 partidas): Corporativo 20 % (Fácil), Startup 17 % (Normal), Fintech 3 % (Difícil).
   - En el tutorial, el DROP TABLE del día 3 ahora golpea (la RDS ya no trae PITR) y la revisión enseña la defensa.
+- **Configurar antes de colocar** (13 dic, prueba de juego: «hago clic y luego edito en el tablero; debería ser antes, por pasos»). Al hacer clic en una carta de la mano que tiene algo que elegir se abre un panel con pasos: 1) tipo de instancia (EC2; los bloqueados en gris), 2) opciones desbloqueadas (Spot, Multi-AZ) y un resumen con la capacidad y el costo que tendrá; se confirma con «Colocar en el tablero». Las cartas sin opciones se colocan con un clic. Antes de desplegar, tocar la carta en el tablero abre el mismo panel. Se quitaron los botones pequeños del tablero.
+- **Barra superior en una línea:** con el botón «Cartas» del manual la barra se partía en dos a 1268 px; se compactaron separaciones y casillas vacías.

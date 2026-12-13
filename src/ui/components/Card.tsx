@@ -55,7 +55,7 @@ export function Card({
   const def = CARDS[id]
   const layer = LAYER_INFO[def.layer]
   // El tipo de instancia ya se ve en el nombre (EC2 c); el resto de configuraciones va en chips.
-  // En el tablero los interruptores (Spot, Multi-AZ) se ven en sus botones, no como chips.
+  // Si la carta lleva botones propios, los interruptores (Spot, Multi-AZ) no se repiten como chips.
   const chips = cfg.filter((c) => CONFIGS[c].group !== 'tipo' && !(action && CONFIGS[c].toggle))
   const chipList =
     chips.length > 0 ? (
@@ -87,7 +87,7 @@ export function Card({
           </span>
         )
       })}
-      <span className="tip-hint">Cámbialo con «⇄» en el tablero. En gris: se desbloquea en la tienda.</span>
+      <span className="tip-hint">Lo eliges al colocar la carta. En gris: se desbloquea en la tienda.</span>
     </span>
   ) : null
   const tipCfg =

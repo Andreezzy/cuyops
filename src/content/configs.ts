@@ -16,10 +16,10 @@ export interface ConfigDef {
   pillar: Pillar | null
   /**
    * Tipo de instancia: no ocupa ranura. Comprarlo lo desbloquea para todas las EC2 y cada una
-   * elige su tipo en el tablero (en AWS se cambia deteniendo e iniciando la instancia).
+   * elige su tipo al colocarla (en AWS se cambia deteniendo e iniciando la instancia).
    */
   group?: 'tipo'
-  /** Interruptor: se desbloquea para todas las cartas compatibles y cada una lo activa en el tablero. */
+  /** Interruptor: se desbloquea para todas las cartas compatibles y cada una lo activa al colocarla. */
   toggle?: true
   /** Necesita otra configuración ya puesta en la misma carta. */
   requires?: ConfigId
@@ -54,7 +54,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'poco_comun',
     pillar: 'rendimiento',
     group: 'tipo',
-    effect: 'Desbloquea el tipo c para todas tus EC2: 200k por $34/día. Lo eliges en el tablero.',
+    effect: 'Desbloquea el tipo c para todas tus EC2: 200k por $34/día. Lo eliges al colocar la EC2.',
     niche: 'Las instancias C dan más CPU por dólar para cargas intensivas de cómputo.',
   },
   tipo_r: {
@@ -66,7 +66,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'poco_comun',
     pillar: 'rendimiento',
     group: 'tipo',
-    effect: 'Desbloquea el tipo r para todas tus EC2: la capa de Datos atiende ×1,5. Lo eliges en el tablero.',
+    effect: 'Desbloquea el tipo r para todas tus EC2: la capa de Datos atiende ×1,5. Lo eliges al colocar la EC2.',
     niche: 'Las instancias R tienen mucha RAM para bases de datos y cachés en memoria.',
   },
   tipo_i: {
@@ -78,7 +78,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'poco_comun',
     pillar: 'rendimiento',
     group: 'tipo',
-    effect: 'Desbloquea el tipo i para todas tus EC2: cumple «analítica» sin Athena. Lo eliges en el tablero.',
+    effect: 'Desbloquea el tipo i para todas tus EC2: cumple «analítica» sin Athena. Lo eliges al colocar la EC2.',
     niche: 'Las instancias I traen discos NVMe locales muy rápidos.',
   },
   tipo_g: {
@@ -90,7 +90,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     rarity: 'rara',
     pillar: 'rendimiento',
     group: 'tipo',
-    effect: 'Desbloquea el tipo g para todas tus EC2: GPU cara y con poca capacidad que cumple «IA». Lo eliges en el tablero.',
+    effect: 'Desbloquea el tipo g para todas tus EC2: GPU cara y con poca capacidad que cumple «IA». Lo eliges al colocar la EC2.',
     niche: 'Las instancias G llevan GPU para inferencia de modelos de IA, gráficos y video.',
   },
   multi_az: {
@@ -102,7 +102,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     toggle: true,
     rarity: 'poco_comun',
     pillar: 'fiabilidad',
-    effect: 'Desbloquea Multi-AZ para tus EC2, RDS y ElastiCache: lo activas carta por carta en el tablero ($6/día cada una). Sobrevive a la caída de una zona y al mantenimiento de RDS; cumple «alta disponibilidad».',
+    effect: 'Desbloquea Multi-AZ para tus EC2, RDS y ElastiCache: lo activas al colocar cada carta ($6/día cada una). Sobrevive a la caída de una zona y al mantenimiento de RDS; cumple «alta disponibilidad».',
     niche:
       'En RDS es un standby síncrono en otra AZ con failover automático. En la modalidad clásica de una instancia, el standby no atiende lecturas: para eso está la réplica.',
   },
@@ -126,7 +126,7 @@ export const CONFIGS: Record<ConfigId, ConfigDef> = {
     toggle: true,
     rarity: 'comun',
     pillar: 'costos',
-    effect: 'Desbloquea Spot para tus EC2: lo activas carta por carta en el tablero. Cuesta −70 %, pero AWS puede recuperarla (evento sorpresa).',
+    effect: 'Desbloquea Spot para tus EC2: lo activas al colocar cada una. Cuesta −70 %, pero AWS puede recuperarla (evento sorpresa).',
     niche: 'Spot usa capacidad sobrante con gran descuento. AWS la recupera con 2 minutos de aviso.',
   },
   imdsv2: {
@@ -514,7 +514,7 @@ export function configBlocker(
   const cfg = card.cfg ?? []
   if (!def.cards.includes(card.id)) return 'No aplica a este servicio'
   if (cfg.includes(configId)) return 'Ya la tiene'
-  if (def.group === 'tipo' || def.toggle) return 'Se elige en el tablero'
+  if (def.group === 'tipo' || def.toggle) return 'Se elige al colocar la carta'
   if (def.onlyNew && !fromShopCard) return 'Solo al crear el recurso'
   if (cfg.filter(usesSlot).length >= CONFIG_SLOTS) return 'Sin ranuras libres'
   if (def.group && cfg.some((c) => CONFIGS[c].group === def.group)) return 'Ya tiene un tipo'

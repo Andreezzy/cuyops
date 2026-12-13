@@ -26,8 +26,10 @@ interface GameStore {
   continueReview: () => void
   buy: (index: number) => void
   buyConfig: (index: number, uid: string) => void
-  changeType: (uid: string) => void
-  toggle: (uid: string, cfg: ConfigId) => void
+  /** Coloca una carta de la mano con su configuración elegida. */
+  placeWith: (uid: string, choice: engine.PlacementChoice) => void
+  /** Reconfigura una carta del tablero antes de desplegar. */
+  configure: (uid: string, choice: engine.PlacementChoice) => void
   fire: (id: TeamId) => void
   sell: (id: PracticeId) => void
   removeCard: (uid: string) => void
@@ -70,8 +72,8 @@ export const useGame = create<GameStore>()(
         continueReview: () => update(engine.continueAfterReview),
         buy: (index) => update((r) => engine.buy(r, index)),
         buyConfig: (index, uid) => update((r) => engine.buyConfig(r, index, uid)),
-        changeType: (uid) => update((r) => engine.changeInstanceType(r, uid)),
-        toggle: (uid, cfg) => update((r) => engine.toggleConfig(r, uid, cfg)),
+        placeWith: (uid, choice) => update((r) => engine.placeConfigured(r, uid, choice)),
+        configure: (uid, choice) => update((r) => engine.configureCard(r, uid, choice)),
         fire: (id) => update((r) => engine.fireTeam(r, id)),
         sell: (id) => update((r) => engine.sellPractice(r, id)),
         removeCard: (uid) => update((r) => engine.removeCard(r, uid)),
