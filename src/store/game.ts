@@ -60,7 +60,7 @@ export const useGame = create<GameStore>()(
       }
     },
     {
-      name: 'arquitecto-de-guardia',
+      name: 'cuyops',
       // v2: Tablero de guardia. Las partidas guardadas con versiones anteriores se descartan.
       version: 2,
       migrate: () => ({ run: null }),

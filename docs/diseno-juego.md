@@ -1,6 +1,6 @@
 # Diseño del juego (fase 0, v2: simulación de días)
 
-> **Título provisional:** *Arquitecto de Guardia*.
+> **Nombre:** *CuyOps*.
 > **Qué es:** un roguelike deckbuilder en el que las cartas son servicios de AWS. Cada ronda es un **contrato** con un cliente: armas la arquitectura con las cartas que te tocan y luego la **simulación corre los días** del contrato, con demanda, capacidad, costos y ganancias.
 >
 > **Pitch de 10 segundos:** *"Arma con cartas la arquitectura AWS de tu cliente y mira cómo sobrevive una semana de tráfico real. Gana más de lo que gastas, aguanta el Black Friday y no te caigas cuando falle una zona."*

@@ -1,4 +1,4 @@
-# Arquitecto de Guardia (nombre provisional)
+# CuyOps
 
 Roguelike deckbuilder en el que las cartas son servicios de AWS: armas la arquitectura que pide un cliente y una simulación día a día calcula demanda, capacidad, costos y ganancias.
 

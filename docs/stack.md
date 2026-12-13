@@ -125,4 +125,4 @@ Ya están instaladas en Claude Code. No hace falta crear skills nuevas por ahora
 ## 6. Nombre
 "Bawslatro" mezcla el nombre de un juego existente con la marca AWS. Tanto `CLAUDE.md` como las bases del hackathon (no infringir derechos de terceros) lo desaconsejan, y podría restar puntos o incluso descalificar.
 - **Propuesta:** usar un nombre neutro de trabajo en el código (`aws-deckbuilder`) y decidir el nombre final antes de grabar el video.
-- **Ideas:** *Arquitecto de Guardia*, *Escala o Cae*, *Nube en Llamas*, *Stack de Guardia*.
+- **Nombre elegido (12 dic 2026):** *CuyOps*.

@@ -28,11 +28,7 @@ export function TitleScreen() {
       >
         <Cuy mood="normal" size={180} />
         <div>
-          <h1 className="px-title logo">
-            Arquitecto
-            <br />
-            de Guardia
-          </h1>
+          <h1 className="px-title logo">CuyOps</h1>
           <p className="pitch">
             Arma con cartas la arquitectura de AWS que pide tu cliente y mira cómo sobrevive una semana de tráfico
             real. Gana más de lo que gastas, aguanta el Black Friday y no te caigas cuando falle una zona.

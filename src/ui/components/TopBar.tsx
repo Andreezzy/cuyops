@@ -14,7 +14,7 @@ export function TopBar({ run }: { run: RunState }) {
     <header className="topbar">
       <div className="brand">
         <Sprite name="cuy-normal" size={36} />
-        <span>Arquitecto de Guardia</span>
+        <span>CuyOps</span>
       </div>
       <div className="stat">
         <span className="stat-label">Acto</span>
