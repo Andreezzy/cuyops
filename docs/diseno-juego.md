@@ -729,8 +729,8 @@ Implementado y con diferencias respecto de la propuesta:
   - 1 mejora;
   - la opción de desmantelar.
 - **Rarezas por acto:** las de la tabla §8.8. Lambda, API Gateway y DynamoDB son raras; Shield Advanced es legendaria.
-- **Mazos:**
-  - Base de todos: ALB, EC2 m ×2, RDS, S3, SQS, IAM y CloudWatch.
+- **Mazos** (actualizado tras la prueba de juego):
+  - Base de todos: ALB, RDS, S3, SQS, IAM y CloudWatch, más 2 EC2: Startup con 2 EC2 t; Corporativo y Fintech con 1 EC2 m y 1 EC2 t.
   - Startup: $100 y créditos de startup.
   - Corporativo: $150, +1 cupo de Seguridad y RDS con PITR.
   - Fintech: $100, KMS, CloudTrail, RDS cifrada y pago ×1,3.

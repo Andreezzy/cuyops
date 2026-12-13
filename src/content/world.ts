@@ -38,7 +38,7 @@ export const BALANCE = {
   valueByAct: [1, 1.5, 2],
   // Calibrado con un bot miope (mediana ≈ 0,9): un humano que planifica debería superarlo.
   targetFactor: [
-    [0.7, 0.8, 1.2],
+    [0.8, 0.95, 1.4],
     [1.3, 1.8, 2.2],
     [1.6, 2, 1.3],
   ],
@@ -493,15 +493,18 @@ export interface DeckDef {
 export const deckCardId = (card: DeckCard): CardId => (typeof card === 'string' ? card : card.id)
 
 /** Arquitectura clásica con la que empiezan todos: serverless se descubre en la tienda. */
-const CLASSIC: DeckCard[] = ['alb', 'ec2', 'ec2', 's3', 'sqs', 'iam', 'cloudwatch']
+const CLASSIC: DeckCard[] = ['alb', 's3', 'sqs', 'iam', 'cloudwatch']
+
+/** EC2 que ya empieza en tipo t (la barata); con «m ⇄» se cambia en el tablero. */
+const EC2_T: DeckCard = { id: 'ec2', cfg: ['tipo_t'] }
 
 export const DECKS: Record<DeckId, DeckDef> = {
   startup: {
     id: 'startup',
     name: 'Startup',
     emoji: '🚀',
-    description: 'Arquitectura clásica, caja chica y Créditos de startup.',
-    cards: [...CLASSIC, 'rds'],
+    description: 'Arquitectura clásica con 2 EC2 t (baratas), caja chica y Créditos de startup.',
+    cards: [...CLASSIC, EC2_T, EC2_T, 'rds'],
     cash: 100,
     practices: ['startup_credits'],
     extraSecuritySlot: false,
@@ -513,7 +516,7 @@ export const DECKS: Record<DeckId, DeckDef> = {
     name: 'Corporativo',
     emoji: '🏢',
     description: 'Más caja, +1 cupo de Seguridad y su RDS ya tiene backup con PITR.',
-    cards: [...CLASSIC, { id: 'rds', cfg: ['pitr'] }],
+    cards: [...CLASSIC, 'ec2', EC2_T, { id: 'rds', cfg: ['pitr'] }],
     cash: 150,
     practices: [],
     extraSecuritySlot: true,
@@ -525,7 +528,7 @@ export const DECKS: Record<DeckId, DeckDef> = {
     name: 'Fintech',
     emoji: '🏦',
     description: 'Con KMS, CloudTrail y RDS cifrada. Paga ×1,3, pero desde el acto 2 todos piden cumplimiento.',
-    cards: [...CLASSIC, { id: 'rds', cfg: ['cifrado'] }, 'kms', 'cloudtrail'],
+    cards: [...CLASSIC, 'ec2', EC2_T, { id: 'rds', cfg: ['cifrado'] }, 'kms', 'cloudtrail'],
     cash: 100,
     practices: [],
     extraSecuritySlot: true,
