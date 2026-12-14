@@ -194,7 +194,9 @@ export interface CampaignState {
   stars: Record<number, number>
   /** Intentos por nivel (cambian la sorpresa de cada intento). */
   attempts: Record<number, number>
-  /** Eventos vividos (para el resumen por dominio del examen). */
-  log: { id: EventId; outcome: EventOutcome }[]
+  /** Eventos vividos (para el resumen por dominio del examen y el historial del Libro). */
+  log: { id: EventId; outcome: EventOutcome; level?: number }[]
+  /** Servicios del tablero con que se completó cada nivel (la última vez). */
+  used?: Record<number, ServiceId[]>
   play: LevelPlay | null
 }

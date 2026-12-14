@@ -1,5 +1,6 @@
 // Acciones de la campaña. Cada una recibe el estado y devuelve uno nuevo (inmutable).
 import { BALANCE } from '../content/balance.ts'
+import { techParentService } from '../content/catalog.ts'
 import { LEVELS, levelById, type LevelDef } from '../content/levels.ts'
 import {
   EC2_SIZES,
@@ -23,8 +24,24 @@ import type {
   TechId,
 } from './types.ts'
 
+/** Garantiza que el mercado contenga las tecnologías de todos los niveles ya desbloqueados. */
+export function syncUnlockedMarket(state: CampaignState): CampaignState {
+  const market = [...state.market]
+  let changed = false
+  for (const level of LEVELS) {
+    if (!levelAvailable(state, level.id)) continue
+    for (const t of [...level.unlocks, ...level.decoys]) {
+      if (!market.includes(t)) {
+        market.push(t)
+        changed = true
+      }
+    }
+  }
+  return changed ? { ...state, market } : state
+}
+
 export function newCampaign(seed: string): CampaignState {
-  return {
+  return syncUnlockedMarket({
     seed,
     money: BALANCE.startMoney,
     owned: [...START_TECH],
@@ -33,7 +50,7 @@ export function newCampaign(seed: string): CampaignState {
     attempts: {},
     log: [],
     play: null,
-  }
+  })
 }
 
 /** Un nivel se puede jugar si es el primero o si ya se completó el anterior. */
@@ -88,11 +105,23 @@ export function retryLevel(state: CampaignState): CampaignState {
   return state.play ? startLevel({ ...state, play: null }, state.play.levelId) : state
 }
 
+/** Motivo por el que no se puede aprender esta tecnología (o null si se puede comprar). */
+export function buyBlocker(state: CampaignState, tech: TechId): string | null {
+  if (state.owned.includes(tech)) return 'Ya la aprendiste.'
+  if (!state.market.includes(tech)) return 'Aún no está disponible en la tienda.'
+  const parent = SERVICES[techParentService(tech)]
+  if (parent.tech !== tech && !state.owned.includes(parent.tech)) {
+    return `Requiere ${parent.name}`
+  }
+  const price = TECH[tech].price
+  if (state.money < price) return `Te faltan $${price - state.money}`
+  return null
+}
+
 /** Aprender algo del mercado. */
 export function buy(state: CampaignState, tech: TechId): CampaignState {
+  if (buyBlocker(state, tech) !== null) return state
   const price = TECH[tech].price
-  if (state.owned.includes(tech) || !state.market.includes(tech) || state.money < price)
-    return state
   return { ...state, money: state.money - price, owned: [...state.owned, tech] }
 }
 
@@ -271,7 +300,9 @@ export function runDay(state: CampaignState): CampaignState {
 
   let next: CampaignState = {
     ...state,
-    log: sim.event ? [...state.log, { id: sim.event.id, outcome: sim.event.outcome }] : state.log,
+    log: sim.event
+      ? [...state.log, { id: sim.event.id, outcome: sim.event.outcome, level: play.levelId }]
+      : state.log,
     play: { ...play, days, progress, sticky, broken, status },
   }
   if (status === 'ganado') next = finishLevel(next, level)
@@ -294,12 +325,13 @@ function finishLevel(state: CampaignState, level: LevelDef): CampaignState {
   // Repetir un nivel ya completado paga solo el bono por ahorro.
   const first = state.stars[level.id] === undefined
   const earned = (first ? level.pay : 0) + savingsBonus(level, play.days)
-  return {
+  return syncUnlockedMarket({
     ...state,
     money: state.money + earned,
     stars: { ...state.stars, [level.id]: Math.max(stars, state.stars[level.id] ?? 0) },
+    used: { ...state.used, [level.id]: [...new Set(play.board.map((n) => n.service))] },
     play: { ...play, stars, earned },
-  }
+  })
 }
 
 /** Pronóstico del día siguiente: visitas esperadas (sin contar sorpresas). */

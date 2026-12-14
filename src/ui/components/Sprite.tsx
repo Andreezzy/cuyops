@@ -17,7 +17,8 @@ export function Sprite({ name, fallback, size, alt = '', className = '' }: Sprit
   // Imágenes que fallaron al cargar: primero se prueba `name`, luego `fallback`.
   const [failed, setFailed] = useState<string[]>([])
   const current = [name, fallback].find((n): n is string => !!n && !failed.includes(n))
-  if (!current) return <span className={`sprite-missing ${className}`} style={{ width: size, height: size }} />
+  if (!current)
+    return <span className={`sprite-missing ${className}`} style={{ width: size, height: size }} />
   return (
     <img
       key={current}

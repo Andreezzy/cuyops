@@ -65,7 +65,14 @@ function audio(): { ctx: AudioContext; out: GainNode } | null {
 type Wave = OscillatorType
 
 /** Una nota con envolvente corta; `to` hace un glissando hasta esa frecuencia. */
-function tone(freq: number, at: number, dur: number, wave: Wave = 'square', vol = 0.5, to?: number) {
+function tone(
+  freq: number,
+  at: number,
+  dur: number,
+  wave: Wave = 'square',
+  vol = 0.5,
+  to?: number,
+) {
   const a = audio()
   if (!a) return
   const t = a.ctx.currentTime + at

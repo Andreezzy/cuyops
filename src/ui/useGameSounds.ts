@@ -3,7 +3,8 @@ import { useGame } from '../store/game.ts'
 import { startMusic, stopMusic } from './music.ts'
 import { play, useSound } from './sound.ts'
 
-const BUTTONS = '.btn, .choice, .service-btn, .node-card, .level-tile'
+const BUTTONS =
+  '.btn, .choice, .service-btn, .node-card, .level-tile, .book-card, .book-bookmark, .shop-slot'
 
 /** Música de fondo: empieza con el primer gesto del usuario (lo exigen los navegadores) y se apaga con «♫». */
 function useMusic() {
