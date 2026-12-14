@@ -144,7 +144,7 @@ Este ejemplo sirve de verificación manual de la simulación: si un cambio lo ro
 
 1. ¿El Equipo vuelve más adelante (por ejemplo, personajes que dan una pista o una habilidad por nivel), o se queda fuera?
 2. ¿Qué capítulos forman el primer demo? Propuesta: capítulos 1 y 2 completos (9 niveles).
-3. ¿Hay un modo libre al terminar la campaña (clientes y eventos aleatorios con todo el catálogo)? Le daría rejugabilidad estilo roguelike sin complicar el aprendizaje.
+3. ~~¿Hay un modo libre al terminar la campaña?~~ Sí, pero aparte y disponible desde el inicio, no como desbloqueo. Propuesta en `docs/modo-libre.md`.
 
 ## 12. Ajustes tras la ronda de pruebas (14 dic)
 
