@@ -16,7 +16,7 @@ La campaña enseña paso a paso; el modo libre pone a prueba lo aprendido y le d
 - **Las fichas del Libro están todas disponibles** como referencia, porque el modo libre no se trata de descubrir servicios.
 - **Un aviso corto en la portada:** «¿Nuevo en AWS? Empieza por la campaña».
 - **La partida termina con el primer cliente que se va.** Sin vidas ni reputación: cada cliente cuenta.
-- **En la tabla cuenta tu mejor partida**, no la primera.
+- **Todas las partidas son al azar y entran en la tabla;** no hay desafío del día. Cuenta tu mejor partida, no la primera.
 - **Llega un cliente por vez.** Elegir entre dos (uno que paga más pero es más difícil) queda como idea para después, si el modo funciona.
 - **La tabla de líderes es solo de este modo** (llegará con Cognito, cuando el juego esté terminado). La campaña no tiene puntaje.
 
@@ -58,13 +58,13 @@ Los números son una primera versión: se ajustan con el script de balance hasta
 - **Principal:** cuántos clientes completaste antes de que se te fuera uno.
 - **Desempate:** estrellas totales y, después, dinero ganado en total.
 
-Se entiende de un vistazo («llegaste al cliente 12») y premia jugar bien, no repetir: cada cliente se juega una sola vez por partida.
+Se entiende de un vistazo («llegaste al cliente 12») y premia jugar bien: cada cliente se juega una sola vez por partida, así que no se puede repetir uno hasta que salga bien.
 
-## 7. Desafío del día
+## 7. Semilla y validación
 
-- **Partida libre:** semilla al azar, para practicar. No entra en la tabla.
-- **Desafío del día:** la semilla sale de la fecha (UTC), así que todos juegan los mismos clientes ese día y la comparación es justa. Este es el que entra en la tabla.
-- **Validación (cuando llegue el backend):** el navegador envía la semilla y lo que hiciste cada día (tablero y compras). Una Lambda vuelve a simular la partida con el mismo motor y solo guarda el resultado si coincide. Por eso el motor tiene que seguir siendo puro y determinista.
+- **Todas las partidas son al azar:** cada partida tiene una semilla nueva y todas entran en la tabla. No hay desafío del día (decisión del equipo). La suerte pesa algo, porque a uno le pueden tocar clientes más fáciles; lo compensa que cuenta la mejor partida.
+- **Validación (cuando llegue el backend):** al terminar, el navegador envía la semilla y lo que hiciste cada día (tablero y compras). Una Lambda vuelve a simular la partida con el mismo motor y solo guarda el resultado si coincide. Por eso el motor tiene que seguir siendo puro y determinista.
+- **Semilla entregada por el servidor:** para entrar en la tabla, la semilla la da el backend al empezar la partida y sirve una sola vez. Si la eligiera el navegador, alguien podría probar miles de semillas sin jugar hasta encontrar una muy fácil. Sin conexión se juega igual, con una semilla local, pero esa partida no entra en la tabla.
 
 ## 8. Qué se reutiliza y qué hay que construir
 
