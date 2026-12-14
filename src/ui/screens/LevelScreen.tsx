@@ -4,7 +4,13 @@ import { BALANCE } from '../../content/balance.ts'
 import { EVENTS } from '../../content/events.ts'
 import { levelById, LEVELS, type LevelDef } from '../../content/levels.ts'
 import { LANES, SERVICES, TECH } from '../../content/services.ts'
-import { buyBlocker, forecast, previewCost, savingsBonus, specBlocker } from '../../engine/campaign.ts'
+import {
+  buyBlocker,
+  forecast,
+  previewCost,
+  savingsBonus,
+  specBlocker,
+} from '../../engine/campaign.ts'
 import { peakPerHour } from '../../engine/sim.ts'
 import type { CampaignState, LevelPlay, Node, ServiceId, TechId } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'

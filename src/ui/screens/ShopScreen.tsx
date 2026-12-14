@@ -155,9 +155,7 @@ export function ShopScreen({ campaign }: { campaign: CampaignState }) {
           <div className="shop-shelves-head">
             <div>
               <h1 className="px-title">Estanterías del Bazar</h1>
-              <p className="small muted">
-                Selecciona un módulo para ver su ficha en el mostrador.
-              </p>
+              <p className="small muted">Selecciona un módulo para ver su ficha en el mostrador.</p>
             </div>
             <div className="shop-filter-bar" role="group" aria-label="Filtrar módulos">
               <button

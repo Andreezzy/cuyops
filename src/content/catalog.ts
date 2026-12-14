@@ -82,7 +82,7 @@ export const TECH_META: Record<TechId, TechMeta> = {
     kind: 'opcion',
     previewOpt: 'asg',
     shopPitch:
-      'Enciende servidores cuando llega el pico y los apaga después. Necesita un ALB en el tablero.',
+      'Enciende servidores cuando llega el pico y los apaga después. Para repartir las visitas entre ellos hace falta un ALB.',
   },
   rds: {
     service: 'rds',
@@ -117,7 +117,7 @@ export const TECH_META: Record<TechId, TechMeta> = {
     kind: 'servicio',
     previewSize: 'standard',
     shopPitch:
-      'Almacenamiento de objetos casi ilimitado fuera del servidor. Fotos y archivos quedan siempre a salvo.',
+      'Almacenamiento de objetos casi ilimitado fuera del servidor, con copias en varias zonas.',
   },
   s3_onezone: {
     service: 's3',
@@ -130,8 +130,7 @@ export const TECH_META: Record<TechId, TechMeta> = {
     service: 's3',
     kind: 'clase',
     previewSize: 'glacier',
-    shopPitch:
-      'Archivo frío muy barato, pero recuperar objetos tarda horas. Úsalo para archivar, no para fotos al instante.',
+    shopPitch: 'Archivo frío muy barato, pero recuperar un objeto tarda de minutos a horas.',
   },
   versionado: {
     service: 's3',

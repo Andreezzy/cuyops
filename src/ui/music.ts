@@ -29,10 +29,30 @@ const BASS: Record<number, number> = { 0: 0, 6: 0, 8: 1, 11: 0, 14: 0 }
 
 /** Frase melódica que aparece en la segunda mitad de cada vuelta de 8 compases: [semicorchea, nota, largo]. */
 const MOTIF: [number, number, number][][] = [
-  [[0, 76, 3], [4, 74, 2], [6, 72, 2], [8, 69, 6]],
-  [[2, 71, 2], [4, 74, 2], [8, 77, 3], [12, 76, 4]],
-  [[0, 79, 4], [6, 76, 2], [8, 74, 3], [12, 72, 4]],
-  [[0, 72, 2], [2, 74, 2], [4, 76, 6], [12, 69, 4]],
+  [
+    [0, 76, 3],
+    [4, 74, 2],
+    [6, 72, 2],
+    [8, 69, 6],
+  ],
+  [
+    [2, 71, 2],
+    [4, 74, 2],
+    [8, 77, 3],
+    [12, 76, 4],
+  ],
+  [
+    [0, 79, 4],
+    [6, 76, 2],
+    [8, 74, 3],
+    [12, 72, 4],
+  ],
+  [
+    [0, 72, 2],
+    [2, 74, 2],
+    [4, 76, 6],
+    [12, 69, 4],
+  ],
 ]
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
@@ -42,7 +62,14 @@ let timer: ReturnType<typeof setInterval> | null = null
 let nextTime = 0
 let step = 0
 
-function voice(ctx: AudioContext, freq: number, at: number, dur: number, wave: OscillatorType, vol: number) {
+function voice(
+  ctx: AudioContext,
+  freq: number,
+  at: number,
+  dur: number,
+  wave: OscillatorType,
+  vol: number,
+) {
   if (!bus) return
   const osc = ctx.createOscillator()
   const gain = ctx.createGain()
@@ -95,7 +122,8 @@ function schedule(ctx: AudioContext, s: number, at: number) {
   // Swing: las semicorcheas impares llegan un poco tarde.
   const t = at + (i % 2 === 1 ? STEP * 0.18 : 0)
 
-  if (i === 0) for (const m of bar.chord.slice(0, 4)) voice(ctx, hz(m), t, STEP * 15, 'triangle', 0.035)
+  if (i === 0)
+    for (const m of bar.chord.slice(0, 4)) voice(ctx, hz(m), t, STEP * 15, 'triangle', 0.035)
   const octave = BASS[i]
   if (octave !== undefined) voice(ctx, hz(bar.root + 12 * octave), t, STEP * 1.7, 'triangle', 0.42)
   if (i % 2 === 0) {
@@ -109,7 +137,8 @@ function schedule(ctx: AudioContext, s: number, at: number) {
   // La melodía entra en la segunda mitad de cada vuelta de 8 compases.
   if (barIndex % 8 >= 4) {
     const phrase = MOTIF[barIndex % MOTIF.length] ?? []
-    for (const [pos, note, len] of phrase) if (pos === i) voice(ctx, hz(note), t, STEP * len, 'square', 0.05)
+    for (const [pos, note, len] of phrase)
+      if (pos === i) voice(ctx, hz(note), t, STEP * len, 'square', 0.05)
   }
 }
 
