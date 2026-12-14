@@ -49,6 +49,9 @@ export function TutorialCoach({ campaign }: { campaign: CampaignState }) {
   const { enabled, seen, markSeen, setEnabled } = useTutorial()
   const briefOpen = useGame((s) => s.briefOpen)
   const reportOpen = useGame((s) => s.report !== null)
+  const onMap = useGame((s) => s.onMap)
+  const mapView = useGame((s) => s.mapView)
+  const inSubView = (!campaign.play || onMap) && mapView !== 'mapa'
   const [, setTick] = useState(0)
   useEffect(() => {
     if (!enabled) return
@@ -56,14 +59,15 @@ export function TutorialCoach({ campaign }: { campaign: CampaignState }) {
     return () => clearInterval(t)
   }, [enabled])
 
-  const tip = enabled
-    ? TIPS.find(
-        (t) =>
-          !seen.includes(t.id) &&
-          applies(t.id, campaign, briefOpen, reportOpen) &&
-          (!t.target || document.querySelector(t.target) !== null),
-      )
-    : undefined
+  const tip =
+    enabled && !inSubView
+      ? TIPS.find(
+          (t) =>
+            !seen.includes(t.id) &&
+            applies(t.id, campaign, briefOpen, reportOpen) &&
+            (!t.target || document.querySelector(t.target) !== null),
+        )
+      : undefined
 
   const tipId = tip?.id
   useEffect(() => {
