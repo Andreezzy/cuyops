@@ -4,7 +4,7 @@
 
 ## 1. Idea en 10 segundos
 
-**Clientes al azar, uno tras otro, cada uno más exigente.** Armas su arquitectura, cobras, aprendes servicios con lo que ganas y sigues hasta que tu consultora pierde la reputación. No hay un final: la meta es llegar lo más lejos posible.
+**Clientes al azar, uno tras otro, cada uno más exigente.** Armas su arquitectura, cobras, aprendes servicios con lo que ganas y sigues hasta que un cliente se te va. No hay un final: la meta es llegar lo más lejos posible.
 
 La campaña enseña paso a paso; el modo libre pone a prueba lo aprendido y le da sentido a una tabla de líderes, porque no tiene un máximo fijo.
 
@@ -15,14 +15,15 @@ La campaña enseña paso a paso; el modo libre pone a prueba lo aprendido y le d
 - **Se empieza con lo básico y se compra con lo que pagan los clientes,** como en un roguelike: en cada partida decides qué aprender y cuándo.
 - **Las fichas del Libro están todas disponibles** como referencia, porque el modo libre no se trata de descubrir servicios.
 - **Un aviso corto en la portada:** «¿Nuevo en AWS? Empieza por la campaña».
+- **La partida termina con el primer cliente que se va.** Sin vidas ni reputación: cada cliente cuenta.
 - **La tabla de líderes es solo de este modo** (llegará con Cognito, cuando el juego esté terminado). La campaña no tiene puntaje.
 
 ## 3. Una partida
 
-1. **Empiezas** con $100, EC2 (con la opción de base de datos propia) y 3 puntos de **reputación**.
+1. **Empiezas** con $100 y EC2 (con la opción de base de datos propia).
 2. **Llega un cliente** con su encargo, generado con la semilla de la partida (§4). Se juega igual que un nivel de la campaña: tablero vacío, un día a la vez, reporte, corregir entre días, 8 días como máximo, 3 días rojos y el cliente se va.
 3. **Si completas al cliente**, cobras su pago más el bono por ahorro, como en la campaña.
-4. **Si el cliente se va**, pierdes 1 punto de reputación y no cobras. Con 0 puntos, la consultora cierra y la partida termina.
+4. **Si el cliente se va**, la partida termina.
 5. **Entre clientes** pasas por el mercado. Desde el primer cliente está todo el catálogo de la campaña a la venta, con los mismos precios. Comprar algo avanzado demasiado pronto deja sin dinero para lo que el próximo cliente sí necesita: esa es la decisión.
 6. **Vuelve al paso 2** con un cliente un poco más exigente.
 
@@ -52,7 +53,7 @@ Los números son una primera versión: se ajustan con el script de balance hasta
 
 ## 6. Qué mide la tabla de líderes
 
-- **Principal:** cuántos clientes completaste antes de cerrar.
+- **Principal:** cuántos clientes completaste antes de que se te fuera uno.
 - **Desempate:** estrellas totales y, después, dinero ganado en total.
 
 Se entiende de un vistazo («llegaste al cliente 12») y premia jugar bien, no repetir: cada cliente se juega una sola vez por partida.
@@ -69,13 +70,12 @@ Se entiende de un vistazo («llegaste al cliente 12») y premia jugar bien, no r
 - **Hay que construir:**
   - El generador de clientes (`src/engine/generador.ts`), puro y con semilla. Produce un `LevelDef` igual al de la campaña.
   - Hoy el motor busca el nivel con `levelById(play.levelId)`. En el modo libre el nivel se genera a partir de la semilla y el número de cliente, así que el motor necesita una forma de pedir «el nivel de esta partida» sin importar el modo.
-  - El estado de una partida libre (semilla, cliente actual, dinero, reputación, servicios, historial), guardado aparte de la campaña.
+  - El estado de una partida libre (semilla, cliente actual, dinero, servicios, historial), guardado aparte de la campaña.
   - La portada con los dos modos, la pantalla de cliente nuevo (encargo y mercado) y la pantalla de fin de partida (hasta dónde llegaste y tu mejor marca local).
 
 ## 9. Preguntas abiertas
 
-1. **¿Reputación de 3 puntos, o la partida termina con el primer cliente que se va?** Propuesta: 3 puntos, para que se pueda arriesgar un poco sin perderlo todo.
-2. **¿Llega un cliente por vez, o eliges entre dos** (uno que paga más pero es más difícil)? Elegir agrega una decisión de riesgo, pero también más pantallas. Propuesta: empezar con uno por vez y sumar la elección si el modo funciona.
-3. **Desafío del día: ¿cuenta solo el primer intento, o el mejor del día?** Propuesta: solo el primero, porque con varios intentos se pueden memorizar los clientes.
-4. **¿El catálogo inicial incluye RDS?** Propuesta: no; empezar con EC2 como en la campaña y que RDS sea la primera compra lógica.
-5. **¿Hace falta la secuela de las sorpresas desde el primer cliente**, o solo a partir de cierta dificultad?
+1. **¿Llega un cliente por vez, o eliges entre dos** (uno que paga más pero es más difícil)? Elegir agrega una decisión de riesgo, pero también más pantallas. Propuesta: empezar con uno por vez y sumar la elección si el modo funciona.
+2. **Desafío del día: ¿cuenta solo el primer intento, o el mejor del día?** Propuesta: solo el primero, porque con varios intentos se pueden memorizar los clientes.
+3. **¿El catálogo inicial incluye RDS?** Propuesta: no; empezar con EC2 como en la campaña y que RDS sea la primera compra lógica.
+4. **¿Hace falta la secuela de las sorpresas desde el primer cliente**, o solo a partir de cierta dificultad?
