@@ -4,11 +4,8 @@ import {
   LANE_GUIDE,
   TECH_META,
   currentFreshTechs,
-  requiredTechsForNode,
-  sandboxNotes,
   serviceBookStatus,
   serviceSizes,
-  techNameList,
   techStats,
   visibleServiceOptions,
 } from '../../content/catalog.ts'
@@ -16,15 +13,7 @@ import { AWS_FACTS } from '../../content/awsFacts.ts'
 import { EVENTS } from '../../content/events.ts'
 import { LEVELS } from '../../content/levels.ts'
 import { LANES, SERVICES, TECH } from '../../content/services.ts'
-import type {
-  CampaignState,
-  Lane,
-  Node,
-  OptionId,
-  ServiceId,
-  TechId,
-  Zone,
-} from '../../engine/types.ts'
+import type { CampaignState, Lane, Node, OptionId, ServiceId, TechId } from '../../engine/types.ts'
 import { useGame, type BookFocus } from '../../store/game.ts'
 import { BookCard3D, ServiceBookCard } from '../components/BookCard3D.tsx'
 import { Sprite } from '../components/Sprite.tsx'
@@ -290,14 +279,17 @@ function BookShowcase3D({
   const options = visibleServiceOptions(campaign, service)
   const meta = previewTech ? TECH_META[previewTech] : null
 
+  // La carta muestra la configuración base, o la que se pidió ver desde la Tienda.
   const defaultSize = sizes ? Object.keys(sizes)[0] : undefined
-  const initialSize = meta?.service === service && meta.previewSize ? meta.previewSize : defaultSize
-  const initialOpts: OptionId[] =
-    meta?.service === service && meta.previewOpt ? [meta.previewOpt] : []
-
-  const [size, setSize] = useState<string | undefined>(initialSize)
-  const [zone, setZone] = useState<Zone>('a')
-  const [opts, setOpts] = useState<OptionId[]>(initialOpts)
+  const size = meta?.service === service && meta.previewSize ? meta.previewSize : defaultSize
+  const opts: OptionId[] = meta?.service === service && meta.previewOpt ? [meta.previewOpt] : []
+  const shownNode: Node = {
+    uid: `book-${service}`,
+    service,
+    opts,
+    ...(size ? { size: size as Node['size'] } : {}),
+    ...(service === 'ec2' ? { zone: 'a' as const } : {}),
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -307,38 +299,30 @@ function BookShowcase3D({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const previewNode: Node = {
-    uid: `preview-${service}`,
-    service,
-    opts,
-    ...(size ? { size: size as Node['size'] } : {}),
-    ...(service === 'ec2' && !opts.includes('asg') ? { zone } : {}),
-  }
-
-  const required = requiredTechsForNode(campaign, previewNode)
+  const owns = (t: TechId) => campaign.owned.includes(t)
+  // Un solo botón de compra: el servicio base si falta, o la mejora que se vino a mirar.
+  const ctaTech: TechId | null = !owns(def.tech)
+    ? def.tech
+    : previewTech && !owns(previewTech) && campaign.market.includes(previewTech)
+      ? previewTech
+      : null
   const facts = AWS_FACTS[service]
-  const notes = sandboxNotes(previewNode)
   const idx = discovered.indexOf(service)
   const stepService = (dir: -1 | 1) => {
     if (discovered.length <= 1) return
     const next = discovered[(idx + dir + discovered.length) % discovered.length]
     if (next) onSelect(next)
   }
-
-  const toggleOpt = (opt: OptionId) => {
-    setOpts((prev) => (prev.includes(opt) ? prev.filter((x) => x !== opt) : [...prev, opt]))
-  }
-
-  const pickSize = (nextSize: string) => {
-    setSize(nextSize)
-  }
-
-  const pickZone = (nextZone: Zone) => {
-    setZone(nextZone)
-  }
-
-  const showZone = service === 'ec2' && !opts.includes('asg')
   const cardStatus: 'aprendida' | 'tienda' = info.status === 'aprendida' ? 'aprendida' : 'tienda'
+  const stateCell = (t: TechId) =>
+    owns(t) ? (
+      <span className="pos">Aprendido</span>
+    ) : (
+      <span className="gold">En la tienda · {fmtMoney(TECH[t].price)}</span>
+    )
+  const visibleSizes = sizes
+    ? Object.entries(sizes).filter(([, d]) => owns(d.tech) || campaign.market.includes(d.tech))
+    : []
 
   return (
     <motion.div
@@ -390,7 +374,7 @@ function BookShowcase3D({
 
         <div className="showcase-body">
           <div className="showcase-stage">
-            <BookCard3D node={previewNode} status={cardStatus} />
+            <BookCard3D node={shownNode} status={cardStatus} />
           </div>
 
           <div className="showcase-detail">
@@ -408,16 +392,13 @@ function BookShowcase3D({
               )}
             </div>
 
-            {required.length > 0 && (
+            {ctaTech && (
               <button
                 type="button"
                 className="btn btn-primary showcase-cta"
-                onClick={() => {
-                  const first = required[0]
-                  if (first) onGoShop(first)
-                }}
+                onClick={() => onGoShop(ctaTech)}
               >
-                Comprar {techNameList(required)} en la Tienda →
+                Comprar {TECH[ctaTech].name} en la Tienda →
               </button>
             )}
 
@@ -440,116 +421,62 @@ function BookShowcase3D({
               </div>
             </section>
 
-            <section className="workbench" aria-label="Mesa de pruebas">
-              <div className="panel-title">Configuraciones</div>
-              <p className="small muted wb-intro">
-                Elige una para verla en la carta. Las que no tienes muestran su precio.
-              </p>
-
-              {sizes && (
+            <section className="workbench" aria-label="Comparar configuraciones">
+              {visibleSizes.length > 0 && (
                 <div className="wb-group">
-                  <h3>{service === 's3' ? 'Clase de almacenamiento' : 'Tamaño'}</h3>
-                  <div className="wb-list">
-                    {Object.entries(sizes).map(([id, s]) => {
-                      const owned = campaign.owned.includes(s.tech)
-                      const visible = owned || campaign.market.includes(s.tech)
-                      if (!visible) return null
-                      const stats = techStats(s.tech)
-                      return (
-                        <div key={id} className="wb-row">
-                          <button
-                            type="button"
-                            className={`choice wb-choice ${size === id ? 'is-on' : ''}`}
-                            onClick={() => pickSize(id)}
-                            aria-pressed={size === id}
-                          >
-                            <b>{s.label}</b>
-                            <span>{s.desc}</span>
-                            <span className="wb-meta">
-                              <span className="num">{stats.summary}</span>
-                              {!owned && (
-                                <span className="wb-shop-pill">
-                                  En tienda · {fmtMoney(TECH[s.tech].price)}
-                                </span>
-                              )}
-                            </span>
-                          </button>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {showZone && (
-                <div className="wb-group">
-                  <h3>Zona de disponibilidad</h3>
-                  <div className="zone-pick" role="radiogroup" aria-label="Zona de prueba">
-                    {(['a', 'b'] as Zone[]).map((z) => (
-                      <button
-                        key={z}
-                        type="button"
-                        role="radio"
-                        aria-checked={zone === z}
-                        className={`choice choice-zone ${zone === z ? 'is-on' : ''}`}
-                        onClick={() => pickZone(z)}
-                      >
-                        <b>Zona {z.toUpperCase()}</b>
-                      </button>
-                    ))}
-                  </div>
+                  <h3>{service === 's3' ? 'Clases de almacenamiento' : 'Tamaños'}</h3>
+                  <table className="compare-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{service === 's3' ? 'Clase' : 'Tamaño'}</th>
+                        <th scope="col">Qué es</th>
+                        <th scope="col">Capacidad</th>
+                        <th scope="col">Costo</th>
+                        <th scope="col">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleSizes.map(([id, d]) => {
+                        const stats = techStats(d.tech)
+                        return (
+                          <tr key={id} className={previewTech === d.tech ? 'is-focus' : ''}>
+                            <th scope="row">{d.label}</th>
+                            <td>{d.desc}</td>
+                            <td className="num">{stats.cap}</td>
+                            <td className="num">{stats.cost}</td>
+                            <td>{stateCell(d.tech)}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
 
               {options.length > 0 && (
                 <div className="wb-group">
                   <h3>Opciones</h3>
-                  <div className="wb-list">
-                    {options.map((o) => {
-                      const owned = campaign.owned.includes(o.tech)
-                      const active = opts.includes(o.id)
-                      const stats = techStats(o.tech)
-                      return (
-                        <div key={o.id} className="wb-row">
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={active}
-                            className={`choice wb-choice ${active ? 'is-on' : ''}`}
-                            onClick={() => toggleOpt(o.id)}
-                          >
-                            <b>
-                              {active ? '☑' : '☐'} {o.name}
-                            </b>
-                            <span>{o.desc}</span>
-                            <span className="wb-meta">
-                              <span className="num">{stats.summary}</span>
-                              {!owned && (
-                                <span className="wb-shop-pill">
-                                  En tienda · {fmtMoney(TECH[o.tech].price)}
-                                </span>
-                              )}
-                            </span>
-                          </button>
-                        </div>
-                      )
-                    })}
-                  </div>
+                  <table className="compare-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Opción</th>
+                        <th scope="col">Qué hace</th>
+                        <th scope="col">Costo</th>
+                        <th scope="col">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {options.map((o) => (
+                        <tr key={o.id} className={previewTech === o.tech ? 'is-focus' : ''}>
+                          <th scope="row">{o.name}</th>
+                          <td>{o.desc}</td>
+                          <td className="num">{techStats(o.tech).cost}</td>
+                          <td>{stateCell(o.tech)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              )}
-
-              {!sizes && !showZone && options.length === 0 && (
-                <p className="small muted">
-                  Este servicio funciona con su configuración directa sin variantes adicionales.
-                </p>
-              )}
-
-              {notes.length > 0 && (
-                <ul className="wb-notes">
-                  {notes.map((n) => (
-                    <li key={n}>{n}</li>
-                  ))}
-                </ul>
               )}
 
               <ServiceHistory campaign={campaign} service={service} />

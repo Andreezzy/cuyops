@@ -1,12 +1,5 @@
 // Metadatos del Libro de Cartas y del Bazar del Cuy Mercader. Puro y derivado de BALANCE/SERVICES.
-import type {
-  CampaignState,
-  Lane,
-  Node,
-  OptionId,
-  ServiceId,
-  TechId,
-} from '../engine/types.ts'
+import type { CampaignState, Lane, Node, OptionId, ServiceId, TechId } from '../engine/types.ts'
 import { BALANCE } from './balance.ts'
 import { LEVELS } from './levels.ts'
 import {
@@ -16,7 +9,6 @@ import {
   RDS_SIZES,
   S3_CLASSES,
   SERVICES,
-  TECH,
   type SizeDef,
 } from './services.ts'
 
@@ -33,10 +25,7 @@ export interface TechMeta {
   shopPitch: string
 }
 
-export const LANE_GUIDE: Record<
-  Lane,
-  { title: string; subtitle: string; role: string }
-> = {
+export const LANE_GUIDE: Record<Lane, { title: string; subtitle: string; role: string }> = {
   entrada: {
     title: 'Entrada',
     subtitle: 'Borde y reparto de tráfico',
@@ -256,7 +245,11 @@ export function techStats(tech: TechId): TechStats {
     case 's3_onezone': {
       const cap = 'Objetos en 1 sola zona (sin tolerancia a caída de zona)'
       const cost = `$${BALANCE.cost.s3}/día (+$${BALANCE.s3Bill.onezone} en archivo masivo)`
-      return { cap, cost, summary: `1 sola zona · +$${BALANCE.s3Bill.onezone} vs +$${BALANCE.s3Bill.standard} en archivo` }
+      return {
+        cap,
+        cost,
+        summary: `1 sola zona · +$${BALANCE.s3Bill.onezone} vs +$${BALANCE.s3Bill.standard} en archivo`,
+      }
     }
     case 's3_glacier': {
       const cap = 'Archivo frío (recuperar tarda minutos a horas)'
@@ -271,7 +264,11 @@ export function techStats(tech: TechId): TechStats {
     case 'ciclo_vida': {
       const cap = 'Mueve archivos antiguos a Glacier sin afectar acceso reciente'
       const cost = `Reduce pico de factura S3 (+$${BALANCE.s3Bill.ciclo_vida} vs +$${BALANCE.s3Bill.standard})`
-      return { cap, cost, summary: `Ahorro automático · +$${BALANCE.s3Bill.ciclo_vida} vs +$${BALANCE.s3Bill.standard}` }
+      return {
+        cap,
+        cost,
+        summary: `Ahorro automático · +$${BALANCE.s3Bill.ciclo_vida} vs +$${BALANCE.s3Bill.standard}`,
+      }
     }
     case 'alb': {
       const cap = 'Reparte visitas entre varias EC2 y aísla fallas'
@@ -386,57 +383,4 @@ export function visibleServiceOptions(campaign: CampaignState, service: ServiceI
       o.service === service &&
       (campaign.owned.includes(o.tech) || campaign.market.includes(o.tech)),
   )
-}
-
-/** Notas pedagógicas para la Mesa de pruebas 3D sin requerir un nivel activo. */
-export function sandboxNotes(node: Node): string[] {
-  const notes: string[] = []
-  if (node.service === 'ec2' && node.opts.includes('bd') && node.opts.includes('asg')) {
-    notes.push(
-      'Un servidor con base de datos propia no puede formar parte de un grupo de Auto Scaling.',
-    )
-  }
-  if (node.service === 'ec2' && node.opts.includes('asg')) {
-    notes.push(
-      'Para repartir visitas entre los servidores de Auto Scaling en un cliente necesitarás colocar también un ALB.',
-    )
-  }
-  if (node.service === 's3' && node.size === 'glacier') {
-    notes.push(
-      'Glacier Flexible Retrieval ahorra mucho en archivo frío, pero recuperar fotos al instante tarda de minutos a horas.',
-    )
-  }
-  if (node.service === 's3' && node.size === 'onezone') {
-    notes.push(
-      'One Zone-IA almacena en una sola zona de disponibilidad: si esa zona cae, los archivos no se pueden leer.',
-    )
-  }
-  if (node.service === 'rds' && node.opts.includes('replica') && !node.opts.includes('multi_az')) {
-    notes.push(
-      'Una réplica de lectura reparte lecturas, pero no reemplaza automáticamente a la base principal si cae su zona.',
-    )
-  }
-  return notes
-}
-
-export function requiredTechsForNode(campaign: CampaignState, node: Node): TechId[] {
-  const needed: TechId[] = []
-  const base = SERVICES[node.service].tech
-  if (!campaign.owned.includes(base)) needed.push(base)
-  const sizes = serviceSizes(node.service)
-  if (sizes && node.size) {
-    const def = sizes[node.size]
-    if (def && !campaign.owned.includes(def.tech) && !needed.includes(def.tech)) {
-      needed.push(def.tech)
-    }
-  }
-  for (const o of node.opts) {
-    const optTech = OPTIONS[o].tech
-    if (!campaign.owned.includes(optTech) && !needed.includes(optTech)) needed.push(optTech)
-  }
-  return needed
-}
-
-export function techNameList(techs: readonly TechId[]): string {
-  return techs.map((t) => TECH[t].name).join(' + ')
 }

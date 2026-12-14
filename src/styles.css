@@ -2809,3 +2809,35 @@ main {
 .history-event.is-defendido {
   color: #b8f5d9;
 }
+
+/* Libro: comparación de tamaños y opciones (solo lectura). */
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.compare-table th,
+.compare-table td {
+  padding: 0.3rem 0.45rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px dashed #2c3a63;
+}
+.compare-table thead th {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 2px solid var(--ink);
+}
+.compare-table tbody th {
+  white-space: nowrap;
+  color: var(--text);
+}
+.compare-table td.num {
+  font-size: 1rem;
+}
+.compare-table tr.is-focus {
+  background: rgba(255, 181, 71, 0.12);
+  outline: 2px solid var(--amber);
+}
