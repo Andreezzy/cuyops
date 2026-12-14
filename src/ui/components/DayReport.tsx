@@ -128,10 +128,8 @@ export function DayReport({ day, ended, onClose, onReplace }: Props) {
           ))}
           <ul className="metric-legend small">
             <li>
-              <b>CPU:</b> qué tan ocupados estuvieron tus servidores.
-            </li>
-            <li>
-              <b>Base:</b> qué tan cargada estuvo la base de datos.
+              <b>CPU:</b> qué tan ocupados estuvieron tus servidores. <b>Base:</b> qué tan cargada
+              estuvo la base de datos.
             </li>
             <li>Más de 100 % significa que no dieron abasto.</li>
           </ul>
