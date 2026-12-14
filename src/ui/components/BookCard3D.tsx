@@ -1,5 +1,7 @@
-import { motion, useAnimationFrame, useMotionValue, useReducedMotion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import { useState } from 'react'
+import { AWS_FACTS } from '../../content/awsFacts.ts'
+import { DOMAIN_INFO } from '../../content/events.ts'
 import type { ServiceDiscovery } from '../../content/catalog.ts'
 import { LANES, SERVICES, TECH } from '../../content/services.ts'
 import type { Node, ServiceId } from '../../engine/types.ts'
@@ -155,114 +157,64 @@ export function ServiceBookCard({
   )
 }
 
-type SpinMode = 'auto' | 'front' | 'back'
-
 interface BookCard3DProps {
   node: Node
   status: 'aprendida' | 'tienda'
-  /** Incrementa cada vez que cambia una opción en la Mesa para fijar el anverso al frente. */
-  focusSignal: number
 }
 
-/** Escenario 3D del Libro: carta girando 360° con anverso en vivo y reverso andino de CuyOps. */
-export function BookCard3D({ node, status, focusSignal }: BookCard3DProps) {
-  const reduced = useReducedMotion()
-  const [hovered, setHovered] = useState(false)
-  const [spinMode, setSpinMode] = useState<SpinMode>('auto')
-  const rotateY = useMotionValue(0)
-  const rotateX = useMotionValue(0)
-  const angleRef = useRef(0)
-  const focusUntilRef = useRef(0)
-
-  useEffect(() => {
-    if (focusSignal > 0) {
-      focusUntilRef.current = performance.now() + 2800
-    }
-  }, [focusSignal])
-
-  useAnimationFrame((time, delta) => {
-    const dt = Math.min(delta, 64) / 1000
-    let current = angleRef.current
-    const focusingConfig = focusSignal > 0 && time < focusUntilRef.current
-
-    if (spinMode === 'back') {
-      const targetBack = Math.round((current - 180) / 360) * 360 + 180
-      current = reduced ? targetBack : current + (targetBack - current) * Math.min(1, dt * 8.5)
-      rotateX.set(rotateX.get() * Math.max(0, 1 - dt * 8))
-    } else if (reduced || spinMode === 'front' || hovered || focusingConfig) {
-      const targetFront = Math.round(current / 360) * 360
-      current = reduced ? targetFront : current + (targetFront - current) * Math.min(1, dt * 8.5)
-      rotateX.set(rotateX.get() * Math.max(0, 1 - dt * 8))
-    } else {
-      current += dt * 26
-      rotateX.set(Math.sin(time / 1100) * 5)
-    }
-
-    angleRef.current = current
-    rotateY.set(current)
-  })
-
+/**
+ * Carta del Visualizador: se voltea al tocarla. El anverso muestra la configuración en el juego
+ * (capacidad y costo); el reverso, la ficha de AWS (cómo cobra, dominio del examen y un dato real).
+ */
+export function BookCard3D({ node, status }: BookCard3DProps) {
+  const [flipped, setFlipped] = useState(false)
   const lane = nodeLane(node)
+  const facts = AWS_FACTS[node.service]
+  const flip = () => setFlipped((f) => !f)
 
   return (
     <div className="showcase-3d-wrap">
-      <div
-        className="showcase-turntable"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
+      <button
+        type="button"
+        className="showcase-flip-target"
+        onClick={flip}
+        aria-pressed={flipped}
+        aria-label={
+          flipped ? 'Ver el anverso de la carta' : 'Voltear la carta para ver la ficha de AWS'
+        }
       >
-        <div className="showcase-perspective">
-          <motion.div className="showcase-rotator" style={{ rotateY, rotateX }}>
+        <div className="showcase-perspective showcase-sway">
+          <motion.div
+            className="showcase-rotator"
+            animate={{ rotateY: flipped ? 180 : 0 }}
+            transition={{ type: 'spring', stiffness: 160, damping: 18 }}
+          >
             <div className="showcase-face showcase-front">
               <ServiceBookCard service={node.service} status={status} node={node} in3d />
             </div>
-            <div className={`showcase-face showcase-back lane-${lane}`} aria-hidden="true">
-              <div className="card-back-frame">
+            <div className={`showcase-face showcase-back lane-${lane}`}>
+              <div className="card-back-frame card-back-facts">
                 <div className="card-back-band" />
                 <div className="card-back-core">
-                  <span className="card-back-eyebrow">CUYOPS · MANUAL</span>
-                  <div className="card-back-medallion">
-                    <Sprite name="cuy-bibliotecario" fallback="cuy-normal" size={84} />
-                  </div>
-                  <span className="card-back-badge">{LANE_LABEL[lane]}</span>
-                  <span className="card-back-sub">ARQUITECTURA EN LA NUBE</span>
+                  <span className="card-back-eyebrow">FICHA DE AWS</span>
+                  <span className="card-back-badge">{DOMAIN_INFO[facts.domain]}</span>
+                  <dl className="card-back-list">
+                    <dt>Cómo cobra</dt>
+                    <dd>{facts.billing}</dd>
+                    <dt>Dato</dt>
+                    <dd>{facts.fact}</dd>
+                  </dl>
                 </div>
                 <div className="card-back-band" />
               </div>
             </div>
           </motion.div>
         </div>
-        <div className="showcase-pedestal" aria-hidden="true" />
-      </div>
-
-      <div className="showcase-spin-controls" role="group" aria-label="Control de giro 3D">
-        <button
-          type="button"
-          className={`btn btn-mini ${spinMode === 'auto' ? 'btn-primary' : ''}`}
-          onClick={() => setSpinMode('auto')}
-        >
-          ↻ Giro 360°
-        </button>
-        <button
-          type="button"
-          className={`btn btn-mini ${spinMode === 'front' ? 'btn-primary' : ''}`}
-          onClick={() => setSpinMode('front')}
-        >
-          Fijar frente
-        </button>
-        <button
-          type="button"
-          className={`btn btn-mini ${spinMode === 'back' ? 'btn-primary' : ''}`}
-          onClick={() => setSpinMode('back')}
-        >
-          Ver reverso
-        </button>
-      </div>
-      <p className="muted small showcase-hint">
-        {spinMode === 'auto'
-          ? 'Pasa el cursor sobre la carta o prueba una opción para alinearla al frente.'
-          : 'Giro automático pausado.'}
-      </p>
+      </button>
+      <div className="showcase-pedestal" aria-hidden="true" />
+      <button type="button" className="btn btn-small" onClick={flip}>
+        {flipped ? '↺ Ver la carta' : '↻ Voltear: ficha de AWS'}
+      </button>
     </div>
   )
 }

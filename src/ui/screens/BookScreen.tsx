@@ -12,6 +12,9 @@ import {
   techStats,
   visibleServiceOptions,
 } from '../../content/catalog.ts'
+import { AWS_FACTS } from '../../content/awsFacts.ts'
+import { EVENTS } from '../../content/events.ts'
+import { LEVELS } from '../../content/levels.ts'
 import { LANES, SERVICES, TECH } from '../../content/services.ts'
 import type {
   CampaignState,
@@ -25,7 +28,7 @@ import type {
 import { useGame, type BookFocus } from '../../store/game.ts'
 import { BookCard3D, ServiceBookCard } from '../components/BookCard3D.tsx'
 import { Sprite } from '../components/Sprite.tsx'
-import { fmtMoney, nodeCapText, nodeCostText, nodeName } from '../format.ts'
+import { fmtMoney } from '../format.ts'
 
 type BookPage = 'todas' | Lane
 type StatusFilter = 'todas' | 'aprendidas' | 'tienda'
@@ -82,9 +85,7 @@ export function BookScreen({ campaign }: { campaign: CampaignState }) {
             {/* Página izquierda: Cuy Bibliotecario, capítulo actual y progreso */}
             <section className="book-page book-page-left">
               <div className="book-page-top">
-                <span className="book-folio num">
-                  PÁG. {pageIndex * 2 + 1} · TOMO CUYOPS
-                </span>
+                <span className="book-folio num">PÁG. {pageIndex * 2 + 1} · TOMO CUYOPS</span>
                 <button
                   type="button"
                   className="btn btn-mini btn-ghost"
@@ -107,9 +108,7 @@ export function BookScreen({ campaign }: { campaign: CampaignState }) {
                     {guide ? guide.title : 'Manual de Cartas'}
                   </h1>
                   <p className="book-subtitle">
-                    {guide
-                      ? guide.subtitle
-                      : 'Servicios descubiertos en tu consultora'}
+                    {guide ? guide.subtitle : 'Servicios descubiertos en tu consultora'}
                   </p>
                 </div>
               </div>
@@ -189,7 +188,8 @@ export function BookScreen({ campaign }: { campaign: CampaignState }) {
             <section className="book-page book-page-right">
               <div className="book-page-top">
                 <span className="book-folio num">
-                  PÁG. {pageIndex * 2 + 2} · {guide ? guide.title.toUpperCase() : 'TODAS LAS ESPECIALIDADES'}
+                  PÁG. {pageIndex * 2 + 2} ·{' '}
+                  {guide ? guide.title.toUpperCase() : 'TODAS LAS ESPECIALIDADES'}
                 </span>
                 <span className="small muted">Pulsa una carta para abrir el visor 3D</span>
               </div>
@@ -298,7 +298,6 @@ function BookShowcase3D({
   const [size, setSize] = useState<string | undefined>(initialSize)
   const [zone, setZone] = useState<Zone>('a')
   const [opts, setOpts] = useState<OptionId[]>(initialOpts)
-  const [focusSignal, setFocusSignal] = useState(0)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -317,6 +316,7 @@ function BookShowcase3D({
   }
 
   const required = requiredTechsForNode(campaign, previewNode)
+  const facts = AWS_FACTS[service]
   const notes = sandboxNotes(previewNode)
   const idx = discovered.indexOf(service)
   const stepService = (dir: -1 | 1) => {
@@ -327,17 +327,14 @@ function BookShowcase3D({
 
   const toggleOpt = (opt: OptionId) => {
     setOpts((prev) => (prev.includes(opt) ? prev.filter((x) => x !== opt) : [...prev, opt]))
-    setFocusSignal((n) => n + 1)
   }
 
   const pickSize = (nextSize: string) => {
     setSize(nextSize)
-    setFocusSignal((n) => n + 1)
   }
 
   const pickZone = (nextZone: Zone) => {
     setZone(nextZone)
-    setFocusSignal((n) => n + 1)
   }
 
   const showZone = service === 'ec2' && !opts.includes('asg')
@@ -393,7 +390,7 @@ function BookShowcase3D({
 
         <div className="showcase-body">
           <div className="showcase-stage">
-            <BookCard3D node={previewNode} status={cardStatus} focusSignal={focusSignal} />
+            <BookCard3D node={previewNode} status={cardStatus} />
           </div>
 
           <div className="showcase-detail">
@@ -402,55 +399,52 @@ function BookShowcase3D({
                 <h2 className="px-title">{def.name}</h2>
                 <p className="showcase-desc">{def.desc}</p>
               </div>
-              {cardStatus === 'tienda' ? (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-small"
-                  onClick={() => onGoShop(def.tech)}
-                >
-                  Ir a la Tienda ({fmtMoney(TECH[def.tech].price)}) →
-                </button>
+              {cardStatus === 'aprendida' ? (
+                <span className="book-card-state state-owned">Aprendido</span>
               ) : (
-                <span className="book-card-state state-owned">Servicio aprendido</span>
+                <span className="book-card-state state-shop">
+                  En la tienda · {fmtMoney(TECH[def.tech].price)}
+                </span>
               )}
             </div>
 
-            <div className="showcase-live-summary">
-              <div>
-                <span className="stat-label">Configuración en vista</span>
-                <strong>{nodeName(previewNode)}</strong>
-              </div>
-              <div>
-                <span className="stat-label">Capacidad / rol</span>
-                <span className="showcase-metric">{nodeCapText(previewNode)}</span>
-              </div>
-              <div>
-                <span className="stat-label">Costo diario al cliente</span>
-                <span className="num gold">{nodeCostText(previewNode)}</span>
-              </div>
-            </div>
-
             {required.length > 0 && (
-              <div className="showcase-preview-banner">
-                <span>
-                  Vista previa: requiere aprender <strong>{techNameList(required)}</strong> en la
-                  Tienda.
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-mini btn-primary"
-                  onClick={() => {
-                    const first = required[0]
-                    if (first) onGoShop(first)
-                  }}
-                >
-                  Ver en Tienda →
-                </button>
-              </div>
+              <button
+                type="button"
+                className="btn btn-primary showcase-cta"
+                onClick={() => {
+                  const first = required[0]
+                  if (first) onGoShop(first)
+                }}
+              >
+                Comprar {techNameList(required)} en la Tienda →
+              </button>
             )}
 
+            <section className="resp-grid" aria-label="Quién se encarga de qué">
+              <div>
+                <h3>AWS se encarga de</h3>
+                <ul>
+                  {facts.aws.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3>Tú te encargas de</h3>
+                <ul>
+                  {facts.you.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+
             <section className="workbench" aria-label="Mesa de pruebas">
-              <div className="panel-title">Mesa de pruebas</div>
+              <div className="panel-title">Configuraciones</div>
+              <p className="small muted wb-intro">
+                Elige una para verla en la carta. Las que no tienes muestran su precio.
+              </p>
 
               {sizes && (
                 <div className="wb-group">
@@ -480,16 +474,6 @@ function BookShowcase3D({
                               )}
                             </span>
                           </button>
-                          {!owned && (
-                            <button
-                              type="button"
-                              className="btn btn-mini"
-                              onClick={() => onGoShop(s.tech)}
-                              title={`Ver ${TECH[s.tech].name} en la Tienda`}
-                            >
-                              Tienda →
-                            </button>
-                          )}
                         </div>
                       )
                     })}
@@ -547,16 +531,6 @@ function BookShowcase3D({
                               )}
                             </span>
                           </button>
-                          {!owned && (
-                            <button
-                              type="button"
-                              className="btn btn-mini"
-                              onClick={() => onGoShop(o.tech)}
-                              title={`Ver ${TECH[o.tech].name} en la Tienda`}
-                            >
-                              Tienda →
-                            </button>
-                          )}
                         </div>
                       )
                     })}
@@ -578,6 +552,8 @@ function BookShowcase3D({
                 </ul>
               )}
 
+              <ServiceHistory campaign={campaign} service={service} />
+
               {info.hiddenUpgradesCount > 0 && (
                 <p className="small muted wb-hidden-hint">
                   +{info.hiddenUpgradesCount} mejora{info.hiddenUpgradesCount > 1 ? 's' : ''} de{' '}
@@ -589,5 +565,46 @@ function BookShowcase3D({
         </div>
       </motion.div>
     </motion.div>
+  )
+}
+
+/** Clientes donde usaste el servicio y las sorpresas que viviste con él en el tablero. */
+function ServiceHistory({ campaign, service }: { campaign: CampaignState; service: ServiceId }) {
+  const levels = LEVELS.filter((l) => campaign.used?.[l.id]?.includes(service))
+  return (
+    <div className="wb-group service-history">
+      <h3>Tu historial</h3>
+      {levels.length === 0 ? (
+        <p className="small muted">
+          Todavía no completaste un cliente con este servicio en el tablero.
+        </p>
+      ) : (
+        <ul className="history-list">
+          {levels.map((l) => {
+            const events = [
+              ...new Map(
+                campaign.log.filter((e) => e.level === l.id).map((e) => [e.id, e] as const),
+              ).values(),
+            ]
+            return (
+              <li key={l.id}>
+                <span className="history-client">
+                  <strong>
+                    {l.emoji} {l.client}
+                  </strong>{' '}
+                  <span className="gold">{'★'.repeat(campaign.stars[l.id] ?? 0)}</span>
+                </span>
+                {events.map((e) => (
+                  <span key={e.id} className={`history-event is-${e.outcome}`}>
+                    {e.outcome === 'defendido' ? 'Resistió' : 'Sufrió'}: {EVENTS[e.id].name}.{' '}
+                    {EVENTS[e.id].lesson}
+                  </span>
+                ))}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
   )
 }

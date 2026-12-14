@@ -281,7 +281,9 @@ export function runDay(state: CampaignState): CampaignState {
 
   let next: CampaignState = {
     ...state,
-    log: sim.event ? [...state.log, { id: sim.event.id, outcome: sim.event.outcome }] : state.log,
+    log: sim.event
+      ? [...state.log, { id: sim.event.id, outcome: sim.event.outcome, level: play.levelId }]
+      : state.log,
     play: { ...play, days, progress, sticky, broken, status },
   }
   if (status === 'ganado') next = finishLevel(next, level)
@@ -308,6 +310,7 @@ function finishLevel(state: CampaignState, level: LevelDef): CampaignState {
     ...state,
     money: state.money + earned,
     stars: { ...state.stars, [level.id]: Math.max(stars, state.stars[level.id] ?? 0) },
+    used: { ...state.used, [level.id]: [...new Set(play.board.map((n) => n.service))] },
     play: { ...play, stars, earned },
   })
 }

@@ -2261,17 +2261,6 @@ main {
   border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(76, 201, 240, 0.45), transparent 72%);
 }
-.showcase-spin-controls {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.35rem;
-}
-.showcase-hint {
-  margin: 0;
-  text-align: center;
-  max-width: 30ch;
-}
 
 .showcase-detail {
   min-height: 0;
@@ -2296,34 +2285,6 @@ main {
   margin: 0.25rem 0 0;
   color: var(--muted);
   font-size: 0.96rem;
-}
-.showcase-live-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  padding: 0.55rem 0.7rem;
-  background: var(--bg-2);
-  border: 2px solid var(--ink);
-}
-.showcase-live-summary > div {
-  display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
-}
-.showcase-metric {
-  color: var(--cyan);
-}
-.showcase-preview-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  padding: 0.45rem 0.65rem;
-  background: #2f2614;
-  border: 2px solid var(--amber);
-  color: var(--gold);
-  font-size: 0.9rem;
 }
 .workbench {
   display: flex;
@@ -2746,4 +2707,105 @@ main {
     grid-template-columns: 1fr;
     height: auto;
   }
+}
+
+/* Visor del Libro: la carta se voltea (anverso del juego, reverso con la ficha de AWS). */
+.showcase-flip-target {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.showcase-sway {
+  animation: showcase-sway 5s ease-in-out infinite;
+}
+@keyframes showcase-sway {
+  0%,
+  100% {
+    transform: rotateY(-7deg) rotateX(2deg);
+  }
+  50% {
+    transform: rotateY(7deg) rotateX(-2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase-sway {
+    animation: none;
+  }
+}
+.card-back-facts .card-back-core {
+  align-items: stretch;
+  text-align: left;
+  gap: 0.35rem;
+}
+.card-back-facts .card-back-eyebrow,
+.card-back-facts .card-back-badge {
+  align-self: center;
+}
+.card-back-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+  line-height: 1.15;
+}
+.card-back-list dt {
+  font-family: var(--font);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.card-back-list dd {
+  margin: 0 0 0.25rem;
+}
+.showcase-cta {
+  align-self: flex-start;
+}
+.resp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.resp-grid > div {
+  padding: 0.45rem 0.6rem;
+  background: var(--bg-2);
+  border: 2px solid var(--ink);
+}
+.resp-grid h3 {
+  margin: 0 0 0.25rem;
+}
+.resp-grid ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.92rem;
+}
+.wb-intro {
+  margin: 0 0 0.4rem;
+}
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.history-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.35rem 0.5rem;
+  background: var(--bg-2);
+  border: 2px solid var(--ink);
+}
+.history-event {
+  font-size: 0.85rem;
+  color: #ffc2c9;
+}
+.history-event.is-defendido {
+  color: #b8f5d9;
 }
