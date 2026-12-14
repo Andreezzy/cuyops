@@ -96,40 +96,36 @@ export function DayReport({ day, ended, onClose, onReplace }: Props) {
             Tráfico: {fmtInt(day.served)} de {fmtInt(day.visits)} visitas atendidas (
             {fmtPct(day.servedPct)})
           </h3>
-          <div className="block-grid">
-            {day.blocks.map((b, i) => (
-              <div key={b.id} className="block-row">
-                <span className="block-name">
-                  <span>
-                    {BLOCK_NAME[b.id]} <span className="muted small">({b.hours} h)</span>
-                  </span>
-                  {b.bottleneck && <span className="tag-short">{BOTTLENECK[b.bottleneck]}</span>}
-                </span>
-                <div className="block-bar">
-                  <div
-                    className="block-demand"
-                    style={{ width: `${(b.demand / maxDemand) * 100}%` }}
-                  />
-                  <motion.div
-                    className={`block-served ${b.bottleneck ? 'is-short' : ''}`}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${(b.served / maxDemand) * 100}%` }}
-                    transition={{ duration: 0.6, delay: 0.15 * i }}
-                  />
-                </div>
-                <span className="block-metrics small">
-                  {b.computeUse >= 9.99 ? 'Sin servidor' : `CPU ${fmtPct(b.computeUse)}`} ·{' '}
-                  {b.dbUse >= 9.99 ? 'Base caída' : `Base ${fmtPct(b.dbUse)}`}
-                  {b.asgInstances > 0
-                    ? ` · ${b.asgInstances} servidor${b.asgInstances > 1 ? 'es' : ''}`
-                    : ''}
-                </span>
-                <span className="block-nums num">
-                  {fmtInt(b.served)}/{fmtInt(b.demand)} por hora
-                </span>
+          {day.blocks.map((b, i) => (
+            <div key={b.id} className="block-row">
+              <span className="block-name">
+                {BLOCK_NAME[b.id]} <span className="muted small">({b.hours} h)</span>
+              </span>
+              <div className="block-bar">
+                <div
+                  className="block-demand"
+                  style={{ width: `${(b.demand / maxDemand) * 100}%` }}
+                />
+                <motion.div
+                  className={`block-served ${b.bottleneck ? 'is-short' : ''}`}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${(b.served / maxDemand) * 100}%` }}
+                  transition={{ duration: 0.6, delay: 0.15 * i }}
+                />
               </div>
-            ))}
-          </div>
+              <span className="block-nums num">
+                {fmtInt(b.served)}/{fmtInt(b.demand)} por hora
+              </span>
+              <span className="block-metrics small">
+                {b.computeUse >= 9.99 ? 'Sin servidor' : `CPU ${fmtPct(b.computeUse)}`} ·{' '}
+                {b.dbUse >= 9.99 ? 'Base caída' : `Base ${fmtPct(b.dbUse)}`}
+                {b.asgInstances > 0
+                  ? ` · ${b.asgInstances} servidor${b.asgInstances > 1 ? 'es' : ''}`
+                  : ''}
+              </span>
+              {b.bottleneck && <span className="tag-short">{BOTTLENECK[b.bottleneck]}</span>}
+            </div>
+          ))}
           <ul className="metric-legend small">
             <li>
               <b>CPU:</b> qué tan ocupados estuvieron tus servidores.
