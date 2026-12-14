@@ -53,6 +53,7 @@ El tráfico se mide por el **pico de visitas por hora** (en el bloque más carga
 | 7 a 10 | ×1,15 | 1, y la mitad de las veces 2 | Se suman factura de S3 y filtros nuevos (muchas lecturas) |
 | 11 o más | ×1,05 | 2 | Todas |
 
+- **El encargo muestra el riesgo del tramo** (Bajo, Medio, Alto o Extremo), para que se note que la partida se pone más difícil sin anticipar cuál es la sorpresa.
 - **Desde el cliente 12, el margen baja 0,08 por cliente** hasta ×0,4. Con un margen menor que 1, ni la mejor arquitectura entra en el presupuesto, así que toda partida termina.
 - **Medido con el script de balance:** un jugador que conoce de antemano cada sorpresa y compra lo justo llega a entre 15 y 18 clientes. Un jugador real, sin ver el futuro, debería llegar a unos 10.
 - Los números viven en `src/content/libre.ts` (`TIERS`, `FREE_TRAFFIC`, `MARGIN_DECAY`).

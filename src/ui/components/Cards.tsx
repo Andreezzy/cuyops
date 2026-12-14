@@ -92,21 +92,27 @@ export function TechItem({
   isNew,
   blocker,
   onBuy,
+  label,
+  parentNoted = false,
 }: {
   tech: TechId
   isNew: boolean
   blocker: string | null
   onBuy: () => void
+  /** Nombre corto (dentro de un grupo del mercado). */
+  label?: string
+  /** El grupo ya avisa que falta el servicio: el botón muestra el precio, apagado. */
+  parentNoted?: boolean
 }) {
   const def = TECH[tech]
   const stats = techStats(tech)
-  const needsParent = blocker?.startsWith('Requiere ') ?? false
+  const needsParent = (blocker?.startsWith('Requiere ') ?? false) && !parentNoted
   return (
     <div className="tech-item">
       <Sprite name={def.art} fallback={techFallbackArt(tech)} size={32} />
       <div className="tech-text">
         <strong>
-          {def.name} {isNew && <span className="new-tag">Nuevo</span>}
+          {label ?? def.name} {isNew && <span className="new-tag">Nuevo</span>}
         </strong>
         <span className="small">{def.desc}</span>
         <span className="tech-stat num">{stats.summary}</span>

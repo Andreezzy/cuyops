@@ -1323,6 +1323,28 @@ main {
 .market p {
   margin: 0 0 0.3rem;
 }
+.risk-bajo {
+  color: var(--green);
+}
+.risk-medio {
+  color: var(--gold);
+}
+.risk-alto {
+  color: #ff9b5e;
+}
+.risk-extremo {
+  color: var(--red);
+}
+.market-group + .market-group {
+  margin-top: 0.6rem;
+}
+.market-group-title {
+  margin: 0 0 0.3rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--amber);
+}
 .tech-item {
   display: grid;
   grid-template-columns: 32px 1fr;

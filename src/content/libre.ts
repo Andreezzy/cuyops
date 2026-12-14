@@ -209,6 +209,8 @@ export const KNOWN_EVENTS = ['Feriado largo', 'Fin de mes', 'Día de ofertas', '
 export interface Tier {
   /** Desde qué número de cliente rige. */
   from: number
+  /** Cómo lo ve el jugador en el encargo: sube sin anticipar cuál es la sorpresa. */
+  risk: 'Bajo' | 'Medio' | 'Alto' | 'Extremo'
   /** El presupuesto es el costo de la arquitectura de referencia por este margen. */
   margin: number
   /** Sorpresas posibles en este tramo (se cruzan con las del rubro). */
@@ -224,10 +226,10 @@ const MEDIAS: EventId[] = [...BASICAS, 'caida_az', 'disco_lleno', 'sobrescritura
 const TODAS: EventId[] = [...MEDIAS, 'factura_s3', 'consultas']
 
 export const TIERS: Tier[] = [
-  { from: 1, margin: 1.4, events: BASICAS, second: 0, aftershock: false },
-  { from: 4, margin: 1.25, events: MEDIAS, second: 0, aftershock: true },
-  { from: 7, margin: 1.15, events: TODAS, second: 0.5, aftershock: true },
-  { from: 11, margin: 1.05, events: TODAS, second: 1, aftershock: true },
+  { from: 1, risk: 'Bajo', margin: 1.4, events: BASICAS, second: 0, aftershock: false },
+  { from: 4, risk: 'Medio', margin: 1.25, events: MEDIAS, second: 0, aftershock: true },
+  { from: 7, risk: 'Alto', margin: 1.15, events: TODAS, second: 0.5, aftershock: true },
+  { from: 11, risk: 'Extremo', margin: 1.05, events: TODAS, second: 1, aftershock: true },
 ]
 
 /** Puntaje del modo libre por cada cliente completado. */

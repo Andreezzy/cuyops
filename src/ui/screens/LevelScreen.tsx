@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { BALANCE } from '../../content/balance.ts'
+import { techParentService } from '../../content/catalog.ts'
 import { EVENTS } from '../../content/events.ts'
 import { FREE_SCORE } from '../../content/libre.ts'
 import { LEVELS, type LevelDef } from '../../content/levels.ts'
@@ -14,6 +15,7 @@ import {
   savingsBonus,
   specBlocker,
 } from '../../engine/campaign.ts'
+import { tierFor } from '../../engine/generador.ts'
 import { peakPerHour } from '../../engine/sim.ts'
 import type { CampaignState, LevelPlay, Node, ServiceId, TechId } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
@@ -268,6 +270,29 @@ function BoardView({ play, onEdit }: { play: LevelPlay; onEdit: (n: Node) => voi
   )
 }
 
+/** Grupos del mercado: los servicios nuevos y las mejoras (tamaños y opciones) de cada servicio. */
+function marketGroups(items: TechId[]) {
+  const groups: { key: string; title: string; parent: ServiceId | null; items: TechId[] }[] = []
+  const add = (key: string, title: string, parent: ServiceId | null, t: TechId) => {
+    const g = groups.find((x) => x.key === key)
+    if (g) g.items.push(t)
+    else groups.push({ key, title, parent, items: [t] })
+  }
+  for (const t of items) {
+    const service = techParentService(t)
+    if (SERVICES[service].tech === t) add('servicios', 'Servicios', null, t)
+    else add(service, `Mejoras de ${SERVICES[service].name}`, service, t)
+  }
+  const order = ['servicios', ...Object.keys(SERVICES)]
+  return groups.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
+}
+
+/** Nombre dentro de su grupo: sin el servicio delante ni «(opción de …)». */
+function shortName(t: TechId): string {
+  const parent = SERVICES[techParentService(t)].name
+  return TECH[t].name.replace(/ \(opción de [^)]+\)$/, '').replace(new RegExp(`^${parent} `), '')
+}
+
 function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef }) {
   const buy = useGame((s) => s.buy)
   const fresh: TechId[] = [...level.unlocks, ...level.decoys]
@@ -276,6 +301,7 @@ function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef 
     .sort(
       (a, b) =>
         Number(fresh.includes(b)) - Number(fresh.includes(a)) ||
+        TECH[a].price - TECH[b].price ||
         TECH[a].name.localeCompare(TECH[b].name),
     )
   return (
@@ -288,17 +314,32 @@ function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef 
       {items.length === 0 ? (
         <p className="small muted">No hay nada nuevo por ahora.</p>
       ) : (
-        <div className="tech-list">
-          {items.map((t) => (
-            <TechItem
-              key={t}
-              tech={t}
-              isNew={fresh.includes(t)}
-              blocker={buyBlocker(campaign, t)}
-              onBuy={() => buy(t)}
-            />
-          ))}
-        </div>
+        marketGroups(items).map((g) => {
+          const missing = g.parent && !campaign.owned.includes(SERVICES[g.parent].tech)
+          return (
+            <div key={g.key} className="market-group">
+              <h4 className="market-group-title">
+                {g.title}
+                {missing && g.parent && (
+                  <span className="muted"> · requiere {SERVICES[g.parent].name}</span>
+                )}
+              </h4>
+              <div className="tech-list">
+                {g.items.map((t) => (
+                  <TechItem
+                    key={t}
+                    tech={t}
+                    {...(g.parent ? { label: shortName(t) } : {})}
+                    parentNoted={!!missing}
+                    isNew={fresh.includes(t)}
+                    blocker={buyBlocker(campaign, t)}
+                    onBuy={() => buy(t)}
+                  />
+                ))}
+              </div>
+            </div>
+          )
+        })
       )}
     </section>
   )
@@ -352,6 +393,14 @@ function Brief({
           <span>
             Plazo: <strong className="num">{BALANCE.maxDays}</strong> días
           </span>
+          {free && (
+            <span>
+              Riesgo:{' '}
+              <strong className={`risk-${tierFor(level.id).risk.toLowerCase()}`}>
+                {tierFor(level.id).risk}
+              </strong>
+            </span>
+          )}
         </div>
         {fresh.length > 0 && (
           <div className="brief-new">
