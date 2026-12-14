@@ -26,7 +26,7 @@ export const TIPS: TipDef[] = [
     title: 'El encargo',
     text: 'El cliente cuenta lo que necesita con sus palabras, no con nombres de servicios. Fíjate en su presupuesto diario: si la factura lo pasa, el día no cuenta completo.',
     target: '.brief-quote',
-    at: 'bottom',
+    at: 'right',
   },
   {
     id: 'catalogo',

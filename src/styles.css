@@ -857,12 +857,12 @@ main {
 .tut-coach.at-left {
   top: 72px;
   left: 12px;
-  width: 300px;
+  width: 260px;
 }
 .tut-coach.at-right {
   top: 72px;
   right: 12px;
-  width: 300px;
+  width: 260px;
 }
 .tut-coach.at-bottom {
   bottom: 16px;
@@ -1670,4 +1670,42 @@ main {
   color: var(--muted);
   background: var(--bg);
   border: 3px solid var(--ink);
+}
+
+/* Títulos grandes en mayúsculas: así Tiny5 se lee perfecto (en minúsculas su «a» parece «o»). */
+.px-title:not(.logo),
+.chapter-name {
+  text-transform: uppercase;
+}
+.forecast-note {
+  margin-top: 0.3rem !important;
+  padding: 0.25rem 0.4rem;
+  color: var(--ink);
+  background: var(--gold);
+  border: 2px solid var(--ink);
+}
+.chip-down {
+  background: var(--red);
+  color: var(--ink);
+}
+.campaign-done {
+  --stripe: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.end-screen .end-totals {
+  display: flex;
+  gap: 2rem;
+  justify-content: center;
+}
+.end-screen .end-totals > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.end-domains {
+  width: min(900px, 100%);
+  text-align: left;
 }

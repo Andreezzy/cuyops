@@ -3,6 +3,7 @@ import { useGame } from './store/game.ts'
 import { TopBar } from './ui/components/TopBar.tsx'
 import { TutorialCoach } from './ui/components/TutorialCoach.tsx'
 import { LevelScreen } from './ui/screens/LevelScreen.tsx'
+import { EndScreen } from './ui/screens/EndScreen.tsx'
 import { MapScreen } from './ui/screens/MapScreen.tsx'
 import { TitleScreen } from './ui/screens/TitleScreen.tsx'
 import { useGameSounds } from './ui/useGameSounds.ts'
@@ -10,6 +11,8 @@ import { useGameSounds } from './ui/useGameSounds.ts'
 export default function App() {
   const campaign = useGame((s) => s.campaign)
   const onTitle = useGame((s) => s.onTitle)
+  const onMap = useGame((s) => s.onMap)
+  const endOpen = useGame((s) => s.endOpen)
   useGameSounds()
 
   const title = onTitle || !campaign
@@ -18,7 +21,9 @@ export default function App() {
   if (title) {
     screen = <TitleScreen />
     mainClass = 'is-title-fit'
-  } else if (campaign.play) {
+  } else if (endOpen) {
+    screen = <EndScreen campaign={campaign} />
+  } else if (campaign.play && !onMap) {
     screen = <LevelScreen campaign={campaign} play={campaign.play} />
     mainClass = 'is-fit'
   } else {

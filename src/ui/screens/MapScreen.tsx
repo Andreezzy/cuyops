@@ -1,8 +1,7 @@
 import { motion } from 'motion/react'
-import { DOMAIN_INFO, EVENTS } from '../../content/events.ts'
 import { CHAPTERS, LEVELS } from '../../content/levels.ts'
 import { levelAvailable } from '../../engine/campaign.ts'
-import type { CampaignState, ExamDomain } from '../../engine/types.ts'
+import type { CampaignState } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { Sprite } from '../components/Sprite.tsx'
 import { fmtMoney } from '../format.ts'
@@ -10,6 +9,8 @@ import { fmtMoney } from '../format.ts'
 /** Mapa de la campaña: capítulos y clientes, con las estrellas conseguidas. */
 export function MapScreen({ campaign }: { campaign: CampaignState }) {
   const startLevel = useGame((s) => s.startLevel)
+  const openEnd = useGame((s) => s.openEnd)
+  const inProgress = campaign.play?.status === 'jugando' ? campaign.play.levelId : null
   const done = LEVELS.every((l) => campaign.stars[l.id] !== undefined)
   const totalStars = Object.values(campaign.stars).reduce((s, n) => s + n, 0)
   return (
@@ -37,7 +38,14 @@ export function MapScreen({ campaign }: { campaign: CampaignState }) {
         </div>
       </header>
 
-      {done && <CampaignSummary campaign={campaign} />}
+      {done && (
+        <section className="px-panel campaign-done">
+          <strong>¡Atendiste a todos los clientes de esta temporada!</strong>
+          <button type="button" className="btn btn-primary" onClick={openEnd}>
+            Ver el resumen de la campaña
+          </button>
+        </section>
+      )}
 
       {CHAPTERS.map((ch) => (
         <section key={ch.id} className="chapter">
@@ -49,6 +57,7 @@ export function MapScreen({ campaign }: { campaign: CampaignState }) {
               const open = levelAvailable(campaign, l.id)
               const stars = campaign.stars[l.id]
               const current = open && stars === undefined
+              const playing = inProgress === l.id
               return (
                 <motion.button
                   key={l.id}
@@ -77,7 +86,9 @@ export function MapScreen({ campaign }: { campaign: CampaignState }) {
                       </span>
                     ))}
                   </span>
-                  {current && <span className="tag-current">Siguiente</span>}
+                  {(playing || current) && (
+                    <span className="tag-current">{playing ? 'En curso' : 'Siguiente'}</span>
+                  )}
                 </motion.button>
               )
             })}
@@ -89,36 +100,5 @@ export function MapScreen({ campaign }: { campaign: CampaignState }) {
         simplificados.
       </p>
     </div>
-  )
-}
-
-function CampaignSummary({ campaign }: { campaign: CampaignState }) {
-  const domains = Object.keys(DOMAIN_INFO) as ExamDomain[]
-  const byDomain = (d: ExamDomain) => campaign.log.filter((e) => EVENTS[e.id].domain === d)
-  return (
-    <section className="px-panel campaign-summary">
-      <div className="panel-title">¡Campaña completa!</div>
-      <p>
-        Atendiste a todos los clientes. Esto es lo que practicaste, según los dominios del examen
-        AWS Cloud Practitioner (CLF-C02):
-      </p>
-      <ul className="domain-list">
-        {domains.map((d) => {
-          const events = byDomain(d)
-          const ok = events.filter((e) => e.outcome === 'defendido').length
-          return (
-            <li key={d}>
-              <strong>{DOMAIN_INFO[d]}</strong>
-              <span className="num">
-                {ok} de {events.length} sorpresas resistidas
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-      <p className="small muted">
-        Repite niveles para conseguir las 3 estrellas: la sorpresa cambia en cada intento.
-      </p>
-    </section>
   )
 }

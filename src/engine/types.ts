@@ -11,9 +11,9 @@ export type ServiceId =
 export type Lane = 'entrada' | 'computo' | 'datos' | 'gestion'
 
 /** Clase de instancia de EC2. */
-export type Ec2Size = 't' | 'm' | 'c'
+export type Ec2Size = 'small' | 'large' | 'xlarge'
 /** Clase de instancia de RDS (db.t, db.m). */
-export type RdsSize = 't' | 'm'
+export type RdsSize = 'small' | 'large'
 /** Clase de almacenamiento de S3. */
 export type S3Class = 'standard' | 'onezone' | 'glacier'
 
@@ -26,10 +26,10 @@ export type OptionId = 'bd' | 'asg' | 'multi_az' | 'replica' | 'versionado' | 'c
  */
 export type TechId =
   | 'ec2'
-  | 'ec2_m'
-  | 'ec2_c'
+  | 'ec2_large'
+  | 'ec2_xlarge'
   | 'rds'
-  | 'rds_m'
+  | 'rds_large'
   | 's3'
   | 's3_glacier'
   | 's3_onezone'
@@ -89,8 +89,13 @@ export type NoteCode =
   | 'sobre_presupuesto'
   | 'asg_escalo'
   | 'ocioso'
-  | 'cf_inutil'
-  | 'cache_inutil'
+  | 'cf_poco'
+  | 'cache_sin_uso'
+  | 'cache_salvo'
+  | 'muy_sobre_presupuesto'
+  | 'datos_perdidos'
+  | 'bd_danada'
+  | 'backup_sin_versiones'
   | 'backup_no_disp'
   | 'replica_no_failover'
   | 'multi_az_ok'
@@ -118,7 +123,7 @@ export interface BlockResult {
   /** Visitas por hora atendidas. */
   served: number
   /** Qué limitó el bloque, si se perdieron visitas. */
-  bottleneck: 'computo' | 'bd' | 'falla' | null
+  bottleneck: 'computo' | 'bd' | 'falla' | 'archivos' | null
   /** Uso del cómputo y de la base de datos (1 = 100 %). */
   computeUse: number
   dbUse: number
@@ -168,8 +173,10 @@ export interface LevelPlay {
   reviewId: EventId | null
   /** Zona que cae si el evento es «caída de zona». */
   downZone: Zone
-  /** Problemas que siguen activos hasta que se corrigen (disco lleno, factura de S3). */
+  /** Problemas que siguen activos hasta que se corrigen (disco lleno, factura de S3, filtros nuevos). */
   sticky: EventId[]
+  /** Cartas dañadas que siguen fuera de servicio hasta que se reemplazan. */
+  broken: string[]
   uidCounter: number
   /** Resultado al terminar. */
   stars: number

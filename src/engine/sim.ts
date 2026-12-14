@@ -1,6 +1,7 @@
 // Simulación de un día de un cliente. Pura y determinista: recibe el tablero y el evento del día.
 import { BALANCE } from '../content/balance.ts'
 import { EVENTS } from '../content/events.ts'
+import { RDS_SIZES } from '../content/services.ts'
 import type { LevelDef } from '../content/levels.ts'
 import type {
   BlockResult,
@@ -24,10 +25,25 @@ export interface DayInput {
   day: number
   /** Evento sorpresa de hoy, si hay. */
   event: EventId | null
-  /** Zona que cae si el evento es `caida_az`. */
-  downZone: Zone
   /** Problemas que siguen activos de días anteriores. */
   sticky: readonly EventId[]
+  /** Cartas dañadas que siguen fuera de servicio (la EC2 de la base tras perder su disco). */
+  broken: readonly string[]
+}
+
+/**
+ * La zona que cae en «Se cayó una zona»: la que más arriesga tu arquitectura (cualquier zona puede
+ * fallar, así que el juego prueba la peor). En empate, la A.
+ */
+export function worstZone(board: readonly Node[]): Zone {
+  const weight = { a: 0, b: 0 }
+  for (const n of board) {
+    if (n.service === 'ec2' && !n.opts.includes('asg'))
+      weight[n.zone ?? 'a'] += n.opts.includes('bd') ? 3 : 1
+    if (n.service === 'rds' && !n.opts.includes('multi_az')) weight.a += 3
+    if (n.service === 's3' && n.size === 'onezone') weight.a += 1
+  }
+  return weight.b > weight.a ? 'b' : 'a'
 }
 
 const EPS = 1e-6
@@ -39,10 +55,10 @@ export function ec2Cost(node: Node): number {
   return BALANCE.ec2[ec2Size(node)].cost
 }
 export function ec2Size(node: Node): Ec2Size {
-  return node.size === 'm' || node.size === 'c' ? node.size : 't'
+  return node.size === 'large' || node.size === 'xlarge' ? node.size : 'small'
 }
 export function rdsSize(node: Node): RdsSize {
-  return node.size === 'm' ? 'm' : 't'
+  return node.size === 'large' ? 'large' : 'small'
 }
 
 /** Costo por día de una carta (sin Auto Scaling, que depende del uso). */
@@ -88,13 +104,14 @@ export function peakPerHour(level: LevelDef, day: number): number {
 const round1 = (n: number) => Math.round(n * 10) / 10
 
 export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progress'> {
-  const { level, board, day, event, downZone, sticky } = input
+  const { level, board, day, event, sticky, broken } = input
   const ev = event ? EVENTS[event] : null
   const notes = new Set<NoteCode>()
   const has = (s: ServiceId) => board.some((n) => n.service === s)
   const find = (s: ServiceId) => board.find((n) => n.service === s)
 
   const visits = (level.visits[day] ?? 0) * 1000
+  const known = level.known?.find((k) => k.day === day)
   const ec2s = board.filter((n) => n.service === 'ec2')
   const rds = find('rds')
   // Una EC2 con la base de datos instalada no atiende la web: hace de base si no hay RDS.
@@ -104,7 +121,7 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
   if (rds && dbEc2s.length > 0) notes.add('bd_sobrante')
   const s3 = find('s3')
   const alb = has('alb')
-  const zoneDown: Zone | null = event === 'caida_az' ? downZone : null
+  const zoneDown: Zone | null = event === 'caida_az' ? worstZone(board) : null
 
   // Con ALB, cada grupo de Auto Scaling escala solo; sin ALB, todo se comporta como un servidor fijo.
   const asgNodes = alb ? webs.filter((n) => n.opts.includes('asg')) : []
@@ -123,12 +140,16 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
   if (!alb && webs.length > 1) notes.add('sin_alb')
 
   const cf = has('cloudfront') ? level.staticShare : 0
-  const queryMult = ev?.queryMult ?? 1
+  // «Filtros nuevos» queda para siempre: cada visita hace más consultas desde ese día.
+  const queryMult =
+    event === 'consultas' || sticky.includes('consultas') ? (EVENTS.consultas.queryMult ?? 1) : 1
   const hit = has('elasticache') ? BALANCE.cacheHit * level.cacheable : 0
   const writesPerVisit = (1 - level.reads) * queryMult
   const readsPerVisit = level.reads * queryMult
   // La base principal: RDS o, si no hay, la EC2 con la base instalada (se pierde si falla su disco).
-  const diskLost = event === 'disco_bd' && !!dbEc2 && !has('backup')
+  const dbBroken = !!dbEc2 && broken.includes(dbEc2.uid)
+  if (dbBroken) notes.add('bd_danada')
+  const diskLost = (event === 'disco_bd' && !!dbEc2 && !has('backup')) || dbBroken
   const restored = event === 'disco_bd' && !!dbEc2 && has('backup')
   const rdsCap = rds
     ? BALANCE.rds[rdsSize(rds)].cap
@@ -158,10 +179,11 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
   /** Gasto por hora de Auto Scaling en cada bloque (para Savings Plans). */
   const asgHourly: number[] = []
   let maxDbUseNoCache = 0
+  let maxDbUse = 0
   let fixedComputeCapHours = 0
   let computeServedHours = 0
   for (const b of levelBlocks(level)) {
-    const mult = b.id === 'noche' ? (ev?.nightMult ?? 1) : 1
+    const mult = b.id === 'noche' ? (ev?.nightMult ?? 1) * (known?.nightMult ?? 1) : 1
     const demand = (visits * b.share * mult) / b.hours
     const computeDemand = demand * (1 - cf)
 
@@ -198,16 +220,20 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
       dbCap = Math.min(demand * level.reads, replicaCap / Math.max(readsToDb, EPS))
       notes.add('replica_no_failover')
     }
-    const dbLoad = demand * (writesPerVisit + readsToDb)
+    const computeVisitCap = cf < 1 ? computeCap / (1 - cf) : Infinity
+    // A la base solo llega lo que los servidores alcanzan a procesar.
+    const reaching = Math.min(demand, computeVisitCap)
+    const dbLoad = reaching * (writesPerVisit + readsToDb)
     const dbCapacityOps = (primaryUp ? rdsCap : 0) + replicaCap
     if (hasDb && rdsCap + replicaCap > 0)
       maxDbUseNoCache = Math.max(
         maxDbUseNoCache,
-        (demand * (writesPerVisit + readsPerVisit)) / (rdsCap + replicaCap),
+        (reaching * (writesPerVisit + readsPerVisit)) / (rdsCap + replicaCap),
       )
+    if (dbCapacityOps > 0 && dbLoad / dbCapacityOps > maxDbUse) maxDbUse = dbLoad / dbCapacityOps
 
-    const computeVisitCap = cf < 1 ? computeCap / (1 - cf) : Infinity
-    let served = Math.min(demand, computeVisitCap, dbCap)
+    const capacityServed = Math.min(demand, computeVisitCap, dbCap)
+    let served = capacityServed
     if (diskFull && b.id !== 'madrugada') served *= BALANCE.diskFullServed
     if (glacierPhotos) served *= BALANCE.glacierPhotosServed
     if (missingS3) served *= 0.5
@@ -221,7 +247,8 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
       (failedUid !== null && b.id === 'noche')
     let bottleneck: BlockResult['bottleneck'] = null
     if (served < demand * BALANCE.served.verde) {
-      if (failing) bottleneck = 'falla'
+      if (capacityServed >= demand * BALANCE.served.verde) bottleneck = 'archivos'
+      else if (failing) bottleneck = 'falla'
       else if (computeVisitCap <= dbCap) bottleneck = 'computo'
       else bottleneck = 'bd'
     }
@@ -232,7 +259,8 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
       served,
       bottleneck,
       computeUse: computeCap > 0 ? computeDemand / computeCap : computeDemand > 0 ? 9.99 : 0,
-      dbUse: dbCapacityOps > 0 ? dbLoad / dbCapacityOps : dbLoad > 0 ? 9.99 : 0,
+      dbUse:
+        dbCapacityOps > 0 ? dbLoad / dbCapacityOps : dbLoad > 0 || (hasDb && demand > 0) ? 9.99 : 0,
       asgInstances,
     })
   }
@@ -257,7 +285,13 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
   const asgCost = asgNodes.reduce((s, n) => s + (ec2Cost(n) * (asgHours.get(n.uid) ?? 0)) / 24, 0)
   let computeCost = fixedEc2Cost + asgCost
   if (computeCost > 0)
-    costLines.push({ label: `EC2 (${ec2s.length})`, amount: round1(computeCost) })
+    costLines.push({
+      label:
+        asgNodes.length > 0
+          ? `EC2 (${fixed.length + dbEc2s.length} fijas + Auto Scaling, hasta ${Math.max(...blocks.map((b) => b.asgInstances))} encendidas)`
+          : `EC2 (${ec2s.length})`,
+      amount: round1(computeCost),
+    })
   if (has('savings') && computeCost > 0) {
     // El compromiso cubre el gasto mínimo por hora; el descuento se aplica solo a esa parte.
     const committed = (fixedEc2Cost / 24 + Math.min(...asgHourly)) * 24
@@ -271,7 +305,7 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
     const amount = nodeCost(n)
     if (amount > 0) costLines.push({ label: labelFor(n), amount })
   }
-  if (s3 && sticky.includes('factura_s3')) {
+  if (s3 && (event === 'factura_s3' || sticky.includes('factura_s3'))) {
     const extra = s3.opts.includes('ciclo_vida')
       ? BALANCE.s3Bill.ciclo_vida
       : s3.size === 'glacier'
@@ -284,7 +318,9 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
   }
   const cost = round1(costLines.reduce((s, l) => s + l.amount, 0))
   const overBudget = cost > level.budget + EPS
-  if (overBudget) notes.add('sobre_presupuesto')
+  const wayOverBudget = cost > level.budget * BALANCE.overBudgetRed + EPS
+  if (wayOverBudget) notes.add('muy_sobre_presupuesto')
+  else if (overBudget) notes.add('sobre_presupuesto')
   if (
     overBudget &&
     asgNodes.length === 0 &&
@@ -295,8 +331,11 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
   }
 
   // Avisos sobre cartas que no aportaron.
-  if (has('cloudfront') && level.staticShare === 0) notes.add('cf_inutil')
-  if (has('elasticache') && maxDbUseNoCache <= 1) notes.add('cache_inutil')
+  if (has('cloudfront') && level.staticShare < 0.15) notes.add('cf_poco')
+  if (has('elasticache') && hasDb) {
+    if (maxDbUseNoCache > 1 && maxDbUse <= 1) notes.add('cache_salvo')
+    else if (maxDbUseNoCache <= 1) notes.add('cache_sin_uso')
+  }
   if (has('kms')) notes.add('kms_sin_efecto')
   if (has('backup') && zoneDown && servedPct < BALANCE.served.verde) notes.add('backup_no_disp')
 
@@ -323,6 +362,7 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
         outcome = s3?.opts.includes('versionado') ? 'defendido' : 'golpe'
         dataHit = outcome === 'golpe'
         if (outcome === 'defendido') notes.add('versionado_ok')
+        else if (has('backup')) notes.add('backup_sin_versiones')
         break
       case 'factura_s3':
         outcome = s3?.opts.includes('ciclo_vida') || s3?.size === 'glacier' ? 'defendido' : 'golpe'
@@ -336,7 +376,8 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
 
   const invalid = webs.length === 0 || !hasDb
   let state: DayState = 'verde'
-  if (invalid || dataHit || servedPct < BALANCE.served.amarillo) state = 'rojo'
+  if (dataHit) notes.add('datos_perdidos')
+  if (invalid || dataHit || wayOverBudget || servedPct < BALANCE.served.amarillo) state = 'rojo'
   else if (servedPct < BALANCE.served.verde || overBudget) state = 'amarillo'
 
   return {
@@ -350,9 +391,7 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
     costLines,
     budget: level.budget,
     event:
-      event && outcome
-        ? { id: event, outcome, ...(event === 'caida_az' ? { zone: downZone } : {}) }
-        : null,
+      event && outcome ? { id: event, outcome, ...(zoneDown ? { zone: zoneDown } : {}) } : null,
     state,
     notes: [...notes],
   }
@@ -367,7 +406,7 @@ function labelFor(n: Node): string {
       ]
         .filter(Boolean)
         .join(' + ')
-      return `RDS db.${rdsSize(n)}${extras ? ` (${extras})` : ''}`
+      return `RDS ${RDS_SIZES[rdsSize(n)].label}${extras ? ` (${extras})` : ''}`
     }
     case 's3':
       return n.opts.includes('versionado') ? 'S3 (con versiones)' : 'S3'

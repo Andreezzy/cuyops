@@ -110,15 +110,16 @@ export function TitleScreen() {
             </li>
             <li>
               <strong>Arma la arquitectura.</strong> Coloca servicios de tu catálogo y elige su
-              clase, zona y opciones.
+              tamaño, zona y opciones.
             </li>
             <li>
               <strong>Corre un día a la vez.</strong> Verde suma 20 %, amarillo 13 % y rojo resta 10
               %. Llega a 100 % en 8 días; en 5, ganas ★★★.
             </li>
             <li>
-              <strong>Corrige y aprende.</strong> Entre días cambias lo que quieras. Cada cliente
-              trae una sorpresa entre el día 2 y el 4.
+              <strong>Corrige y aprende.</strong> El pronóstico avisa lo que viene; entre días
+              cambias lo que quieras. Cada cliente trae una sorpresa entre el día 2 y el 4 (desde el
+              capítulo 2, a veces también una de repaso).
             </li>
             <li>
               <strong>Crece.</strong> Con lo que cobras aprendes servicios en el mercado. Ojo: no

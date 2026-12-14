@@ -11,6 +11,7 @@ const BOTTLENECK: Record<string, string> = {
   computo: 'Faltó cómputo',
   bd: 'Faltó base de datos',
   falla: 'Falla',
+  archivos: 'Problema con los archivos',
 }
 
 interface Props {

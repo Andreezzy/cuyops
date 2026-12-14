@@ -11,6 +11,12 @@ interface GameStore {
   report: DayResult | null
   /** El encargo del cliente está abierto (al empezar un nivel). */
   briefOpen: boolean
+  /** Se ve el mapa aunque haya un nivel en curso (se retoma desde su carta). */
+  onMap: boolean
+  /** Pantalla de fin de campaña abierta. */
+  endOpen: boolean
+  openEnd: () => void
+  closeEnd: () => void
   newGame: (seed: string) => void
   resume: () => void
   toTitle: () => void
@@ -39,18 +45,30 @@ export const useGame = create<GameStore>()(
         onTitle: true,
         report: null,
         briefOpen: false,
+        onMap: false,
+        endOpen: false,
+        openEnd: () => set({ endOpen: true }),
+        closeEnd: () => set({ endOpen: false }),
         newGame: (seed) =>
           set({
             campaign: engine.newCampaign(seed),
             onTitle: false,
             report: null,
             briefOpen: false,
+            onMap: false,
+            endOpen: false,
           }),
         resume: () => set({ onTitle: false }),
         toTitle: () => set({ onTitle: true, report: null }),
         startLevel: (id) => {
+          const play = get().campaign?.play
+          // Volver a un nivel en curso lo retoma tal como quedó (no se vuelve a sortear la sorpresa).
+          if (play && play.levelId === id && play.status === 'jugando') {
+            set({ onMap: false, report: null })
+            return
+          }
           update((c) => engine.startLevel(c, id))
-          set({ briefOpen: true, report: null })
+          set({ briefOpen: true, report: null, onMap: false })
         },
         closeBrief: () => set({ briefOpen: false }),
         openBrief: () => set({ briefOpen: true }),
@@ -70,17 +88,23 @@ export const useGame = create<GameStore>()(
           set({ report: null, briefOpen: true })
         },
         leave: () => {
-          update(engine.leaveLevel)
-          set({ report: null, briefOpen: false })
+          const play = get().campaign?.play
+          if (play && play.status === 'jugando')
+            set({ onMap: true, report: null, briefOpen: false })
+          else {
+            update(engine.leaveLevel)
+            set({ report: null, briefOpen: false, onMap: false })
+          }
         },
       }
     },
     {
       name: 'cuyops',
-      // v10: campaña de niveles (diseño v2). Las partidas de la v1 no se migran.
-      version: 10,
+      // v11: tamaños de EC2 y RDS (small, large, xlarge) en vez de clases t, m y c. Las partidas
+      // anteriores no se migran.
+      version: 11,
       migrate: (persisted, version) => {
-        if (version < 10) return { campaign: null }
+        if (version < 11) return { campaign: null }
         return persisted as { campaign: CampaignState | null }
       },
       partialize: (state) => ({ campaign: state.campaign }),

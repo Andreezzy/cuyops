@@ -4,7 +4,7 @@ import { BALANCE } from '../../content/balance.ts'
 import { EVENTS } from '../../content/events.ts'
 import { levelById, LEVELS, type LevelDef } from '../../content/levels.ts'
 import { LANES, SERVICES, TECH } from '../../content/services.ts'
-import { forecast, savingsBonus, specBlocker } from '../../engine/campaign.ts'
+import { forecast, previewCost, savingsBonus, specBlocker } from '../../engine/campaign.ts'
 import { peakPerHour } from '../../engine/sim.ts'
 import type { CampaignState, LevelPlay, Node, ServiceId, TechId } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
@@ -12,7 +12,7 @@ import { NodeCard, ServiceButton, TechItem } from '../components/Cards.tsx'
 import { DayReport } from '../components/DayReport.tsx'
 import { PlacePanel } from '../components/PlacePanel.tsx'
 import { Sprite } from '../components/Sprite.tsx'
-import { STATE_INFO, boardCost, fmtInt, fmtMoney, nodeLane } from '../format.ts'
+import { STATE_INFO, fmtInt, fmtMoney, nodeLane } from '../format.ts'
 
 type Editing = { service: ServiceId; node?: Node } | null
 
@@ -47,7 +47,7 @@ export function LevelScreen({ campaign, play }: { campaign: CampaignState; play:
                       : specBlocker(campaign, {
                           service: s,
                           opts: [],
-                          ...(s === 'ec2' ? { size: 't' } : {}),
+                          ...(s === 'ec2' ? { size: 'small' } : {}),
                         })
                   }
                 />
@@ -60,7 +60,7 @@ export function LevelScreen({ campaign, play }: { campaign: CampaignState; play:
       <AnimatePresence>
         {editing && (
           <PlacePanel
-            key="place"
+            key={`${editing.service}-${editing.node?.uid ?? 'nueva'}`}
             campaign={campaign}
             service={editing.service}
             {...(editing.node ? { editing: editing.node } : {})}
@@ -102,7 +102,8 @@ function ClientPanel({
   const nextDay = play.days.length
   const visits = forecast(play)
   const peak = peakPerHour(level, nextDay)
-  const cost = boardCost(play.board)
+  const cost = previewCost(play)
+  const known = level.known?.find((k) => k.day === nextDay)
   const hasAsg = play.board.some((n) => n.opts.includes('asg'))
   return (
     <aside className="px-panel client-panel">
@@ -151,9 +152,10 @@ function ClientPanel({
             <span className="num big-num">{fmtInt(visits)}</span> visitas
           </p>
           <p className="small">
-            Pico de noche: ≈ <span className="num">{fmtInt(peak)}</span> visitas por hora. Cada
-            visita hace consultas a la base de datos.
+            Pico de noche: ≈ <span className="num">{fmtInt(peak * (known?.nightMult ?? 1))}</span>{' '}
+            visitas por hora. Cada visita hace consultas a la base de datos.
           </p>
+          {known && <p className="forecast-note small">Aviso: {known.text}</p>}
         </section>
       )}
 
@@ -167,11 +169,12 @@ function ClientPanel({
         </p>
         {hasAsg && (
           <p className="small muted">
-            Auto Scaling cobra por cada servidor que enciende: el costo final depende del tráfico.
+            Con Auto Scaling, el costo es una estimación con el tráfico del pronóstico.
           </p>
         )}
         <p className="small muted">
-          Te paga {fmtMoney(level.pay)} al terminar, más lo que le ahorres en los días verdes.
+          Te paga {fmtMoney(level.pay)} al terminar. Bono: en cada día verde, lo que la factura
+          quede por debajo del presupuesto. Si la pasa en más de un 30 %, el día es rojo.
         </p>
       </section>
 
@@ -185,6 +188,9 @@ function ClientPanel({
 }
 
 function BoardView({ play, onEdit }: { play: LevelPlay; onEdit: (n: Node) => void }) {
+  const card = (n: Node) => (
+    <NodeCard key={n.uid} node={n} down={play.broken.includes(n.uid)} onClick={() => onEdit(n)} />
+  )
   const byLane = (lane: string) => play.board.filter((n) => nodeLane(n) === lane)
   return (
     <section className="board" aria-label="Arquitectura del cliente">
@@ -202,11 +208,7 @@ function BoardView({ play, onEdit }: { play: LevelPlay; onEdit: (n: Node) => voi
                     <span className="zone-name">Zona {z.toUpperCase()}</span>
                     <div className="lane-cards">
                       <AnimatePresence>
-                        {fixed
-                          .filter((n) => (n.zone ?? 'a') === z)
-                          .map((n) => (
-                            <NodeCard key={n.uid} node={n} onClick={() => onEdit(n)} />
-                          ))}
+                        {fixed.filter((n) => (n.zone ?? 'a') === z).map((n) => card(n))}
                       </AnimatePresence>
                     </div>
                   </div>
@@ -214,11 +216,7 @@ function BoardView({ play, onEdit }: { play: LevelPlay; onEdit: (n: Node) => voi
                 {asg.length > 0 && (
                   <div className="zone zone-asg">
                     <span className="zone-name">Auto Scaling · zonas A y B</span>
-                    <div className="lane-cards">
-                      {asg.map((n) => (
-                        <NodeCard key={n.uid} node={n} onClick={() => onEdit(n)} />
-                      ))}
-                    </div>
+                    <div className="lane-cards">{asg.map((n) => card(n))}</div>
                   </div>
                 )}
               </div>
@@ -229,11 +227,7 @@ function BoardView({ play, onEdit }: { play: LevelPlay; onEdit: (n: Node) => voi
           <div key={lane.id} className={`lane lane-${lane.id}`}>
             <span className="lane-name">{lane.name}</span>
             <div className="lane-cards">
-              <AnimatePresence>
-                {nodes.map((n) => (
-                  <NodeCard key={n.uid} node={n} onClick={() => onEdit(n)} />
-                ))}
-              </AnimatePresence>
+              <AnimatePresence>{nodes.map((n) => card(n))}</AnimatePresence>
               {nodes.length === 0 && <span className="lane-empty">Vacío</span>}
             </div>
           </div>
@@ -288,9 +282,9 @@ function Brief({
   campaign: CampaignState
   onClose: () => void
 }) {
-  const fresh = [...level.unlocks, ...level.decoys].sort((a, b) =>
-    TECH[a].name.localeCompare(TECH[b].name),
-  )
+  const fresh = [...level.unlocks, ...level.decoys]
+    .filter((t) => !campaign.owned.includes(t))
+    .sort((a, b) => TECH[a].name.localeCompare(TECH[b].name))
   const returning = LEVELS.some((l) => l.id < level.id && l.client === level.client)
   return (
     <div className="overlay" role="presentation">
@@ -345,7 +339,7 @@ function Brief({
 }
 
 function LevelResult({ level, play }: { level: LevelDef; play: LevelPlay }) {
-  const { retry, leave, startLevel } = useGame()
+  const { retry, leave, startLevel, openEnd } = useGame()
   const won = play.status === 'ganado'
   const next = LEVELS.find((l) => l.id === level.id + 1)
   const reds = play.days.filter((d) => d.state === 'rojo').length
@@ -387,13 +381,13 @@ function LevelResult({ level, play }: { level: LevelDef; play: LevelPlay }) {
             </div>
             <p>
               En {play.days.length} días. Ganaste{' '}
-              <strong className="num gold">{fmtMoney(play.earned)}</strong>
-              {play.earned > bonus
-                ? ` (pago de ${fmtMoney(level.pay)}`
-                : ' (repetir un nivel paga solo el bono'}
-              {bonus > 0
-                ? ` + ${fmtMoney(bonus)} de bono por lo que le ahorraste al cliente)`
-                : ')'}
+              <strong className="num gold">{fmtMoney(play.earned)}</strong>:{' '}
+              {[
+                play.earned > bonus ? `${fmtMoney(level.pay)} de pago` : '',
+                bonus > 0 ? `${fmtMoney(bonus)} de bono por lo que le ahorraste al cliente` : '',
+              ]
+                .filter(Boolean)
+                .join(' y ') || 'nada, porque repetir un nivel paga solo el bono'}
               .
             </p>
           </>
@@ -415,6 +409,19 @@ function LevelResult({ level, play }: { level: LevelDef; play: LevelPlay }) {
           ))}
         </div>
         <div className="result-actions">
+          {won && !next && (
+            <button
+              type="button"
+              className="btn btn-primary btn-big"
+              onClick={() => {
+                leave()
+                openEnd()
+              }}
+              autoFocus
+            >
+              Ver el resumen de la campaña
+            </button>
+          )}
           {won && next && (
             <button
               type="button"

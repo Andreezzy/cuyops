@@ -11,7 +11,7 @@ import { ec2Cap, ec2Size, nodeCost, rdsSize } from '../engine/sim.ts'
 import type { DayState, Lane, Node } from '../engine/types.ts'
 
 const int = new Intl.NumberFormat('es', { maximumFractionDigits: 0, useGrouping: 'always' })
-const dec = new Intl.NumberFormat('es', { maximumFractionDigits: 1 })
+const dec = new Intl.NumberFormat('es', { maximumFractionDigits: 1, useGrouping: 'always' })
 
 export const fmtInt = (n: number) => int.format(Math.round(n))
 export const fmtMoney = (n: number) => `${n < 0 ? '−' : ''}$${dec.format(Math.abs(n))}`

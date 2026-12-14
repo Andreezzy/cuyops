@@ -33,8 +33,8 @@ En la v1 había más sistemas de los que el jugador alcanzaba a ver (mazos, mano
 | Estado | Cuándo | Avance |
 |---|---|---|
 | 🟢 Bien | Se atendió todo, sin pasarse del presupuesto | +20 % |
-| 🟡 Parcial | Se perdieron algunas visitas (se atendió entre 85 % y 99 %) **o** el costo pasó el presupuesto | +13 % |
-| 🔴 Mal | Se atendió menos del 85 %, falta una pieza obligatoria o se perdieron datos | −10 % |
+| 🟡 Parcial | Se atendió entre 80 % y 99 %, **o** la factura pasó el presupuesto en hasta un 30 % | +13 % |
+| 🔴 Mal | Se atendió menos del 80 %, falta una pieza obligatoria, se perdieron datos o la factura pasó el presupuesto en más de un 30 % | −10 % |
 
 - Al llegar a **100 %** el nivel se completa y el cliente paga.
 - Hay **8 días como máximo**. Si se acaban, o hay **3 días rojos**, el cliente se va y se reintenta el nivel.
@@ -111,17 +111,17 @@ Al empezar: **EC2 t**, con la opción de instalar la base de datos en el servido
 
 Los 22 niveles cubren los cuatro dominios del examen Cloud Practitioner (CLF-C02).
 
-## 8. Ejemplo: nivel 4, gimnasio (números implementados)
+## 8. Ejemplo: nivel 4, gimnasio (números implementados; tamaños desde la ronda de pruebas)
 
 Presupuesto: $13 al día. Tráfico: 14 mil visitas diarias, pico de noche ≈ 1.167 visitas por hora. Lo nuevo: ALB ($2 al día). Señuelos: CloudFront y ElastiCache. Sorpresa: falla un servidor de noche, o una influencer trae 2,5 veces el tráfico de la noche.
 
 | Arquitectura | Costo | Falla un servidor | Influencer (≈ 2.900/h) | Resultado típico |
 |---|---|---|---|---|
-| Una EC2 m (1.600/h) + RDS | $7 | 🔴 la web se cae de noche | 🔴 falta cómputo | 7 días, ★★ |
-| Una EC2 c (3.000/h) + RDS | $10 | 🔴 la web se cae de noche | 🟢 | 5 o 7 días |
-| ALB + 2 EC2 t + RDS | $9 | 🔴 queda 800/h | 🔴 | 7 días, ★★ |
-| **ALB + 2 EC2 m + RDS** | **$13** | 🟢 el ALB deja de enviar al caído | 🟢 3.200/h | **5 días, ★★★** |
-| ALB + 2 EC2 m + RDS + CloudFront | $15 | 🟢 | 🟢 | 🟡 todos los días: 8 días, ★ |
+| Una EC2 m5.large (1.600/h) + RDS | $7 | 🔴 la web se cae de noche | — | 7 días, ★★ |
+| Una EC2 m5.xlarge (3.200/h) + RDS | $11 | 🔴 la web se cae de noche | — | 7 días, ★★ |
+| ALB + 2 EC2 t3.small + RDS | $9 | 🟡 queda 800/h | — | 6 o 7 días, ★★ |
+| **ALB + 2 EC2 m5.large + RDS** | **$13** | 🟢 el ALB deja de enviar al caído | — | **5 días, ★★★** |
+| ALB + 2 EC2 m5.large + RDS + CloudFront | $15 | 🟢 | — | 🟡 todos los días: 8 días, ★ |
 
 Quien pone una sola EC2 c grande aguanta el pico, pero cae si falla la instancia: escalar hacia arriba no es lo mismo que escalar hacia los lados. Quien pone CloudFront paga de más sin ganar nada, y el reporte le explica por qué. El nivel 5 (Auto Scaling) resuelve la molestia de ajustar la capacidad a mano.
 
@@ -145,3 +145,18 @@ Este ejemplo sirve de verificación manual de la simulación: si un cambio lo ro
 1. ¿El Equipo vuelve más adelante (por ejemplo, personajes que dan una pista o una habilidad por nivel), o se queda fuera?
 2. ¿Qué capítulos forman el primer demo? Propuesta: capítulos 1 y 2 completos (9 niveles).
 3. ¿Hay un modo libre al terminar la campaña (clientes y eventos aleatorios con todo el catálogo)? Le daría rejugabilidad estilo roguelike sin complicar el aprendizaje.
+
+## 12. Ajustes tras la ronda de pruebas (14 dic)
+
+Dos testers (uno novato en AWS y uno experto) jugaron la campaña completa. Cambios:
+
+- **EC2 y RDS por tamaño:** t3.small, m5.large y m5.xlarge (cada tamaño duplica capacidad y precio); RDS db.t3.small y db.m5.large. Escalar hacia arriba es subir de tamaño. Antes había clases t, m y c, y presentar c como «más grande» que m era incorrecto.
+- **Días distintos:** el tráfico cambia de un día a otro y el pronóstico anuncia eventos conocidos el día anterior (feriado, semana de inscripciones, viernes de estreno). La sorpresa sigue aparte.
+- **Economía más ajustada:** precios del mercado más altos; no alcanza para todo.
+- **Castigos:** atender menos del 80 % es rojo (antes 85 %); pasarse del presupuesto en más de un 30 % es rojo.
+- **Sorpresas que persisten:** la base en EC2 que pierde su disco queda dañada hasta reemplazarla; los filtros nuevos del nivel 9 siguen; la factura de S3 sube desde el día del aviso.
+- **La zona que cae** es la que más arriesga la arquitectura (cualquier zona puede fallar, el juego prueba la peor).
+- **Repasos** solo entre el día 2 y el 4.
+- **Salir al mapa no reinicia el nivel:** queda «en curso» y se retoma igual.
+- **Pantalla de fin de campaña** con el resumen por dominio del examen.
+- **Exactitud:** Glacier Flexible Retrieval (no todo Glacier es lento), AWS Backup respalda S3 si el versionado está activo, Auto Scaling necesita un balanceador para repartir (no para existir), CloudFront «ayuda poco» en webs dinámicas, RDS no pierde datos ante una falla de disco (Multi-AZ además evita la caída).

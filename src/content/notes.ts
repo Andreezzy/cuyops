@@ -3,7 +3,7 @@ import type { NoteCode } from '../engine/types.ts'
 
 export const NOTES: Record<NoteCode, { text: string; tone: 'bien' | 'mal' | 'info' }> = {
   rds_restauro: {
-    text: 'RDS restauró la base desde su copia automática en minutos: no se perdió nada.',
+    text: 'RDS guarda la base en almacenamiento replicado y hace copias automáticas: no se perdió ninguna reserva. (Con Multi-AZ, además, no habría ni un minuto de caída).',
     tone: 'bien',
   },
   backup_restauro: {
@@ -41,12 +41,32 @@ export const NOTES: Record<NoteCode, { text: string; tone: 'bien' | 'mal' | 'inf
     text: 'Gran parte del día los servidores estuvieron casi sin uso: pagaste capacidad ociosa.',
     tone: 'info',
   },
-  cf_inutil: {
-    text: 'CloudFront no ayudó: casi todo lo que pide esta web cambia en cada visita y no se puede guardar en caché.',
+  cf_poco: {
+    text: 'CloudFront ayuda poco aquí: solo guarda en caché estilos e imágenes, y casi todo lo que pide esta web cambia en cada visita.',
     tone: 'info',
   },
-  cache_inutil: {
-    text: 'ElastiCache no cambió el resultado: la base de datos no era el cuello de botella.',
+  cache_sin_uso: {
+    text: 'Hoy la base aguantaba sin ElastiCache: la caché queda de reserva para los días con más consultas.',
+    tone: 'info',
+  },
+  cache_salvo: {
+    text: 'ElastiCache salvó el día: sin la caché, la base de datos no habría dado abasto.',
+    tone: 'bien',
+  },
+  muy_sobre_presupuesto: {
+    text: 'La factura pasó el presupuesto en más de un 30 %: el cliente no lo acepta y el día cuenta como malo.',
+    tone: 'mal',
+  },
+  datos_perdidos: {
+    text: 'Se perdieron datos del cliente: el día cuenta como malo aunque la web haya atendido visitas.',
+    tone: 'mal',
+  },
+  bd_danada: {
+    text: 'La base de datos sigue dañada y sin copias: reemplázala (quita esa EC2 y pon otra base) o la web no funciona.',
+    tone: 'mal',
+  },
+  backup_sin_versiones: {
+    text: 'AWS Backup puede respaldar S3, pero exige tener activado el control de versiones del bucket.',
     tone: 'info',
   },
   backup_no_disp: {
@@ -84,7 +104,10 @@ export const NOTES: Record<NoteCode, { text: string; tone: 'bien' | 'mal' | 'inf
     text: 'S3 One Zone-IA guarda en una sola zona: con la zona caída, los archivos no se pudieron leer.',
     tone: 'mal',
   },
-  versionado_ok: { text: 'El control de versiones recuperó el archivo en segundos.', tone: 'bien' },
+  versionado_ok: {
+    text: 'El control de versiones recuperó la versión anterior en segundos.',
+    tone: 'bien',
+  },
   ciclo_vida_ok: {
     text: 'La regla de ciclo de vida movió los documentos viejos a Glacier.',
     tone: 'bien',

@@ -52,7 +52,8 @@ export function startLevel(state: CampaignState, levelId: number): CampaignState
   let reviewDay = -1
   let reviewId: EventId | null = null
   if (level.review && rng() < level.review.chance) {
-    const days = [1, 2, 3, 4, 5].filter((d) => d !== eventDay)
+    // El repaso también cae entre el día 2 y el 4, en otro día que la lección.
+    const days = [1, 2, 3].filter((d) => d !== eventDay)
     reviewDay = pick(rng, days)
     reviewId = pick(rng, level.review.events)
   }
@@ -69,6 +70,7 @@ export function startLevel(state: CampaignState, levelId: number): CampaignState
     reviewId,
     downZone: rng() < 0.5 ? 'a' : 'b',
     sticky: [],
+    broken: [],
     uidCounter: 0,
     stars: 0,
     earned: 0,
@@ -144,7 +146,7 @@ export function specBlocker(state: CampaignState, spec: NodeSpec, editing?: stri
     return 'Ya tienes una base de datos en el tablero.'
   }
   if (spec.opts.includes('asg') && !others.some((n) => n.service === 'alb')) {
-    return 'Auto Scaling necesita un ALB en el tablero que reparta el tráfico.'
+    return 'Para repartir las visitas entre los servidores de Auto Scaling necesitas un ALB en el tablero.'
   }
   return null
 }
@@ -192,7 +194,7 @@ export function removeNode(state: CampaignState, uid: string): CampaignState {
       n.opts.includes('asg') ? { ...n, opts: n.opts.filter((o) => o !== 'asg'), zone: 'a' } : n,
     )
   }
-  return { ...state, play: { ...play, board } }
+  return { ...state, play: { ...play, board, broken: play.broken.filter((b) => b !== uid) } }
 }
 
 /** Evento que cae en un día (índice desde 0). */
@@ -202,7 +204,7 @@ export function eventFor(play: LevelPlay, day: number): EventId | null {
   return null
 }
 
-const STICKY: EventId[] = ['disco_lleno', 'factura_s3']
+const STICKY: EventId[] = ['disco_lleno', 'factura_s3', 'consultas']
 
 export function starsFor(days: number): number {
   if (days <= BALANCE.stars.tres) return 3
@@ -222,8 +224,8 @@ export function runDay(state: CampaignState): CampaignState {
     board: play.board,
     day,
     event,
-    downZone: play.downZone,
     sticky: play.sticky,
+    broken: play.broken,
   })
   const delta = BALANCE.progress[sim.state]
   const progress = Math.min(100, Math.max(0, play.progress + delta))
@@ -234,6 +236,14 @@ export function runDay(state: CampaignState): CampaignState {
   if (event && STICKY.includes(event) && !sticky.includes(event)) sticky.push(event)
   // El disco deja de estar lleno cuando los archivos pasan a S3.
   if (play.board.some((n) => n.service === 's3')) sticky = sticky.filter((e) => e !== 'disco_lleno')
+  // Sin copias, la EC2 que perdió el disco de la base queda dañada hasta que se reemplaza.
+  let broken = [...play.broken]
+  const dbEc2 = play.board.some((n) => n.service === 'rds')
+    ? undefined
+    : play.board.find((n) => n.service === 'ec2' && n.opts.includes('bd'))
+  if (event === 'disco_bd' && dbEc2 && !play.board.some((n) => n.service === 'backup')) {
+    broken = [...new Set([...broken, dbEc2.uid])]
+  }
 
   const reds = days.filter((d) => d.state === 'rojo').length
   let status: LevelPlay['status'] = 'jugando'
@@ -243,7 +253,7 @@ export function runDay(state: CampaignState): CampaignState {
   let next: CampaignState = {
     ...state,
     log: sim.event ? [...state.log, { id: sim.event.id, outcome: sim.event.outcome }] : state.log,
-    play: { ...play, days, progress, sticky, status },
+    play: { ...play, days, progress, sticky, broken, status },
   }
   if (status === 'ganado') next = finishLevel(next, level)
   return next
@@ -277,4 +287,17 @@ function finishLevel(state: CampaignState, level: LevelDef): CampaignState {
 export function forecast(play: LevelPlay): number {
   const level = levelById(play.levelId)
   return (level.visits[play.days.length] ?? 0) * 1000
+}
+
+/** Costo del próximo día con el tablero actual, calculado igual que la factura (sin sorpresas). */
+export function previewCost(play: LevelPlay): number {
+  const level = levelById(play.levelId)
+  return simulateDay({
+    level,
+    board: play.board,
+    day: play.days.length,
+    event: null,
+    sticky: play.sticky,
+    broken: play.broken,
+  }).cost
 }

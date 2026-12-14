@@ -5,17 +5,17 @@ import type { BlockId, Ec2Size, RdsSize } from '../engine/types.ts'
 export const BALANCE = {
   /** Visitas por hora que atiende cada clase de EC2 y su costo por día. */
   ec2: {
-    t: { cap: 800, cost: 2 },
-    m: { cap: 1600, cost: 4 },
-    c: { cap: 3000, cost: 7 },
+    small: { cap: 800, cost: 2 },
+    large: { cap: 1600, cost: 4 },
+    xlarge: { cap: 3200, cost: 8 },
   } satisfies Record<Ec2Size, { cap: number; cost: number }>,
   /** Consultas por hora que atiende cada clase de RDS y su costo por día. */
   rds: {
-    t: { cap: 3000, cost: 3 },
-    m: { cap: 5000, cost: 6 },
+    small: { cap: 3000, cost: 3 },
+    large: { cap: 5000, cost: 6 },
   } satisfies Record<RdsSize, { cap: number; cost: number }>,
   /** Consultas por hora que atiende una EC2 con la base de datos instalada, según su clase. */
-  ec2Db: { t: 2000, m: 4000, c: 6000 } satisfies Record<Ec2Size, number>,
+  ec2Db: { small: 2000, large: 4000, xlarge: 8000 } satisfies Record<Ec2Size, number>,
   /** Con AWS Backup, tras perder el disco de la base se recupera la copia de anoche. */
   backupRestoreServed: 0.8,
   /** Máximo de instancias de un grupo de Auto Scaling. */
@@ -39,7 +39,9 @@ export const BALANCE = {
   /** Días rojos que el cliente tolera antes de irse. */
   maxRed: 3,
   /** Parte atendida mínima para un día verde y para uno amarillo. */
-  served: { verde: 0.99, amarillo: 0.85 },
+  served: { verde: 0.99, amarillo: 0.8 },
+  /** Pasarse del presupuesto en más de este factor deja el día en rojo. */
+  overBudgetRed: 1.3,
   /** Días para 3 y 2 estrellas. */
   stars: { tres: 5, dos: 7 },
   /** Bloques del día: horas y parte del tráfico diario (por defecto). */
@@ -53,6 +55,6 @@ export const BALANCE = {
   /** Fotos en Glacier: tardan horas en recuperarse y la mayoría de las visitas no las ve. */
   glacierPhotosServed: 0.7,
   /** Costo extra por día de S3 tras «la factura de S3 se dispara», según la clase. */
-  s3Bill: { standard: 8, onezone: 6, ciclo_vida: 1 },
+  s3Bill: { standard: 8, onezone: 4, ciclo_vida: 1 },
   startMoney: 100,
 } as const

@@ -13,7 +13,7 @@ import {
 } from '../../content/services.ts'
 import { specBlocker, type NodeSpec } from '../../engine/campaign.ts'
 import type { CampaignState, Node, OptionId, ServiceId, Zone } from '../../engine/types.ts'
-import { nodeCapText, nodeCostText, nodeName } from '../format.ts'
+import { fmtInt, nodeCapText, nodeCostText, nodeName } from '../format.ts'
 import { Sprite } from './Sprite.tsx'
 
 interface Props {
@@ -36,11 +36,11 @@ function sizesFor(service: ServiceId): Record<string, SizeDef> | null {
 function capFor(service: ServiceId, size: string): string {
   if (service === 'ec2' && size in BALANCE.ec2) {
     const s = BALANCE.ec2[size as keyof typeof BALANCE.ec2]
-    return `${s.cap.toLocaleString('es')} visitas/h · $${s.cost}/día`
+    return `${fmtInt(s.cap)} visitas/h · $${s.cost}/día`
   }
   if (service === 'rds' && size in BALANCE.rds) {
     const s = BALANCE.rds[size as keyof typeof BALANCE.rds]
-    return `${s.cap.toLocaleString('es')} consultas/h · $${s.cost}/día`
+    return `${fmtInt(s.cap)} consultas/h · $${s.cost}/día`
   }
   return ''
 }
@@ -92,7 +92,7 @@ export function PlacePanel({ campaign, service, editing, onConfirm, onRemove, on
 
         {sizes && (
           <section>
-            <h3>Clase</h3>
+            <h3>{service === 's3' ? 'Clase de almacenamiento' : 'Tamaño'}</h3>
             <div className="choice-list">
               {Object.entries(sizes).map(([id, s]) => {
                 const has = owns(s.tech)

@@ -118,20 +118,36 @@ export interface SizeDef {
   art?: string
 }
 
+// Escalar hacia arriba es subir de tamaño dentro de una familia: cada tamaño duplica CPU, memoria y
+// precio. La familia t (ampliable) es la más barata para tráfico bajo.
 export const EC2_SIZES: Record<Ec2Size, SizeDef> = {
-  t: { label: 't', desc: 'Barata, para poco tráfico.', tech: 'ec2', art: 'carta-ec2-t' },
-  m: { label: 'm', desc: 'Equilibrio entre CPU y memoria.', tech: 'ec2_m', art: 'carta-ec2-m' },
-  c: {
-    label: 'c',
-    desc: 'Más CPU por servidor: atiende más visitas.',
-    tech: 'ec2_c',
+  small: {
+    label: 't3.small',
+    desc: 'Familia t, ampliable: barata, para tráfico bajo.',
+    tech: 'ec2',
+    art: 'carta-ec2-t',
+  },
+  large: {
+    label: 'm5.large',
+    desc: 'Uso general: el doble de capacidad que small.',
+    tech: 'ec2_large',
+    art: 'carta-ec2-m',
+  },
+  xlarge: {
+    label: 'm5.xlarge',
+    desc: 'El tamaño siguiente: el doble de CPU, memoria y precio que large.',
+    tech: 'ec2_xlarge',
     art: 'carta-ec2-c',
   },
 }
 
 export const RDS_SIZES: Record<RdsSize, SizeDef> = {
-  t: { label: 'db.t', desc: 'Barata, para cargas moderadas.', tech: 'rds' },
-  m: { label: 'db.m', desc: 'Más CPU y memoria: atiende más consultas.', tech: 'rds_m' },
+  small: { label: 'db.t3.small', desc: 'Barata, para cargas moderadas.', tech: 'rds' },
+  large: {
+    label: 'db.m5.large',
+    desc: 'Más CPU y memoria: atiende más consultas.',
+    tech: 'rds_large',
+  },
 }
 
 export const S3_CLASSES: Record<S3Class, SizeDef> = {
@@ -143,7 +159,7 @@ export const S3_CLASSES: Record<S3Class, SizeDef> = {
   },
   glacier: {
     label: 'Glacier Flexible Retrieval',
-    desc: 'Archivo muy barato; recuperar un objeto tarda de minutos a horas.',
+    desc: 'Archivo muy barato; recuperar un objeto tarda de minutos a horas. (Otra clase, Glacier Instant Retrieval, responde al instante, pero cuesta más).',
     tech: 's3_glacier',
     art: 'carta-glacier',
   },
@@ -172,7 +188,7 @@ export const OPTIONS: Record<OptionId, OptionDef> = {
     name: 'Auto Scaling',
     short: 'Auto Scaling',
     service: 'ec2',
-    desc: `Grupo que agrega o quita servidores según la demanda (hasta ${BALANCE.asgMax}) y reemplaza los que fallan, en cualquier zona. Necesita un ALB que reparta.`,
+    desc: `Grupo que agrega o quita servidores según la demanda (hasta ${BALANCE.asgMax}) y reemplaza los que fallan, en cualquier zona. Para repartir las visitas entre ellos necesitas un balanceador (ALB).`,
     tech: 'asg',
   },
   multi_az: {
@@ -218,104 +234,83 @@ export interface TechDef {
   art: string
 }
 
+const tech = (id: TechId, name: string, desc: string, price: number, art: string): TechDef => ({
+  id,
+  name,
+  desc,
+  price,
+  art,
+})
+
+// Precios pensados para que no alcance para todo: cada compra es una decisión.
 export const TECH: Record<TechId, TechDef> = {
-  ec2: { id: 'ec2', name: 'EC2 t', desc: SERVICES.ec2.desc, price: 0, art: 'carta-ec2-t' },
-  ec2_m: {
-    id: 'ec2_m',
-    name: 'EC2 clase m',
-    desc: 'Servidor con más CPU y memoria que la clase t.',
-    price: 40,
-    art: 'carta-ec2-m',
-  },
-  ec2_c: {
-    id: 'ec2_c',
-    name: 'EC2 clase c',
-    desc: 'Servidor optimizado para cómputo: atiende muchas más visitas que uno m.',
-    price: 60,
-    art: 'carta-ec2-c',
-  },
-  rds: { id: 'rds', name: 'RDS', desc: SERVICES.rds.desc, price: 50, art: 'carta-rds' },
-  rds_m: {
-    id: 'rds_m',
-    name: 'RDS db.m',
-    desc: 'Base de datos con más CPU y memoria: atiende más consultas.',
-    price: 60,
-    art: 'carta-rds',
-  },
-  s3: { id: 's3', name: 'S3', desc: SERVICES.s3.desc, price: 50, art: 'carta-s3' },
-  s3_glacier: {
-    id: 's3_glacier',
-    name: 'S3 Glacier',
-    desc: S3_CLASSES.glacier.desc,
-    price: 40,
-    art: 'carta-glacier',
-  },
-  s3_onezone: {
-    id: 's3_onezone',
-    name: 'S3 One Zone-IA',
-    desc: S3_CLASSES.onezone.desc,
-    price: 40,
-    art: 'carta-s3',
-  },
-  alb: { id: 'alb', name: 'ALB', desc: SERVICES.alb.desc, price: 60, art: 'carta-alb' },
-  asg: { id: 'asg', name: 'Auto Scaling', desc: OPTIONS.asg.desc, price: 70, art: 'carta-computo' },
-  cloudfront: {
-    id: 'cloudfront',
-    name: 'CloudFront',
-    desc: SERVICES.cloudfront.desc,
-    price: 50,
-    art: 'carta-cloudfront',
-  },
-  elasticache: {
-    id: 'elasticache',
-    name: 'ElastiCache',
-    desc: SERVICES.elasticache.desc,
-    price: 70,
-    art: 'carta-elasticache',
-  },
-  savings: {
-    id: 'savings',
-    name: 'Savings Plans',
-    desc: SERVICES.savings.desc,
-    price: 50,
-    art: 'carta-savings',
-  },
-  multi_az: {
-    id: 'multi_az',
-    name: 'RDS Multi-AZ',
-    desc: OPTIONS.multi_az.desc,
-    price: 70,
-    art: 'carta-rds',
-  },
-  backup: {
-    id: 'backup',
-    name: 'AWS Backup',
-    desc: SERVICES.backup.desc,
-    price: 40,
-    art: 'carta-backup',
-  },
-  replica: {
-    id: 'replica',
-    name: 'Réplica de lectura',
-    desc: OPTIONS.replica.desc,
-    price: 70,
-    art: 'carta-rds',
-  },
-  versionado: {
-    id: 'versionado',
-    name: 'Versiones de S3',
-    desc: OPTIONS.versionado.desc,
-    price: 40,
-    art: 'carta-s3',
-  },
-  ciclo_vida: {
-    id: 'ciclo_vida',
-    name: 'Ciclo de vida de S3',
-    desc: OPTIONS.ciclo_vida.desc,
-    price: 50,
-    art: 'carta-glacier',
-  },
-  kms: { id: 'kms', name: 'KMS', desc: SERVICES.kms.desc, price: 40, art: 'carta-kms' },
+  ec2: tech('ec2', 'EC2 t3.small', SERVICES.ec2.desc, 0, 'carta-ec2-t'),
+  ec2_large: tech(
+    'ec2_large',
+    'EC2 m5.large',
+    'Servidor del doble de tamaño que small: atiende el doble de visitas.',
+    60,
+    'carta-ec2-m',
+  ),
+  ec2_xlarge: tech(
+    'ec2_xlarge',
+    'EC2 m5.xlarge',
+    'El tamaño siguiente a large: el doble de CPU, memoria y precio.',
+    80,
+    'carta-ec2-c',
+  ),
+  rds: tech('rds', 'RDS', SERVICES.rds.desc, 80, 'carta-rds'),
+  rds_large: tech(
+    'rds_large',
+    'RDS db.m5.large',
+    'Base de datos de mayor tamaño: atiende más consultas.',
+    70,
+    'carta-rds',
+  ),
+  s3: tech('s3', 'S3', SERVICES.s3.desc, 70, 'carta-s3'),
+  s3_glacier: tech(
+    's3_glacier',
+    'S3 Glacier Flexible Retrieval',
+    S3_CLASSES.glacier.desc,
+    50,
+    'carta-glacier',
+  ),
+  s3_onezone: tech('s3_onezone', 'S3 One Zone-IA', S3_CLASSES.onezone.desc, 80, 'carta-s3'),
+  alb: tech('alb', 'ALB', SERVICES.alb.desc, 90, 'carta-alb'),
+  asg: tech('asg', 'Auto Scaling (opción de EC2)', OPTIONS.asg.desc, 120, 'carta-computo'),
+  cloudfront: tech('cloudfront', 'CloudFront', SERVICES.cloudfront.desc, 60, 'carta-cloudfront'),
+  elasticache: tech(
+    'elasticache',
+    'ElastiCache',
+    SERVICES.elasticache.desc,
+    130,
+    'carta-elasticache',
+  ),
+  savings: tech('savings', 'Savings Plans', SERVICES.savings.desc, 60, 'carta-savings'),
+  multi_az: tech('multi_az', 'Multi-AZ (opción de RDS)', OPTIONS.multi_az.desc, 140, 'carta-rds'),
+  backup: tech('backup', 'AWS Backup', SERVICES.backup.desc, 90, 'carta-backup'),
+  replica: tech(
+    'replica',
+    'Réplica de lectura (opción de RDS)',
+    OPTIONS.replica.desc,
+    130,
+    'carta-rds',
+  ),
+  versionado: tech(
+    'versionado',
+    'Control de versiones (opción de S3)',
+    OPTIONS.versionado.desc,
+    90,
+    'carta-s3',
+  ),
+  ciclo_vida: tech(
+    'ciclo_vida',
+    'Ciclo de vida a Glacier (opción de S3)',
+    OPTIONS.ciclo_vida.desc,
+    110,
+    'carta-glacier',
+  ),
+  kms: tech('kms', 'KMS', SERVICES.kms.desc, 70, 'carta-kms'),
 }
 
 /** Lo que se tiene al empezar la campaña. */
