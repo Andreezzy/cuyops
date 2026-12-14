@@ -10,7 +10,6 @@ Lista viva de lo que falta, para retomar entre sesiones. Al terminar algo, se bo
 ## Contenido
 
 - **Modo libre:** propuesta en `docs/modo-libre.md`, para revisar con Noe (preguntas abiertas en §9). Después, el código.
-
 - **Capítulos 3 a 5:** plan en `docs/capitulos-3-a-5.md`.
 - **Retratos de clientes:** hoy son emojis provisionales; generar retratos en pixel art con Gemini.
 - **Prompts del arte del PR #2** (Cuy Bibliotecario, Cuy Mercader y 7 cartas) en `assets/ASSETS.md`: los tiene Noe.
@@ -19,10 +18,9 @@ Lista viva de lo que falta, para retomar entre sesiones. Al terminar algo, se bo
 ## Cuenta (Cognito)
 
 - Botón a la derecha del todo en la barra de arriba: «Iniciar sesión» si juegas como invitado; tu alias con un menú «Cerrar sesión» si iniciaste sesión. Se juega igual sin cuenta.
-- Falta definir qué gana el jugador al iniciar sesión (progreso en la nube, ranking).
+- Al iniciar sesión, tus partidas del modo libre entran en la tabla de líderes (ver `docs/modo-libre.md` §6 y §7). Falta decidir si también guarda el progreso de la campaña en la nube.
 
 ## Balance y pruebas
-
 
 - Relanzar los dos testers (novato y experto) sobre la versión actual.
 - Vigilar el posible bloqueo por dinero en el nivel 3 (S3 cuesta $70 y es obligatorio). Si aparece, que repetir un nivel pague algo más que el bono.
