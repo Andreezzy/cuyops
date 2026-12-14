@@ -184,6 +184,25 @@ export function updateNode(state: CampaignState, uid: string, spec: NodeSpec): C
   }
 }
 
+/**
+ * Reemplaza un servidor dañado por uno nuevo con la misma configuración. La base vuelve a funcionar,
+ * pero vacía: lo perdido no se recupera.
+ */
+export function replaceNode(state: CampaignState, uid: string): CampaignState {
+  const play = state.play
+  if (!play || play.status !== 'jugando' || !play.broken.includes(uid)) return state
+  const fresh = `n${play.uidCounter + 1}`
+  return {
+    ...state,
+    play: {
+      ...play,
+      uidCounter: play.uidCounter + 1,
+      board: play.board.map((n) => (n.uid === uid ? { ...n, uid: fresh } : n)),
+      broken: play.broken.filter((b) => b !== uid),
+    },
+  }
+}
+
 export function removeNode(state: CampaignState, uid: string): CampaignState {
   const play = state.play
   if (!play || play.status !== 'jugando') return state

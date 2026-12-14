@@ -1709,3 +1709,15 @@ main {
   width: min(900px, 100%);
   text-align: left;
 }
+
+/* Reemplazar un servidor dañado (reporte del día y panel de la carta). */
+.report-replace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  background: #3a2430;
+  border: 2px solid var(--red);
+}

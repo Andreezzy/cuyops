@@ -44,7 +44,7 @@ export function NodeCard({
         <span className="node-cost num">{nodeCostText(node)}</span>
         {(down || nodeChips(node).length > 0) && (
           <span className="node-chips">
-            {down && <span className="mini-chip chip-down">Dañada</span>}
+            {down && <span className="mini-chip chip-down">Dañada: tócala</span>}
             {nodeChips(node).map((c) => (
               <span key={c} className="mini-chip">
                 {c}

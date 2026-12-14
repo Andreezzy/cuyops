@@ -23,6 +23,8 @@ interface Props {
   editing?: Node
   onConfirm: (spec: NodeSpec) => void
   onRemove?: () => void
+  /** El servidor está dañado: se ofrece reemplazarlo. */
+  onReplace?: (() => void) | undefined
   onClose: () => void
 }
 
@@ -46,7 +48,15 @@ function capFor(service: ServiceId, size: string): string {
 }
 
 /** Configurar una carta antes de colocarla: clase, zona y opciones, con su capacidad y costo. */
-export function PlacePanel({ campaign, service, editing, onConfirm, onRemove, onClose }: Props) {
+export function PlacePanel({
+  campaign,
+  service,
+  editing,
+  onConfirm,
+  onRemove,
+  onReplace,
+  onClose,
+}: Props) {
   const def = SERVICES[service]
   const sizes = sizesFor(service)
   const firstSize = sizes ? Object.keys(sizes)[0] : undefined
@@ -171,6 +181,18 @@ export function PlacePanel({ campaign, service, editing, onConfirm, onRemove, on
           <span className="num gold">{nodeCostText(preview)}</span>
         </div>
         {blocker && <p className="blocker small">{blocker}</p>}
+
+        {onReplace && (
+          <div className="report-replace">
+            <span>
+              Este servidor está dañado: su disco falló y no había copias. Reemplázalo por uno nuevo
+              (la base vuelve, pero vacía).
+            </span>
+            <button type="button" className="btn btn-danger" onClick={onReplace}>
+              Reemplazar servidor
+            </button>
+          </div>
+        )}
 
         <div className="place-actions">
           <button

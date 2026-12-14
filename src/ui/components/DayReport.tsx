@@ -18,10 +18,12 @@ interface Props {
   day: DayResult
   ended: boolean
   onClose: () => void
+  /** Si hay un servidor dañado: reemplazarlo desde el reporte. */
+  onReplace?: (() => void) | undefined
 }
 
 /** Reporte de un día: tráfico por bloque, métricas, evento, factura y explicaciones. */
-export function DayReport({ day, ended, onClose }: Props) {
+export function DayReport({ day, ended, onClose, onReplace }: Props) {
   const info = STATE_INFO[day.state]
   const ev = day.event ? EVENTS[day.event.id] : null
   const maxDemand = Math.max(...day.blocks.map((b) => b.demand), 1)
@@ -154,6 +156,15 @@ export function DayReport({ day, ended, onClose }: Props) {
               </li>
             ))}
           </ul>
+        )}
+
+        {onReplace && (
+          <div className="report-replace">
+            <span>Tu servidor con la base de datos quedó dañado.</span>
+            <button type="button" className="btn btn-danger" onClick={onReplace}>
+              Reemplazar servidor (base nueva, vacía)
+            </button>
+          </div>
         )}
 
         <button
