@@ -17,9 +17,9 @@ export type TechKind = 'servicio' | 'tamano' | 'clase' | 'opcion'
 export interface TechMeta {
   service: ServiceId
   kind: TechKind
-  /** Tamaño o clase a preseleccionar al abrir esta mejora en el Visualizador 3D. */
+  /** Tamaño o clase a preseleccionar al abrir esta mejora en la ficha del Libro. */
   previewSize?: Node['size']
-  /** Opción a activar al abrir esta mejora en el Visualizador 3D. */
+  /** Opción a activar al abrir esta mejora en la ficha del Libro. */
   previewOpt?: OptionId
   /** Comentario del Cuy Mercader: qué es, nunca en qué cliente conviene (no adelanta señuelos). */
   shopPitch: string
@@ -361,7 +361,7 @@ export function currentFreshTechs(campaign: CampaignState): TechId[] {
   return [...level.unlocks, ...level.decoys]
 }
 
-/** Tamaños o clases de un servicio disponibles para probar en el Visualizador 3D (aprendidos + en tienda). */
+/** Tamaños o clases de un servicio que se muestran en la ficha del Libro (aprendidos + en tienda). */
 export function serviceSizes(service: ServiceId): Record<string, SizeDef> | null {
   if (service === 'ec2') return EC2_SIZES
   if (service === 'rds') return RDS_SIZES

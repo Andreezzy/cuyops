@@ -15,7 +15,7 @@ import { LEVELS } from '../../content/levels.ts'
 import { LANES, SERVICES, TECH } from '../../content/services.ts'
 import type { CampaignState, Lane, Node, OptionId, ServiceId, TechId } from '../../engine/types.ts'
 import { useGame, type BookFocus } from '../../store/game.ts'
-import { BookCard3D, ServiceBookCard } from '../components/BookCard3D.tsx'
+import { FlipCard, ServiceBookCard } from '../components/FlipCard.tsx'
 import { Sprite } from '../components/Sprite.tsx'
 import { fmtMoney } from '../format.ts'
 
@@ -29,7 +29,7 @@ const BOOK_PAGES: { id: BookPage; label: string }[] = [
 
 const ALL_SERVICES = Object.keys(SERVICES) as ServiceId[]
 
-/** Pantalla completa del Libro de Arquitecturas: tomo abierto a doble página + Visualizador 3D. */
+/** Pantalla completa del Libro de Arquitecturas: tomo abierto a doble página y ficha de cada servicio. */
 export function BookScreen({ campaign }: { campaign: CampaignState }) {
   const { bookFocus, setBookFocus, focusInShop, setMapView } = useGame()
   const [page, setPage] = useState<BookPage>('todas')
@@ -105,7 +105,7 @@ export function BookScreen({ campaign }: { campaign: CampaignState }) {
               <p className="book-lore">
                 {guide
                   ? guide.role
-                  : 'Aquí se registran los servicios AWS que ya dominas y los que llegaron a la Tienda. Pulsa cualquier carta descubierta para girarla en 3D y probar sus opciones.'}
+                  : 'Aquí se registran los servicios AWS que ya dominas y los que llegaron a la Tienda. Toca una carta descubierta para ver su ficha: qué es, cuánto cuesta y qué te toca administrar.'}
               </p>
 
               <div className="book-collection">
@@ -180,7 +180,7 @@ export function BookScreen({ campaign }: { campaign: CampaignState }) {
                   PÁG. {pageIndex * 2 + 2} ·{' '}
                   {guide ? guide.title.toUpperCase() : 'TODAS LAS ESPECIALIDADES'}
                 </span>
-                <span className="small muted">Pulsa una carta para abrir el visor 3D</span>
+                <span className="small muted">Toca una carta para ver su ficha</span>
               </div>
 
               {pageItems.length === 0 ? (
@@ -237,10 +237,10 @@ export function BookScreen({ campaign }: { campaign: CampaignState }) {
         </div>
       </div>
 
-      {/* Visualizador 3D a pantalla completa */}
+      {/* Ficha del servicio a pantalla completa */}
       <AnimatePresence>
         {bookFocus && (
-          <BookShowcase3D
+          <ServiceSheet
             key={`${bookFocus.service}-${bookFocus.previewTech ?? 'base'}`}
             campaign={campaign}
             focus={bookFocus}
@@ -264,14 +264,7 @@ interface ShowcaseProps {
   onGoShop: (tech: TechId) => void
 }
 
-function BookShowcase3D({
-  campaign,
-  focus,
-  discovered,
-  onSelect,
-  onClose,
-  onGoShop,
-}: ShowcaseProps) {
+function ServiceSheet({ campaign, focus, discovered, onSelect, onClose, onGoShop }: ShowcaseProps) {
   const { service, previewTech } = focus
   const def = SERVICES[service]
   const info = serviceBookStatus(campaign, service)
@@ -329,7 +322,7 @@ function BookShowcase3D({
       className="book-showcase-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label={`Visualizador 3D de ${def.name}`}
+      aria-label={`Ficha de ${def.name}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -374,7 +367,7 @@ function BookShowcase3D({
 
         <div className="showcase-body">
           <div className="showcase-stage">
-            <BookCard3D node={shownNode} status={cardStatus} />
+            <FlipCard node={shownNode} status={cardStatus} />
           </div>
 
           <div className="showcase-detail">

@@ -35,15 +35,15 @@ function defaultNodeForService(service: ServiceId): Node {
 export interface ServiceBookCardProps {
   service: ServiceId
   status: ServiceDiscovery
-  /** Nodo personalizado (usado en el anverso 3D en vivo). */
+  /** Configuración a mostrar (la usa el anverso de la ficha). */
   node?: Node
   marketUpgradesCount?: number
   isNew?: boolean
   onClick?: () => void
-  in3d?: boolean
+  large?: boolean
 }
 
-/** Carta coleccionable de un servicio AWS para las ranuras del Libro y el anverso del Visualizador 3D. */
+/** Carta coleccionable de un servicio AWS para las ranuras del Libro y el anverso de la ficha. */
 export function ServiceBookCard({
   service,
   status,
@@ -51,7 +51,7 @@ export function ServiceBookCard({
   marketUpgradesCount = 0,
   isNew = false,
   onClick,
-  in3d = false,
+  large = false,
 }: ServiceBookCardProps) {
   const def = SERVICES[service]
 
@@ -99,7 +99,7 @@ export function ServiceBookCard({
         <Sprite
           name={nodeArt(effective)}
           fallback={nodeFallback(effective)}
-          size={in3d ? 86 : 64}
+          size={large ? 86 : 64}
           alt={nodeName(effective)}
         />
       </div>
@@ -111,7 +111,7 @@ export function ServiceBookCard({
       </div>
 
       <div className="book-card-foot">
-        {in3d ? (
+        {large ? (
           chips.length > 0 ? (
             <div className="book-card-chips">
               {chips.map((c) => (
@@ -128,15 +128,15 @@ export function ServiceBookCard({
             +{marketUpgradesCount} mejora{marketUpgradesCount > 1 ? 's' : ''} en tienda
           </span>
         ) : status === 'tienda' ? (
-          <span className="book-card-hint">Pulsa para probar en 3D</span>
+          <span className="book-card-hint">Ver ficha</span>
         ) : (
-          <span className="book-card-hint">Inspeccionar en 3D</span>
+          <span className="book-card-hint">Ver ficha</span>
         )}
       </div>
     </>
   )
 
-  const cls = `book-card lane-${lane} ${status === 'tienda' ? 'is-tentative' : 'is-owned'} ${in3d ? 'is-3d-face' : ''}`
+  const cls = `book-card lane-${lane} ${status === 'tienda' ? 'is-tentative' : 'is-owned'} ${large ? 'is-sheet-face' : ''}`
 
   if (!onClick) {
     return <div className={cls}>{content}</div>
@@ -150,30 +150,30 @@ export function ServiceBookCard({
       whileHover={{ y: -5, scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
       transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-      title={`${def.name}: pulsa para abrir el visualizador 3D`}
+      title={`Ver la ficha de ${def.name}`}
     >
       {content}
     </motion.button>
   )
 }
 
-interface BookCard3DProps {
+interface FlipCardProps {
   node: Node
   status: 'aprendida' | 'tienda'
 }
 
 /**
- * Carta del Visualizador: se voltea al tocarla. El anverso muestra la configuración en el juego
+ * Carta de la ficha: se voltea al tocarla. El anverso muestra la configuración en el juego
  * (capacidad y costo); el reverso, la ficha de AWS (cómo cobra, dominio del examen y un dato real).
  */
-export function BookCard3D({ node, status }: BookCard3DProps) {
+export function FlipCard({ node, status }: FlipCardProps) {
   const [flipped, setFlipped] = useState(false)
   const lane = nodeLane(node)
   const facts = AWS_FACTS[node.service]
   const flip = () => setFlipped((f) => !f)
 
   return (
-    <div className="showcase-3d-wrap">
+    <div className="flip-wrap">
       <button
         type="button"
         className="showcase-flip-target"
@@ -190,7 +190,7 @@ export function BookCard3D({ node, status }: BookCard3DProps) {
             transition={{ type: 'spring', stiffness: 160, damping: 18 }}
           >
             <div className="showcase-face showcase-front">
-              <ServiceBookCard service={node.service} status={status} node={node} in3d />
+              <ServiceBookCard service={node.service} status={status} node={node} large />
             </div>
             <div className={`showcase-face showcase-back lane-${lane}`}>
               <div className="card-back-frame card-back-facts">

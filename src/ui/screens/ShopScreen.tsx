@@ -323,7 +323,7 @@ export function ShopScreen({ campaign }: { campaign: CampaignState }) {
                   className="btn btn-full"
                   onClick={() => inspectInBook(selectedParent.id, selected)}
                 >
-                  Probar en el Libro 3D →
+                  Ver ficha en el Libro →
                 </button>
               </div>
             </div>

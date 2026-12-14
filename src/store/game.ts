@@ -22,7 +22,7 @@ interface GameStore {
   onMap: boolean
   /** Pantalla activa dentro del contexto de mapa (Mapa, Libro o Tienda). */
   mapView: MapView
-  /** Carta abierta en el Visualizador 3D del Libro (si existe). */
+  /** Ficha del Libro abierta (si hay una). */
   bookFocus: BookFocus | null
   /** Tecnología preseleccionada en el mostrador de la Tienda. */
   shopFocus: TechId | null

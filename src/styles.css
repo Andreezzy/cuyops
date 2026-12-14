@@ -1750,7 +1750,7 @@ main {
 }
 
 /* =========================================================
-   Pantalla completa: El Libro de Arquitecturas (doble página + 3D)
+   Pantalla completa: El Libro de Arquitecturas (doble página y ficha)
    ========================================================= */
 .book-screen {
   height: 100%;
@@ -2104,7 +2104,7 @@ main {
   gap: 3px;
 }
 
-/* ---------- Visualizador 3D a pantalla completa ---------- */
+/* ---------- Ficha del servicio a pantalla completa ---------- */
 .book-showcase-overlay {
   position: fixed;
   inset: 0;
@@ -2155,7 +2155,7 @@ main {
   border: 3px solid var(--ink);
   padding: 1rem;
 }
-.showcase-3d-wrap {
+.flip-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2185,7 +2185,7 @@ main {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.showcase-front .book-card.is-3d-face {
+.showcase-front .book-card.is-sheet-face {
   width: 100%;
   height: 100%;
   cursor: default;
@@ -2699,7 +2699,7 @@ main {
   }
 }
 
-/* Visor del Libro: la carta se voltea (anverso del juego, reverso con la ficha de AWS). */
+/* Ficha del Libro: la carta se voltea (anverso del juego, reverso con la ficha de AWS). */
 .showcase-flip-target {
   font: inherit;
   color: inherit;
