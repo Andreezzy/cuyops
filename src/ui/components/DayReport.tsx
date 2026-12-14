@@ -126,26 +126,51 @@ export function DayReport({ day, ended, onClose, onReplace }: Props) {
               {b.bottleneck && <span className="tag-short">{BOTTLENECK[b.bottleneck]}</span>}
             </div>
           ))}
-          <p className="small muted">
-            CPU: qué tan ocupados estuvieron tus servidores. Base: qué tan cargada estuvo la base de
-            datos. Más de 100 % significa que no dieron abasto.
-          </p>
+          <ul className="metric-legend small">
+            <li>
+              <b>CPU:</b> qué tan ocupados estuvieron tus servidores.
+            </li>
+            <li>
+              <b>Base:</b> qué tan cargada estuvo la base de datos.
+            </li>
+            <li>Más de 100 % significa que no dieron abasto.</li>
+          </ul>
         </section>
 
         <section className="report-bill">
-          <h3>
-            Factura del cliente:{' '}
-            <span className={day.cost > day.budget ? 'neg' : 'pos'}>{fmtMoney(day.cost)}</span> de{' '}
-            {fmtMoney(day.budget)} de presupuesto
-          </h3>
-          <ul className="bill-lines">
-            {day.costLines.map((l) => (
-              <li key={l.label}>
-                <span>{l.label}</span>
-                <span className="num">{fmtMoney(l.amount)}</span>
-              </li>
-            ))}
-          </ul>
+          <h3>Factura del día</h3>
+          <table className="bill-table">
+            <thead>
+              <tr>
+                <th scope="col">Concepto</th>
+                <th scope="col">Costo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {day.costLines.map((l) => (
+                <tr key={l.label}>
+                  <th scope="row">{l.label}</th>
+                  <td className={`num ${l.amount < 0 ? 'pos' : ''}`}>{fmtMoney(l.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="bill-total">
+                <th scope="row">Total</th>
+                <td className="num">{fmtMoney(day.cost)}</td>
+              </tr>
+              <tr>
+                <th scope="row">Presupuesto del cliente</th>
+                <td className="num">{fmtMoney(day.budget)}</td>
+              </tr>
+              <tr className={day.cost > day.budget ? 'neg' : 'pos'}>
+                <th scope="row">
+                  {day.cost > day.budget ? 'Te pasaste del presupuesto' : 'Debajo del presupuesto'}
+                </th>
+                <td className="num">{fmtMoney(Math.abs(day.budget - day.cost))}</td>
+              </tr>
+            </tfoot>
+          </table>
         </section>
 
         {day.notes.length > 0 && (

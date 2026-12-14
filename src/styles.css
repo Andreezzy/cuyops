@@ -1514,18 +1514,54 @@ main {
   background: var(--red);
   color: var(--ink);
 }
-.bill-lines {
+.metric-legend {
   list-style: none;
-  margin: 0;
+  margin: 0.2rem 0 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 0.15rem 1rem;
+  color: var(--muted);
 }
-.bill-lines li {
-  display: flex;
-  justify-content: space-between;
-  border-bottom: 1px dashed #2c3a63;
+.metric-legend b {
+  color: var(--text);
+  font-weight: 400;
+}
+.bill-table {
+  width: min(420px, 100%);
+  border-collapse: collapse;
+  background: var(--bg);
+  border: 2px solid var(--ink);
+}
+.bill-table th,
+.bill-table td {
+  padding: 0.2rem 0.6rem;
+  text-align: left;
+  font-weight: 400;
+}
+.bill-table td {
+  text-align: right;
+  white-space: nowrap;
+}
+.bill-table thead th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  border-bottom: 2px solid var(--ink);
+}
+.bill-table thead th:last-child {
+  text-align: right;
+}
+.bill-table tbody tr + tr {
+  border-top: 1px dashed #2c3a63;
+}
+.bill-table tfoot tr {
+  background: var(--bg-2);
+}
+.bill-table .bill-total {
+  border-top: 2px solid #3a466e;
+  color: var(--gold);
+}
+.bill-table .bill-total th {
+  font-weight: 700;
 }
 .report-notes {
   margin: 0;

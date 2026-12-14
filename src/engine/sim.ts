@@ -286,10 +286,12 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
   let computeCost = fixedEc2Cost + asgCost
   if (computeCost > 0)
     costLines.push({
-      label:
-        asgNodes.length > 0
-          ? `EC2 (${fixed.length + dbEc2s.length} fijas + Auto Scaling, hasta ${Math.max(...blocks.map((b) => b.asgInstances))} encendidas)`
-          : `EC2 (${ec2s.length})`,
+      label: ec2Label(
+        ec2s.length,
+        fixed.length + dbEc2s.length,
+        asgNodes.length > 0,
+        Math.max(...blocks.map((b) => b.asgInstances)),
+      ),
       amount: round1(computeCost),
     })
   if (has('savings') && computeCost > 0) {
@@ -395,6 +397,17 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
     state,
     notes: [...notes],
   }
+}
+
+const servers = (k: number) => `${k} servidor${k === 1 ? '' : 'es'}`
+
+/** Renglón de EC2 en la factura: cuántos servidores, y si Auto Scaling encendió más. */
+function ec2Label(total: number, fixedCount: number, asg: boolean, asgMax: number): string {
+  if (!asg) return `EC2: ${servers(total)}`
+  const scaled = `Auto Scaling, hasta ${asgMax} encendido${asgMax === 1 ? '' : 's'}`
+  return fixedCount > 0
+    ? `EC2: ${servers(fixedCount)} fijo${fixedCount === 1 ? '' : 's'} + ${scaled}`
+    : `EC2: ${scaled}`
 }
 
 function labelFor(n: Node): string {
