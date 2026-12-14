@@ -2,8 +2,20 @@
 import type { NoteCode } from '../engine/types.ts'
 
 export const NOTES: Record<NoteCode, { text: string; tone: 'bien' | 'mal' | 'info' }> = {
+  rds_restauro: {
+    text: 'RDS restauró la base desde su copia automática en minutos: no se perdió nada.',
+    tone: 'bien',
+  },
+  backup_restauro: {
+    text: 'AWS Backup recuperó la copia de anoche, pero se perdió lo que entró hoy.',
+    tone: 'info',
+  },
+  bd_sobrante: {
+    text: 'La EC2 con base de datos propia sigue encendida sin usarse: RDS ya atiende las consultas. Puedes quitarla.',
+    tone: 'info',
+  },
   falta_ec2: { text: 'No hay ningún servidor (EC2) que ejecute la web.', tone: 'mal' },
-  falta_rds: { text: 'No hay base de datos (RDS) donde guardar la información.', tone: 'mal' },
+  falta_rds: { text: 'No hay base de datos donde guardar la información.', tone: 'mal' },
   falta_s3: {
     text: 'Los archivos no tienen dónde guardarse: falta almacenamiento de objetos.',
     tone: 'mal',

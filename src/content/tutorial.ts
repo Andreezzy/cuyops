@@ -31,7 +31,7 @@ export const TIPS: TipDef[] = [
   {
     id: 'catalogo',
     title: 'Arma la arquitectura',
-    text: 'Este es tu catálogo: lo que ya sabes usar. Haz clic en un servicio para configurarlo y colocarlo. Una web como esta necesita un servidor que la ejecute y una base de datos.',
+    text: 'Este es tu catálogo: lo que ya sabes usar. Una web necesita un servidor que la ejecute y una base de datos. Por ahora solo conoces EC2: puedes poner un servidor para la web y otro con la opción «Base de datos propia».',
     target: '.catalog',
     at: 'left',
   },

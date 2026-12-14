@@ -27,7 +27,11 @@ function applies(
     case 'pronostico':
       return building && play.board.length >= 1
     case 'correr':
-      return building && services.has('ec2') && services.has('rds')
+      return (
+        building &&
+        play.board.some((n) => n.service === 'ec2' && !n.opts.includes('bd')) &&
+        (services.has('rds') || play.board.some((n) => n.opts.includes('bd')))
+      )
     case 'reporte':
       return reportOpen
     case 'mercado':

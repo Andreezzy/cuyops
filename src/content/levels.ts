@@ -56,7 +56,7 @@ export const LEVELS: LevelDef[] = [
     kind: 'Restaurante',
     emoji: '🍣',
     brief:
-      'Queremos una web con nuestro menú y reservas. Calculamos unas 6 mil visitas al día, casi todas de noche.',
+      'Queremos una web con nuestro menú y reservas. Calculamos unas 6 mil visitas al día, casi todas de noche. Lo más importante son las reservas: si perdemos una, perdemos al cliente.',
     budget: 8,
     pay: 100,
     visits: flat(6),
@@ -65,11 +65,11 @@ export const LEVELS: LevelDef[] = [
     staticShare: 0.3,
     uploads: false,
     needsS3: false,
-    unlocks: [],
-    decoys: [],
-    events: [],
+    unlocks: ['rds'],
+    decoys: ['ec2_m'],
+    events: ['disco_bd'],
     lesson:
-      'Una web dinámica necesita un servidor que la ejecute (EC2) y una base de datos que guarde la información (RDS).',
+      'Una web dinámica necesita un servidor que la ejecute y una base de datos. Instalar la base en tu propio servidor es barato, pero las copias y las fallas corren por tu cuenta; con RDS, AWS hace las copias automáticas. Un servidor más grande no protege los datos.',
   },
   {
     id: 2,
@@ -201,7 +201,7 @@ export const LEVELS: LevelDef[] = [
     unlocks: ['versionado'],
     decoys: ['kms'],
     events: ['sobrescritura', 'borrado'],
-    review: { events: ['falla_instancia', 'caida_az'], chance: 0.4 },
+    review: { events: ['falla_instancia', 'caida_az', 'disco_bd'], chance: 0.4 },
     lesson:
       'El control de versiones de S3 protege contra errores humanos: sobrescribir o borrar no destruye la versión anterior. Cifrar con KMS protege la confidencialidad, no contra borrados.',
   },
@@ -224,7 +224,7 @@ export const LEVELS: LevelDef[] = [
     unlocks: ['ciclo_vida'],
     decoys: ['s3_onezone'],
     events: ['factura_s3'],
-    review: { events: ['falla_instancia', 'caida_az'], chance: 0.4 },
+    review: { events: ['falla_instancia', 'caida_az', 'disco_bd'], chance: 0.4 },
     lesson:
       'Las clases de S3 cuestan según qué tan seguido se lee. Las reglas de ciclo de vida mueven solas lo viejo a Glacier. One Zone-IA es más barata que Standard, pero guarda en una sola zona: no sirve para documentos que la ley exige conservar.',
   },
@@ -247,7 +247,7 @@ export const LEVELS: LevelDef[] = [
     unlocks: ['elasticache', 'replica'],
     decoys: [],
     events: ['consultas'],
-    review: { events: ['falla_instancia', 'caida_az'], chance: 0.4 },
+    review: { events: ['falla_instancia', 'caida_az', 'disco_bd'], chance: 0.4 },
     lesson:
       'Para muchas lecturas: ElastiCache responde lo repetido y la réplica de lectura reparte la carga. Un servidor más grande no ayuda si el cuello de botella es la base de datos.',
   },

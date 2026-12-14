@@ -159,6 +159,14 @@ export interface OptionDef {
 }
 
 export const OPTIONS: Record<OptionId, OptionDef> = {
+  bd: {
+    id: 'bd',
+    name: 'Base de datos propia',
+    short: 'Base de datos',
+    service: 'ec2',
+    desc: 'Instalas tú un motor de base de datos (por ejemplo MySQL) en este servidor. Es barato, pero las copias, los parches y las fallas corren por tu cuenta.',
+    tech: 'ec2',
+  },
   asg: {
     id: 'asg',
     name: 'Auto Scaling',
@@ -226,7 +234,7 @@ export const TECH: Record<TechId, TechDef> = {
     price: 60,
     art: 'carta-ec2-c',
   },
-  rds: { id: 'rds', name: 'RDS db.t', desc: SERVICES.rds.desc, price: 0, art: 'carta-rds' },
+  rds: { id: 'rds', name: 'RDS', desc: SERVICES.rds.desc, price: 50, art: 'carta-rds' },
   rds_m: {
     id: 'rds_m',
     name: 'RDS db.m',
@@ -311,4 +319,4 @@ export const TECH: Record<TechId, TechDef> = {
 }
 
 /** Lo que se tiene al empezar la campaña. */
-export const START_TECH: TechId[] = ['ec2', 'rds']
+export const START_TECH: TechId[] = ['ec2']

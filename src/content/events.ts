@@ -16,6 +16,14 @@ export interface EventDef {
 }
 
 export const EVENTS: Record<EventId, EventDef> = {
+  disco_bd: {
+    id: 'disco_bd',
+    name: 'Falló el disco de la base',
+    text: 'Se dañó el disco donde vivía la base de datos.',
+    lesson:
+      'Con la base instalada en tu propio servidor, las copias y las fallas corren por tu cuenta. RDS es una base administrada: AWS hace copias automáticas y puede restaurarla a un punto en el tiempo. Es el modelo de responsabilidad compartida.',
+    domain: 'seguridad',
+  },
   campana: {
     id: 'campana',
     name: 'La campaña explotó',

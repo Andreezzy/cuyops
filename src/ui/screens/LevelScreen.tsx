@@ -12,7 +12,7 @@ import { NodeCard, ServiceButton, TechItem } from '../components/Cards.tsx'
 import { DayReport } from '../components/DayReport.tsx'
 import { PlacePanel } from '../components/PlacePanel.tsx'
 import { Sprite } from '../components/Sprite.tsx'
-import { STATE_INFO, boardCost, fmtInt, fmtMoney } from '../format.ts'
+import { STATE_INFO, boardCost, fmtInt, fmtMoney, nodeLane } from '../format.ts'
 
 type Editing = { service: ServiceId; node?: Node } | null
 
@@ -185,7 +185,7 @@ function ClientPanel({
 }
 
 function BoardView({ play, onEdit }: { play: LevelPlay; onEdit: (n: Node) => void }) {
-  const byLane = (lane: string) => play.board.filter((n) => SERVICES[n.service].lane === lane)
+  const byLane = (lane: string) => play.board.filter((n) => nodeLane(n) === lane)
   return (
     <section className="board" aria-label="Arquitectura del cliente">
       {LANES.map((lane) => {

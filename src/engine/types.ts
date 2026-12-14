@@ -18,7 +18,7 @@ export type RdsSize = 't' | 'm'
 export type S3Class = 'standard' | 'onezone' | 'glacier'
 
 /** Opción de una carta del tablero. */
-export type OptionId = 'asg' | 'multi_az' | 'replica' | 'versionado' | 'ciclo_vida'
+export type OptionId = 'bd' | 'asg' | 'multi_az' | 'replica' | 'versionado' | 'ciclo_vida'
 
 /**
  * Algo que se aprende (se compra) en el mercado: un servicio, una clase o una opción.
@@ -58,6 +58,7 @@ export interface Node {
 
 /** Evento sorpresa de un nivel. */
 export type EventId =
+  | 'disco_bd'
   | 'campana'
   | 'disco_lleno'
   | 'falla_instancia'
@@ -103,6 +104,9 @@ export type NoteCode =
   | 'onezone_caida'
   | 'versionado_ok'
   | 'ciclo_vida_ok'
+  | 'rds_restauro'
+  | 'backup_restauro'
+  | 'bd_sobrante'
 
 export type DayState = 'verde' | 'amarillo' | 'rojo'
 

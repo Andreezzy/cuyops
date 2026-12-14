@@ -8,6 +8,7 @@ import {
   nodeChips,
   nodeCostText,
   nodeFallback,
+  nodeLane,
   nodeName,
 } from '../format.ts'
 import { Sprite } from './Sprite.tsx'
@@ -22,7 +23,7 @@ export function NodeCard({
   onClick?: () => void
   down?: boolean
 }) {
-  const lane = SERVICES[node.service].lane
+  const lane = nodeLane(node)
   return (
     <motion.button
       type="button"

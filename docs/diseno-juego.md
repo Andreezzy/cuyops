@@ -15,7 +15,7 @@ En la v1 había más sistemas de los que el jugador alcanzaba a ver (mazos, mano
 ## 3. Estructura
 
 - **Campaña de niveles** agrupados en capítulos (§7). Cada nivel es un cliente.
-- Al empezar tienes **EC2 (clase t) y RDS (db.t)**. S3 es la lección del nivel 3.
+- Al empezar solo tienes **EC2 (clase t)**: la base de datos se instala en un servidor propio. RDS es la lección del nivel 1 y S3 la del nivel 3.
 - Cada nivel agrega al catálogo **lo nuevo** (el servicio o la característica de la lección) **junto con 1 o 2 señuelos** (§6). El jugador no sabe cuál es cuál.
 - Todo lo que entra al catálogo se queda para siempre. El catálogo crece y elegir se vuelve más difícil de forma natural.
 - **Fallar un nivel no termina la partida:** se reintenta, y el evento sorpresa puede ser otro.
@@ -60,13 +60,13 @@ Si lo nuevo se pudiera poner el día 1 sin costo, el jugador lo haría siempre y
 
 ## 7. Mapa de niveles
 
-Al empezar: **EC2 t y RDS db.t**. En la implementación, S3 pasó a ser la lección del nivel 3 (con Glacier como señuelo) y la notaría usa KMS como señuelo. «Lo nuevo» es la lección; los señuelos entran al catálogo junto con lo nuevo.
+Al empezar: **EC2 t**, con la opción de instalar la base de datos en el servidor. En la implementación, S3 pasó a ser la lección del nivel 3 (con Glacier como señuelo) y la notaría usa KMS como señuelo. «Lo nuevo» es la lección; los señuelos entran al catálogo junto con lo nuevo.
 
 ### Capítulo 1: Lo básico
 
 | # | Cliente | Lo que pide | Sorpresas posibles | Lo nuevo | Señuelos | Lección |
 |---|---|---|---|---|---|---|
-| 1 | Sushi bar | Web con menú y reservas | — (tutorial) | — | — | Servidor + base de datos |
+| 1 | Sushi bar | Web con menú y reservas, «no podemos perder una reserva» | Falla el disco de la base | RDS | EC2 m | Base propia en EC2 contra base administrada; responsabilidad compartida |
 | 2 | Tienda de ropa | Vender en línea | Campaña en redes: el triple de visitas | Clases EC2 m y c | RDS más grande | Escalar hacia arriba; el cuello de botella manda |
 | 3 | Estudio de fotos | Que sus clientes suban fotos | El disco de la EC2 se llena | (S3, ya disponible) | EC2 m, guardar fotos en RDS | Almacenamiento de objetos |
 | 4 | Gimnasio | Reservas de clases | Falla una instancia / un influencer triplica el pico | ALB | CloudFront, ElastiCache | Escalar hacia los lados, balanceo de carga |

@@ -134,6 +134,15 @@ export function specBlocker(state: CampaignState, spec: NodeSpec, editing?: stri
     if (opt.service !== spec.service) return `${opt.name} no aplica a ${def.name}.`
     if (!owns(opt.tech)) return `Primero aprende ${opt.name} en el mercado.`
   }
+  if (spec.opts.includes('bd') && spec.opts.includes('asg')) {
+    return 'Un servidor con la base de datos instalada no puede ser parte de un grupo de Auto Scaling.'
+  }
+  if (
+    spec.opts.includes('bd') &&
+    others.some((n) => n.service === 'rds' || n.opts.includes('bd'))
+  ) {
+    return 'Ya tienes una base de datos en el tablero.'
+  }
   if (spec.opts.includes('asg') && !others.some((n) => n.service === 'alb')) {
     return 'Auto Scaling necesita un ALB en el tablero que reparta el tráfico.'
   }

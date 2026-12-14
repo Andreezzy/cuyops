@@ -14,6 +14,10 @@ export const BALANCE = {
     t: { cap: 3000, cost: 3 },
     m: { cap: 5000, cost: 6 },
   } satisfies Record<RdsSize, { cap: number; cost: number }>,
+  /** Consultas por hora que atiende una EC2 con la base de datos instalada, según su clase. */
+  ec2Db: { t: 2000, m: 4000, c: 6000 } satisfies Record<Ec2Size, number>,
+  /** Con AWS Backup, tras perder el disco de la base se recupera la copia de anoche. */
+  backupRestoreServed: 0.8,
   /** Máximo de instancias de un grupo de Auto Scaling. */
   asgMax: 4,
   cost: {

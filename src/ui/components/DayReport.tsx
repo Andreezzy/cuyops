@@ -114,7 +114,8 @@ export function DayReport({ day, ended, onClose }: Props) {
                 {fmtInt(b.served)}/{fmtInt(b.demand)} por hora
               </span>
               <span className="block-metrics small">
-                CPU {fmtPct(Math.min(b.computeUse, 9.99))} · Base {fmtPct(Math.min(b.dbUse, 9.99))}
+                {b.computeUse >= 9.99 ? 'Sin servidor' : `CPU ${fmtPct(b.computeUse)}`} ·{' '}
+                {b.dbUse >= 9.99 ? 'Base caída' : `Base ${fmtPct(b.dbUse)}`}
                 {b.asgInstances > 0
                   ? ` · ${b.asgInstances} servidor${b.asgInstances > 1 ? 'es' : ''}`
                   : ''}
