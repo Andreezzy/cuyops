@@ -62,7 +62,7 @@ export const NOTES: Record<NoteCode, { text: string; tone: 'bien' | 'mal' | 'inf
     tone: 'mal',
   },
   bd_danada: {
-    text: 'La base de datos sigue dañada y sin copias: reemplázala (quita esa EC2 y pon otra base) o la web no funciona.',
+    text: 'El disco de la base se dañó y no había copias: se perdieron los datos. Reemplaza el servidor (la base vuelve, pero vacía) o cambia a RDS; mientras tanto la web no funciona.',
     tone: 'mal',
   },
   backup_sin_versiones: {

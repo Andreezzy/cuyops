@@ -84,11 +84,30 @@ export function LevelScreen({ campaign, play }: { campaign: CampaignState; play:
                   },
                 }
               : {})}
+            onReplace={
+              editing.node && play.broken.includes(editing.node.uid)
+                ? () => {
+                    if (editing.node) game.replace(editing.node.uid)
+                    setEditing(null)
+                  }
+                : undefined
+            }
           />
         )}
       </AnimatePresence>
       {briefOpen && <Brief level={level} campaign={campaign} onClose={game.closeBrief} />}
-      {report && <DayReport day={report} ended={ended} onClose={game.closeReport} />}
+      {report && (
+        <DayReport
+          day={report}
+          ended={ended}
+          onClose={game.closeReport}
+          onReplace={
+            !ended && play.broken[0]
+              ? () => play.broken[0] && game.replace(play.broken[0])
+              : undefined
+          }
+        />
+      )}
       {!report && ended && <LevelResult level={level} play={play} />}
     </div>
   )

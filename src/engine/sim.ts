@@ -148,8 +148,8 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
   const readsPerVisit = level.reads * queryMult
   // La base principal: RDS o, si no hay, la EC2 con la base instalada (se pierde si falla su disco).
   const dbBroken = !!dbEc2 && broken.includes(dbEc2.uid)
-  if (dbBroken) notes.add('bd_danada')
   const diskLost = (event === 'disco_bd' && !!dbEc2 && !has('backup')) || dbBroken
+  if (diskLost) notes.add('bd_danada')
   const restored = event === 'disco_bd' && !!dbEc2 && has('backup')
   const rdsCap = rds
     ? BALANCE.rds[rdsSize(rds)].cap

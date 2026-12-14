@@ -2831,3 +2831,15 @@ main {
   background: rgba(255, 181, 71, 0.12);
   outline: 2px solid var(--amber);
 }
+
+/* Reemplazar un servidor dañado (reporte del día y panel de la carta). */
+.report-replace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  background: #3a2430;
+  border: 2px solid var(--red);
+}

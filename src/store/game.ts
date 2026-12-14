@@ -45,6 +45,8 @@ interface GameStore {
   place: (spec: engine.NodeSpec) => void
   update: (uid: string, spec: engine.NodeSpec) => void
   remove: (uid: string) => void
+  /** Reemplaza un servidor dañado por uno nuevo (la base vuelve vacía). */
+  replace: (uid: string) => void
   runDay: () => void
   closeReport: () => void
   retry: () => void
@@ -116,6 +118,7 @@ export const useGame = create<GameStore>()(
         place: (spec) => update((c) => engine.placeNode(c, spec)),
         update: (uid, spec) => update((c) => engine.updateNode(c, uid, spec)),
         remove: (uid) => update((c) => engine.removeNode(c, uid)),
+        replace: (uid) => update((c) => engine.replaceNode(c, uid)),
         runDay: () => {
           const c = get().campaign
           if (!c?.play || c.play.status !== 'jugando') return
