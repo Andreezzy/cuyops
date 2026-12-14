@@ -1464,21 +1464,22 @@ main {
   font-size: 1rem;
   color: var(--text);
 }
-.block-row {
+.block-grid {
   display: grid;
-  grid-template-columns: 7.5rem 1fr 11rem;
-  grid-template-areas:
-    'name bar nums'
-    'name metrics metrics';
-  gap: 0.1rem 0.6rem;
+  grid-template-columns: max-content minmax(8rem, 1fr) max-content max-content;
+  gap: 0.45rem 0.8rem;
   align-items: center;
-  margin-bottom: 0.35rem;
+}
+.block-row {
+  display: contents;
 }
 .block-name {
-  grid-area: name;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
 }
 .block-bar {
-  grid-area: bar;
   position: relative;
   height: 18px;
   background: var(--bg);
@@ -1498,17 +1499,15 @@ main {
   background: var(--gold);
 }
 .block-nums {
-  grid-area: nums;
   font-size: 1rem;
   text-align: right;
+  white-space: nowrap;
 }
 .block-metrics {
-  grid-area: metrics;
   color: var(--muted);
+  white-space: nowrap;
 }
 .tag-short {
-  grid-column: 3;
-  justify-self: end;
   font-size: 0.75rem;
   padding: 0 0.3rem;
   background: var(--red);
@@ -1516,7 +1515,7 @@ main {
 }
 .metric-legend {
   list-style: none;
-  margin: 0.2rem 0 0;
+  margin: 0.6rem 0 0;
   padding: 0;
   color: var(--muted);
 }
