@@ -57,12 +57,12 @@ El tráfico se mide por el **pico de visitas por hora** (en el bloque más carga
 - **Medido con el script de balance:** un jugador que conoce de antemano cada sorpresa y compra lo justo llega a entre 15 y 18 clientes. Un jugador real, sin ver el futuro, debería llegar a unos 10.
 - Los números viven en `src/content/libre.ts` (`TIERS`, `FREE_TRAFFIC`, `MARGIN_DECAY`).
 
-## 6. Qué mide la tabla de líderes
+## 6. Puntaje y tabla de líderes
 
-- **Principal:** cuántos clientes completaste antes de que se te fuera uno.
-- **Desempate:** estrellas totales y, después, dinero ganado en total.
-
-Se entiende de un vistazo («llegaste al cliente 12») y premia jugar bien: cada cliente se juega una sola vez por partida, así que no se puede repetir uno hasta que salga bien.
+- **Por cada cliente completado:** 100 puntos por estrella y 10 por cada $1 que le ahorraste (el mismo ahorro del bono: lo que la factura quedó bajo el presupuesto en los días verdes). Lo calcula el motor (`freePoints` en `src/engine/campaign.ts`; los pesos, en `FREE_SCORE` de `src/content/libre.ts`), así una Lambda puede validarlo.
+- **Se ve todo el tiempo:** en la barra de arriba, al terminar cada cliente («+450 puntos», con el desglose) y al final.
+- **Fin de la partida:** una pantalla con el puntaje, los clientes completados, las estrellas, el ahorro, una tabla por cliente y tu récord (o «¡Nuevo récord!»).
+- **La tabla de líderes** ordena por puntaje. Cada cliente se juega una sola vez por partida, así que no se puede repetir uno hasta que salga bien.
 
 ## 7. Semilla y validación
 
@@ -76,7 +76,7 @@ Se entiende de un vistazo («llegaste al cliente 12») y premia jugar bien: cada
 - **Contenido** (`src/content/libre.ts`): rubros, frases del encargo que insinúan cada sorpresa, secuelas y tramos de dificultad.
 - **Calendario de sorpresas** (`src/engine/schedule.ts`): qué evento cae cada día; lo comparten la partida y el generador.
 - **Motor** (`src/engine/campaign.ts`): `newFreeRun`, `startFreeClient` y `levelOf(play)`, que devuelve el nivel de la campaña o el cliente generado. El estado es el mismo `CampaignState`, con `free` (clientes completados y si terminó).
-- **Interfaz:** la portada tiene dos botones (Campaña y Modo libre); el reinicio de la campaña pasó al mapa, con confirmación. En el modo libre la barra de arriba tiene Cliente, Libro y Tienda; al terminar un cliente aparece «Siguiente cliente», y al perder, «Nueva partida» con tu mejor marca. La partida libre y la mejor marca se guardan aparte de la campaña (persistencia v12).
+- **Interfaz:** la portada tiene dos botones (Campaña y Modo libre); el reinicio de la campaña pasó al mapa, con confirmación. En el modo libre la barra de arriba tiene Cliente, Libro y Tienda; al terminar un cliente aparece «Siguiente cliente», y al perder, «Nueva partida» con tu mejor marca. La partida libre y el récord se guardan aparte de la campaña (persistencia v13).
 
 ## 9. Preguntas resueltas al implementar
 

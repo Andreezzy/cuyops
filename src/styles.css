@@ -704,6 +704,32 @@ main {
 .title-hint {
   margin: 0;
 }
+.result-points {
+  margin: 0;
+}
+.run-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+.run-score-num {
+  font-size: 2.6rem;
+}
+.tag-record {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.05rem 0.4rem;
+  background: var(--gold);
+  color: var(--ink);
+}
+.run-table {
+  width: 100%;
+}
+.run-table td {
+  text-align: right;
+}
 .map-reset {
   display: flex;
   flex-wrap: wrap;

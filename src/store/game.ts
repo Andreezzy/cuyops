@@ -10,9 +10,10 @@ export type GameMode = 'campaña' | 'libre'
 
 /** Mejor partida del modo libre en este navegador. */
 export interface FreeBest {
+  score: number
   clients: number
-  stars: number
-  money: number
+  /** Semilla de esa partida: si es la que acaba de terminar, es un récord nuevo. */
+  seed: string
 }
 
 /** El estado de la partida que se está jugando, según el modo. */
@@ -26,22 +27,11 @@ export function activeGame(s: {
 
 export const randomSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase()
 
-/** ¿Esta partida libre supera a la mejor guardada? (clientes, luego estrellas, luego dinero) */
+/** La partida libre como récord, si supera el puntaje del mejor guardado. */
 function betterRun(run: CampaignState, best: FreeBest | null): FreeBest | null {
-  const mine: FreeBest = {
-    clients: run.free?.completed ?? 0,
-    stars: Object.values(run.stars).reduce((s, n) => s + n, 0),
-    money: run.money,
-  }
-  if (mine.clients === 0) return null
-  if (
-    !best ||
-    mine.clients > best.clients ||
-    (mine.clients === best.clients && mine.stars > best.stars) ||
-    (mine.clients === best.clients && mine.stars === best.stars && mine.money > best.money)
-  )
-    return mine
-  return null
+  const score = run.free?.score ?? 0
+  if (score === 0 || (best && score <= best.score)) return null
+  return { score, clients: run.free?.completed ?? 0, seed: run.seed }
 }
 
 export interface BookFocus {
@@ -245,11 +235,12 @@ export const useGame = create<GameStore>()(
       name: 'cuyops',
       // v11: tamaños de EC2 y RDS (small, large, xlarge) en vez de clases t, m y c. Las partidas
       // anteriores no se migran. v12: modo libre (se guarda aparte; la campaña se conserva).
-      version: 12,
+      // v13: puntaje del modo libre (la partida libre y el récord anteriores se descartan).
+      version: 13,
       migrate: (persisted, version) => {
         if (version < 11) return { campaign: null, free: null, freeBest: null }
         const p = persisted as { campaign: CampaignState | null }
-        if (version < 12) return { ...p, free: null, freeBest: null }
+        if (version < 13) return { campaign: p.campaign, free: null, freeBest: null }
         return persisted as Pick<GameStore, 'campaign' | 'free' | 'freeBest'>
       },
       partialize: (state) => ({

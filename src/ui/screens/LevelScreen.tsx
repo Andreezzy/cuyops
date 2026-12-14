@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { BALANCE } from '../../content/balance.ts'
 import { EVENTS } from '../../content/events.ts'
+import { FREE_SCORE } from '../../content/libre.ts'
 import { LEVELS, type LevelDef } from '../../content/levels.ts'
 import { LANES, SERVICES, TECH } from '../../content/services.ts'
 import {
@@ -19,6 +20,7 @@ import { useGame } from '../../store/game.ts'
 import { NodeCard, ServiceButton, TechItem } from '../components/Cards.tsx'
 import { DayReport } from '../components/DayReport.tsx'
 import { PlacePanel } from '../components/PlacePanel.tsx'
+import { AnimatedNumber } from '../components/AnimatedNumber.tsx'
 import { Sprite } from '../components/Sprite.tsx'
 import { STATE_INFO, fmtInt, fmtMoney, nodeLane } from '../format.ts'
 
@@ -380,7 +382,7 @@ function LevelResult({
   play: LevelPlay
   campaign: CampaignState
 }) {
-  const { retry, leave, startLevel, openEnd, nextClient, newFreeRun, toTitle, freeBest } = useGame()
+  const { retry, leave, startLevel, openEnd, nextClient } = useGame()
   const won = play.status === 'ganado'
   const free = campaign.free
   const next = LEVELS.find((l) => l.id === level.id + 1)
@@ -389,6 +391,8 @@ function LevelResult({
   const lessons = [
     ...new Set(play.days.flatMap((d) => (d.event ? [EVENTS[d.event.id].lesson] : []))),
   ].filter((l) => l !== level.lesson)
+  if (free && !won) return <RunOver level={level} play={play} campaign={campaign} />
+  const last = free?.clients.at(-1)
   return (
     <div className="overlay" role="presentation">
       <motion.div
@@ -432,21 +436,22 @@ function LevelResult({
                 .join(' y ') || 'nada, porque repetir un nivel paga solo el bono'}
               .
             </p>
+            {last && (
+              <p className="result-points">
+                <strong className="num gold">+{fmtInt(last.points)} puntos</strong>{' '}
+                <span className="small muted">
+                  ({'★'.repeat(last.stars)} = {fmtInt(last.stars * FREE_SCORE.perStar)} · ahorro{' '}
+                  {fmtMoney(last.saved)} = {fmtInt(last.saved * FREE_SCORE.perDollarSaved)})
+                </span>
+              </p>
+            )}
           </>
         ) : (
           <p>
             {reds >= BALANCE.maxRed
               ? `Tuvo ${reds} días malos y se cansó de esperar.`
               : `Pasaron los ${BALANCE.maxDays} días y el encargo quedó en ${play.progress} %.`}{' '}
-            {free
-              ? `La partida terminó: completaste ${free.completed} ${free.completed === 1 ? 'cliente' : 'clientes'}.`
-              : 'Puedes intentarlo de nuevo: la sorpresa puede ser otra.'}
-          </p>
-        )}
-        {free && !won && freeBest && (
-          <p className="small muted">
-            Tu mejor partida: {freeBest.clients} {freeBest.clients === 1 ? 'cliente' : 'clientes'} y{' '}
-            {freeBest.stars} ★.
+            Puedes intentarlo de nuevo: la sorpresa puede ser otra.
           </p>
         )}
         <div className="result-lesson">
@@ -460,30 +465,14 @@ function LevelResult({
         </div>
         {free ? (
           <div className="result-actions">
-            {won ? (
-              <button
-                type="button"
-                className="btn btn-primary btn-big"
-                onClick={nextClient}
-                autoFocus
-              >
-                Siguiente cliente
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-big"
-                  onClick={newFreeRun}
-                  autoFocus
-                >
-                  Nueva partida
-                </button>
-                <button type="button" className="btn btn-big btn-ghost" onClick={toTitle}>
-                  Volver a la portada
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              className="btn btn-primary btn-big"
+              onClick={nextClient}
+              autoFocus
+            >
+              Siguiente cliente
+            </button>
           </div>
         ) : (
           <div className="result-actions">
@@ -525,6 +514,105 @@ function LevelResult({
             </button>
           </div>
         )}
+      </motion.div>
+    </div>
+  )
+}
+
+/** Fin de una partida del modo libre: el puntaje, el detalle por cliente y el récord. */
+function RunOver({
+  level,
+  play,
+  campaign,
+}: {
+  level: LevelDef
+  play: LevelPlay
+  campaign: CampaignState
+}) {
+  const { newFreeRun, toTitle, freeBest } = useGame()
+  const free = campaign.free
+  if (!free) return null
+  const reds = play.days.filter((d) => d.state === 'rojo').length
+  const stars = free.clients.reduce((s, c) => s + c.stars, 0)
+  const saved = free.clients.reduce((s, c) => s + c.saved, 0)
+  const record = !!freeBest && freeBest.seed === campaign.seed && free.score > 0
+  return (
+    <div className="overlay" role="presentation">
+      <motion.div
+        className="px-panel level-result run-over is-lost"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Fin de la partida"
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+      >
+        <Sprite name="cuy-panico" size={72} className="bob" />
+        <h2 className="px-title big">Fin de la partida</h2>
+        <p>
+          {level.client} se fue:{' '}
+          {reds >= BALANCE.maxRed
+            ? `tuvo ${reds} días malos y se cansó de esperar.`
+            : `pasaron los ${BALANCE.maxDays} días y el encargo quedó en ${play.progress} %.`}
+        </p>
+
+        <div className="run-score">
+          <span className="stat-label">Puntaje</span>
+          <AnimatedNumber
+            className="num gold run-score-num"
+            value={free.score}
+            format={(n) => fmtInt(Math.round(n))}
+          />
+          {record ? (
+            <span className="tag-record">¡Nuevo récord!</span>
+          ) : (
+            freeBest && (
+              <span className="small muted">Tu récord: {fmtInt(freeBest.score)} puntos</span>
+            )
+          )}
+        </div>
+        <p className="small">
+          Clientes completados: <strong className="num">{free.completed}</strong> · Estrellas:{' '}
+          <strong className="num">{stars}</strong> · Ahorro:{' '}
+          <strong className="num">{fmtMoney(saved)}</strong>
+        </p>
+
+        {free.clients.length > 0 && (
+          <table className="bill-table run-table">
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th>
+                <th scope="col">Estrellas</th>
+                <th scope="col">Ahorro</th>
+                <th scope="col">Puntos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {free.clients.map((c) => (
+                <tr key={c.id}>
+                  <th scope="row">
+                    {c.id}. {c.emoji} {c.client}
+                  </th>
+                  <td className="gold">{'★'.repeat(c.stars)}</td>
+                  <td className="num">{fmtMoney(c.saved)}</td>
+                  <td className="num">{fmtInt(c.points)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        <div className="result-lesson">
+          <strong>Lo que enseña este cliente</strong>
+          <p>{level.lesson}</p>
+        </div>
+        <div className="result-actions">
+          <button type="button" className="btn btn-primary btn-big" onClick={newFreeRun} autoFocus>
+            Nueva partida
+          </button>
+          <button type="button" className="btn btn-big btn-ghost" onClick={toTitle}>
+            Volver a la portada
+          </button>
+        </div>
       </motion.div>
     </div>
   )

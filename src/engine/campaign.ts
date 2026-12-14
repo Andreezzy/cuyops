@@ -1,5 +1,6 @@
 // Acciones de la campaña. Cada una recibe el estado y devuelve uno nuevo (inmutable).
 import { BALANCE } from '../content/balance.ts'
+import { FREE_SCORE } from '../content/libre.ts'
 import { techParentService } from '../content/catalog.ts'
 import { LEVELS, levelById, type LevelDef } from '../content/levels.ts'
 import {
@@ -125,7 +126,7 @@ export function newFreeRun(seed: string): CampaignState {
     attempts: {},
     log: [],
     play: null,
-    free: { completed: 0, over: false },
+    free: { completed: 0, over: false, score: 0, clients: [] },
   })
 }
 
@@ -366,6 +367,11 @@ export function savingsBonus(level: LevelDef, days: readonly DayResult[]): numbe
   )
 }
 
+/** Puntos de un cliente del modo libre: por estrella y por cada $1 de ahorro. */
+export function freePoints(stars: number, saved: number): number {
+  return stars * FREE_SCORE.perStar + saved * FREE_SCORE.perDollarSaved
+}
+
 function finishLevel(state: CampaignState, level: LevelDef): CampaignState {
   const play = state.play
   if (!play) return state
@@ -379,8 +385,26 @@ function finishLevel(state: CampaignState, level: LevelDef): CampaignState {
     stars: { ...state.stars, [level.id]: Math.max(stars, state.stars[level.id] ?? 0) },
     used: { ...state.used, [level.id]: [...new Set(play.board.map((n) => n.service))] },
     play: { ...play, stars, earned },
-    ...(state.free ? { free: { ...state.free, completed: level.id } } : {}),
+    ...(state.free ? { free: freeAfter(state.free, level, stars, play.days) } : {}),
   })
+}
+
+/** La partida libre después de completar un cliente: suma sus puntos y lo agrega al resumen. */
+function freeAfter(
+  free: NonNullable<CampaignState['free']>,
+  level: LevelDef,
+  stars: number,
+  days: readonly DayResult[],
+): NonNullable<CampaignState['free']> {
+  const saved = savingsBonus(level, days)
+  const points = freePoints(stars, saved)
+  const result = { id: level.id, client: level.client, emoji: level.emoji, stars, saved, points }
+  return {
+    ...free,
+    completed: level.id,
+    score: free.score + points,
+    clients: [...free.clients, result],
+  }
 }
 
 /** Pronóstico del día siguiente: visitas esperadas (sin contar sorpresas). */

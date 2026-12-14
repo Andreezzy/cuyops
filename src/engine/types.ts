@@ -195,6 +195,20 @@ export interface FreeRun {
   completed: number
   /** La partida terminó porque se fue un cliente. */
   over: boolean
+  /** Puntaje acumulado: por cada cliente, sus estrellas y lo que le ahorraste. */
+  score: number
+  /** Cada cliente completado, para el resumen de la partida. */
+  clients: FreeClientResult[]
+}
+
+export interface FreeClientResult {
+  id: number
+  client: string
+  emoji: string
+  stars: number
+  /** Ahorro del cliente en los días verdes ($), el mismo del bono. */
+  saved: number
+  points: number
 }
 
 export interface CampaignState {

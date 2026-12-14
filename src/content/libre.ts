@@ -230,6 +230,9 @@ export const TIERS: Tier[] = [
   { from: 11, margin: 1.05, events: TODAS, second: 1, aftershock: true },
 ]
 
+/** Puntaje del modo libre por cada cliente completado. */
+export const FREE_SCORE = { perStar: 100, perDollarSaved: 10 }
+
 /**
  * Visitas por hora en la hora más cargada del primer cliente, y cuánto crecen de un cliente al
  * siguiente. Se mide el pico (no las visitas del día) para que todos los rubros empiecen parejo:

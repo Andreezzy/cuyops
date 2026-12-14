@@ -3,7 +3,7 @@ import { SERVICES } from '../../content/services.ts'
 import { levelOf } from '../../engine/campaign.ts'
 import type { CampaignState, ServiceId } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
-import { fmtMoney } from '../format.ts'
+import { fmtInt, fmtMoney } from '../format.ts'
 import { SoundToggles } from './PxToggle.tsx'
 import { Sprite } from './Sprite.tsx'
 
@@ -36,6 +36,12 @@ export function TopBar({ campaign }: { campaign: CampaignState }) {
         <span className="stat-label">Caja</span>
         <span className="num gold">{fmtMoney(campaign.money)}</span>
       </span>
+      {campaign.free && (
+        <span className="stat">
+          <span className="stat-label">Puntaje</span>
+          <span className="num">{fmtInt(campaign.free.score)}</span>
+        </span>
+      )}
       {play && (inLevel || free) && (
         <span className="stat">
           <span className="stat-label">

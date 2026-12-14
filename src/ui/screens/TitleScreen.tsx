@@ -4,6 +4,7 @@ import { randomSeed, useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
 import { PxToggle, SoundToggles } from '../components/PxToggle.tsx'
 import { Cuy } from '../components/Sprite.tsx'
+import { fmtInt } from '../format.ts'
 
 export function TitleScreen() {
   const { campaign, free, freeBest, newGame, resume, startFree } = useGame()
@@ -58,7 +59,7 @@ export function TitleScreen() {
                   {run
                     ? `Cliente ${run.completed + 1}`
                     : 'Clientes al azar hasta que se te vaya uno'}
-                  {freeBest ? ` · Récord: ${freeBest.clients}` : ''}
+                  {freeBest ? ` · Récord: ${fmtInt(freeBest.score)} puntos` : ''}
                 </span>
               </button>
             </div>
