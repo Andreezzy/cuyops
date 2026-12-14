@@ -1,49 +1,99 @@
-import { CARDS } from '../content/cards.ts'
-import { CONFIGS, classOf, configCost } from '../content/configs.ts'
-import type { CardId, ConfigId, Layer, Pillar } from '../engine/types.ts'
+import { BALANCE } from '../content/balance.ts'
+import {
+  EC2_SIZES,
+  LANE_ART,
+  OPTIONS,
+  RDS_SIZES,
+  S3_CLASSES,
+  SERVICES,
+} from '../content/services.ts'
+import { ec2Cap, ec2Size, nodeCost, rdsSize } from '../engine/sim.ts'
+import type { DayState, Node } from '../engine/types.ts'
 
-const money = new Intl.NumberFormat('es', { maximumFractionDigits: 0 })
-const decimal = new Intl.NumberFormat('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const int = new Intl.NumberFormat('es', { maximumFractionDigits: 0, useGrouping: 'always' })
+const dec = new Intl.NumberFormat('es', { maximumFractionDigits: 1 })
 
-export const fmtMoney = (n: number) => `${n < 0 ? '−' : ''}$${money.format(Math.abs(Math.round(n)))}`
-export const fmtK = (n: number) => (Number.isFinite(n) ? `${money.format(Math.round(n))}k` : '∞')
-export const fmtMult = (n: number) => `×${decimal.format(n)}`
-export const fmtRate = (n: number) => decimal.format(n)
+export const fmtInt = (n: number) => int.format(Math.round(n))
+export const fmtMoney = (n: number) => `${n < 0 ? '−' : ''}$${dec.format(Math.abs(n))}`
+export const fmtPct = (n: number) => `${int.format(Math.floor(n * 100))} %`
 
-export const LAYER_INFO: Record<Layer, { name: string; short: string; art: string }> = {
-  borde: { name: 'Entrada', short: 'Entrada', art: 'carta-borde' },
-  computo: { name: 'Cómputo', short: 'Cómputo', art: 'carta-computo' },
-  datos: { name: 'Datos', short: 'Datos', art: 'carta-datos' },
-  integracion: { name: 'Integración', short: 'Integración', art: 'carta-integracion' },
-  seguridad: { name: 'Seguridad y operación', short: 'Seg. y op.', art: 'carta-seguridad' },
-}
-
-export const PILLAR_INFO: Record<Pillar, { name: string; short: string }> = {
-  excelencia: { name: 'Excelencia operativa', short: 'OPS' },
-  seguridad: { name: 'Seguridad', short: 'SEG' },
-  fiabilidad: { name: 'Fiabilidad', short: 'FIA' },
-  rendimiento: { name: 'Eficiencia del rendimiento', short: 'REN' },
-  costos: { name: 'Optimización de costos', short: 'COS' },
-  sostenibilidad: { name: 'Sostenibilidad', short: 'SOS' },
-}
-
-export function costLabel(id: CardId, cfg: readonly ConfigId[] = []): string {
-  const def = CARDS[id]
-  const parts: string[] = []
-  // Una clase que no es de EC2 (S3 IA, RDS db.t…) describe su propio costo; las configuraciones suman aparte.
-  const cls = classOf(cfg)
-  if (cls && CONFIGS[cls].classOf !== 'ec2' && CONFIGS[cls].costText) {
-    const extra = configCost(cfg.filter((c) => c !== cls))
-    return extra > 0 ? `${CONFIGS[cls].costText} + $${extra}/día` : (CONFIGS[cls].costText ?? '')
+export function nodeName(n: Node): string {
+  switch (n.service) {
+    case 'ec2':
+      return `EC2 ${EC2_SIZES[ec2Size(n)].label}`
+    case 'rds':
+      return `RDS ${RDS_SIZES[rdsSize(n)].label}`
+    case 's3':
+      return n.size && n.size !== 'standard' && n.size in S3_CLASSES
+        ? `S3 ${S3_CLASSES[n.size as keyof typeof S3_CLASSES].label}`
+        : 'S3'
+    default:
+      return SERVICES[n.service].name
   }
-  // Spot cobra el 30 % del precio de la instancia; las configuraciones suman su costo diario.
-  // S3 cobra distinto guardar y servir.
-  if (id === 's3') {
-    const extra = configCost(cfg)
-    return `guardar $0,10 · leer $0,01${extra > 0 ? ` + $${extra}/día` : ''}`
-  }
-  const fixed = def.fixed * (cfg.includes('spot') ? 0.3 : 1) + configCost(cfg)
-  if (fixed > 0) parts.push(`$${Number.isInteger(fixed) ? fixed : fmtRate(fixed)}/día`)
-  if (def.variable > 0) parts.push(`$${fmtRate(def.variable)}/mil`)
-  return parts.length > 0 ? parts.join(' + ') : 'Sin costo'
 }
+
+export function nodeArt(n: Node): string {
+  if (n.service === 'ec2') return EC2_SIZES[ec2Size(n)].art ?? SERVICES.ec2.art
+  if (n.service === 's3' && n.size === 'glacier') return 'carta-glacier'
+  return SERVICES[n.service].art
+}
+
+export const nodeFallback = (n: Node) => LANE_ART[SERVICES[n.service].lane]
+
+/** Capacidad o función de la carta, en una línea. */
+export function nodeCapText(n: Node): string {
+  switch (n.service) {
+    case 'ec2':
+      return n.opts.includes('asg')
+        ? `1 a ${BALANCE.asgMax} × ${fmtInt(ec2Cap(n))} visitas/h`
+        : `${fmtInt(ec2Cap(n))} visitas/h`
+    case 'rds': {
+      const cap = BALANCE.rds[rdsSize(n)].cap
+      return `${fmtInt(cap)} consultas/h${n.opts.includes('replica') ? ` + ${fmtInt(cap)} lecturas` : ''}`
+    }
+    case 's3':
+      return 'Archivos y fotos'
+    case 'alb':
+      return 'Reparte entre servidores'
+    case 'cloudfront':
+      return 'Caché de contenido fijo'
+    case 'elasticache':
+      return 'Caché de consultas'
+    case 'backup':
+      return 'Copias programadas'
+    case 'kms':
+      return 'Claves de cifrado'
+    case 'savings':
+      return `−${Math.round(BALANCE.savingsDiscount * 100)} % del cómputo comprometido`
+  }
+}
+
+export function nodeCostText(n: Node): string {
+  if (n.service === 'ec2' && n.opts.includes('asg'))
+    return `$${nodeCost(n)}/día por servidor encendido`
+  if (n.service === 'savings') return 'Sin costo propio'
+  return `${fmtMoney(nodeCost(n))}/día`
+}
+
+export function nodeChips(n: Node): string[] {
+  const chips = n.opts.map((o) => OPTIONS[o].short)
+  if (n.service === 'ec2' && !n.opts.includes('asg'))
+    chips.push(`Zona ${n.zone === 'b' ? 'B' : 'A'}`)
+  if (n.service === 'rds')
+    chips.unshift(
+      n.opts.includes('multi_az') || n.opts.includes('replica') ? 'Zonas A y B' : 'Zona A',
+    )
+  return chips
+}
+
+/** Costo estimado del tablero por día (Auto Scaling, con un servidor encendido). */
+export function boardCost(board: readonly Node[]): number {
+  return board.reduce((s, n) => s + nodeCost(n), 0)
+}
+
+export const STATE_INFO: Record<DayState, { label: string; mood: 'feliz' | 'normal' | 'panico' }> =
+  {
+    verde: { label: 'Todo bien', mood: 'feliz' },
+    amarillo: { label: 'Parcial', mood: 'normal' },
+    rojo: { label: 'Mal día', mood: 'panico' },
+  }

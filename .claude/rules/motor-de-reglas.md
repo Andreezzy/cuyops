@@ -9,4 +9,4 @@ paths:
 - Estado inmutable: cada acción recibe un estado y devuelve uno nuevo.
 - El motor no importa nada de `src/ui/` ni de `src/store/` (lo reutilizará una Lambda para validar el ranking).
 - Los números de balance viven en `src/content/`, no incrustados en la lógica.
-- Por ahora (MVP) no se escriben pruebas automatizadas. El ejemplo numérico de `docs/diseno-juego-v1.md` (con 100 % lecturas y sin eventos: serverless = $611,6; EC2 = $171,1; ver §8.12) se verifica a mano antes de cada commit que toque la simulación.
+- Por ahora (MVP) no se escriben pruebas automatizadas. Antes de cada commit que toque la simulación se verifica a mano el ejemplo de `docs/diseno-juego.md` §8 (nivel 4): ALB + 2 EC2 m + RDS cuesta $13 y resiste las dos sorpresas; una sola EC2 m cae con cualquiera de las dos.

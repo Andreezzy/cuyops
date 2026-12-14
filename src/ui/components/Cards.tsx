@@ -1,0 +1,118 @@
+import { motion } from 'motion/react'
+import { LANE_ART, SERVICES, TECH } from '../../content/services.ts'
+import type { Node, ServiceId, TechId } from '../../engine/types.ts'
+import {
+  fmtMoney,
+  nodeArt,
+  nodeCapText,
+  nodeChips,
+  nodeCostText,
+  nodeFallback,
+  nodeName,
+} from '../format.ts'
+import { Sprite } from './Sprite.tsx'
+
+/** Carta colocada en el tablero. */
+export function NodeCard({
+  node,
+  onClick,
+  down,
+}: {
+  node: Node
+  onClick?: () => void
+  down?: boolean
+}) {
+  const lane = SERVICES[node.service].lane
+  return (
+    <motion.button
+      type="button"
+      layout
+      className={`node-card lane-${lane} ${down ? 'is-down' : ''}`}
+      onClick={onClick}
+      initial={{ opacity: 0, scale: 0.85, y: 8 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.85 }}
+      whileHover={{ y: -3 }}
+      transition={{ type: 'spring', stiffness: 460, damping: 26 }}
+      title={`${nodeName(node)}: ${SERVICES[node.service].desc} (clic para cambiarla o quitarla)`}
+    >
+      <Sprite name={nodeArt(node)} fallback={nodeFallback(node)} size={40} />
+      <span className="node-text">
+        <strong>{nodeName(node)}</strong>
+        <span className="node-cap">{nodeCapText(node)}</span>
+        <span className="node-cost num">{nodeCostText(node)}</span>
+        {nodeChips(node).length > 0 && (
+          <span className="node-chips">
+            {nodeChips(node).map((c) => (
+              <span key={c} className="mini-chip">
+                {c}
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+    </motion.button>
+  )
+}
+
+/** Servicio del catálogo propio: al hacer clic se configura y se coloca. */
+export function ServiceButton({
+  service,
+  onClick,
+  disabledReason,
+}: {
+  service: ServiceId
+  onClick: () => void
+  disabledReason?: string | null
+}) {
+  const def = SERVICES[service]
+  return (
+    <button
+      type="button"
+      className={`service-btn lane-${def.lane}`}
+      onClick={onClick}
+      disabled={!!disabledReason}
+      title={disabledReason ?? def.desc}
+    >
+      <Sprite name={def.art} fallback={LANE_ART[def.lane]} size={32} />
+      <span>
+        <strong>{def.name}</strong>
+        <span className="small muted">{def.desc}</span>
+      </span>
+    </button>
+  )
+}
+
+/** Algo que se aprende en el mercado. */
+export function TechItem({
+  tech,
+  isNew,
+  canAfford,
+  onBuy,
+}: {
+  tech: TechId
+  isNew: boolean
+  canAfford: boolean
+  onBuy: () => void
+}) {
+  const def = TECH[tech]
+  return (
+    <div className="tech-item">
+      <Sprite name={def.art} fallback="carta-computo" size={32} />
+      <div className="tech-text">
+        <strong>
+          {def.name} {isNew && <span className="new-tag">Nuevo</span>}
+        </strong>
+        <span className="small">{def.desc}</span>
+      </div>
+      <button
+        type="button"
+        className="btn btn-mini btn-buy-tech"
+        onClick={onBuy}
+        disabled={!canAfford}
+      >
+        Aprender <span className="num">{fmtMoney(def.price)}</span>
+      </button>
+    </div>
+  )
+}

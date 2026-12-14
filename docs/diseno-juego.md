@@ -1,6 +1,6 @@
 # Diseño del juego v2: CuyOps, consultora de arquitecturas
 
-> Estado: **propuesta para revisión**. La v1 (roguelike de contratos con mano aleatoria) quedó en `docs/diseno-juego-v1.md` como histórico.
+> Estado: **aprobado e implementado** para los capítulos 1 y 2 (niveles 1 a 9). Los capítulos 3 a 5 quedan como continuación. La v1 (roguelike de contratos con mano aleatoria) quedó en `docs/diseno-juego-v1.md` como histórico.
 
 ## 1. Idea en 10 segundos
 
@@ -15,7 +15,7 @@ En la v1 había más sistemas de los que el jugador alcanzaba a ver (mazos, mano
 ## 3. Estructura
 
 - **Campaña de niveles** agrupados en capítulos (§7). Cada nivel es un cliente.
-- Al empezar tienes **EC2 (clase t), RDS y S3**.
+- Al empezar tienes **EC2 (clase t) y RDS (db.t)**. S3 es la lección del nivel 3.
 - Cada nivel agrega al catálogo **lo nuevo** (el servicio o la característica de la lección) **junto con 1 o 2 señuelos** (§6). El jugador no sabe cuál es cuál.
 - Todo lo que entra al catálogo se queda para siempre. El catálogo crece y elegir se vuelve más difícil de forma natural.
 - **Fallar un nivel no termina la partida:** se reintenta, y el evento sorpresa puede ser otro.
@@ -33,11 +33,12 @@ En la v1 había más sistemas de los que el jugador alcanzaba a ver (mazos, mano
 | Estado | Cuándo | Avance |
 |---|---|---|
 | 🟢 Bien | Se atendió todo, sin pasarse del presupuesto | +20 % |
-| 🟡 Parcial | Se perdieron algunas visitas **o** el costo pasó el presupuesto | +5 % |
-| 🔴 Mal | Caída o incidente sin resolver | −10 % |
+| 🟡 Parcial | Se perdieron algunas visitas (se atendió entre 85 % y 99 %) **o** el costo pasó el presupuesto | +13 % |
+| 🔴 Mal | Se atendió menos del 85 %, falta una pieza obligatoria o se perdieron datos | −10 % |
 
 - Al llegar a **100 %** el nivel se completa y el cliente paga.
-- Hay **8 días como máximo**. Si se acaban, o el avance baja a 0 %, el cliente se va y se reintenta el nivel.
+- Hay **8 días como máximo**. Si se acaban, o hay **3 días rojos**, el cliente se va y se reintenta el nivel.
+- Un día amarillo vale +13 % para que pasarse del presupuesto todos los días no haga perder: se termina en 8 días con ★.
 - **Estrellas:** 5 días ★★★, 6 o 7 días ★★, 8 días ★. **+1 ★** si el evento sorpresa no te hizo daño porque lo anticipaste.
 
 ## 5. Lo que hace que no sea fácil
@@ -59,7 +60,7 @@ Si lo nuevo se pudiera poner el día 1 sin costo, el jugador lo haría siempre y
 
 ## 7. Mapa de niveles
 
-Al empezar: **EC2 t, RDS y S3**. «Lo nuevo» es la lección; los señuelos entran al catálogo junto con lo nuevo.
+Al empezar: **EC2 t y RDS db.t**. En la implementación, S3 pasó a ser la lección del nivel 3 (con Glacier como señuelo) y la notaría usa KMS como señuelo. «Lo nuevo» es la lección; los señuelos entran al catálogo junto con lo nuevo.
 
 ### Capítulo 1: Lo básico
 
@@ -110,25 +111,26 @@ Al empezar: **EC2 t, RDS y S3**. «Lo nuevo» es la lección; los señuelos entr
 
 Los 22 niveles cubren los cuatro dominios del examen Cloud Practitioner (CLF-C02).
 
-## 8. Ejemplo: nivel 4, gimnasio
+## 8. Ejemplo: nivel 4, gimnasio (números implementados)
 
-Presupuesto: $12 al día. Tráfico: 5k → 15k → 30k visitas diarias. Lo nuevo: ALB ($4 al día). Señuelos: CloudFront y ElastiCache.
+Presupuesto: $13 al día. Tráfico: 14 mil visitas diarias, pico de noche ≈ 1.167 visitas por hora. Lo nuevo: ALB ($2 al día). Señuelos: CloudFront y ElastiCache. Sorpresa: falla un servidor de noche, o una influencer trae 2,5 veces el tráfico de la noche.
 
-| Día | Pronóstico / métricas | Jugador apurado (todo el día 1) | Jugador atento |
-|---|---|---|---|
-| 1 | 5k visitas | ALB + 2 EC2 m + RDS = $20 → 🟡 +5 % | EC2 t + RDS = $7 → 🟢 +20 % |
-| 2 | 15k; ayer CPU 40 % | 🟡 +5 % | 🟢 +20 % (CPU 90 %) |
-| 3 | «Mañana una promoción duplica las visitas» | 🟡 +5 % | Pasa a ALB + 2 EC2 m → 🟡 +5 % |
-| 4 | **Sorpresa:** falla una instancia, o un influencer triplica el pico | Sobrevive → 🟡 | Sobrevive → 🟡 |
-| 5+ | Termina la promoción | Sigue pasándose del presupuesto | Baja a ALB + 2 EC2 t → 🟢 |
-| | | 8 días: ★ | 5 o 6 días: ★★ o ★★★ |
+| Arquitectura | Costo | Falla un servidor | Influencer (≈ 2.900/h) | Resultado típico |
+|---|---|---|---|---|
+| Una EC2 m (1.600/h) + RDS | $7 | 🔴 la web se cae de noche | 🔴 falta cómputo | 7 días, ★★ |
+| Una EC2 c (3.000/h) + RDS | $10 | 🔴 la web se cae de noche | 🟢 | 5 o 7 días |
+| ALB + 2 EC2 t + RDS | $9 | 🔴 queda 800/h | 🔴 | 7 días, ★★ |
+| **ALB + 2 EC2 m + RDS** | **$13** | 🟢 el ALB deja de enviar al caído | 🟢 3.200/h | **5 días, ★★★** |
+| ALB + 2 EC2 m + RDS + CloudFront | $15 | 🟢 | 🟢 | 🟡 todos los días: 8 días, ★ |
 
-Quien pone una sola EC2 c grande aguanta el pico, pero cae si falla la instancia: escalar hacia arriba no es lo mismo que escalar hacia los lados. Quien pone CloudFront paga $3 al día sin ganar nada, y el reporte le explica por qué. El nivel 5 (Auto Scaling) resuelve justo la molestia de ajustar la capacidad a mano: el jugador siente por qué existe.
+Quien pone una sola EC2 c grande aguanta el pico, pero cae si falla la instancia: escalar hacia arriba no es lo mismo que escalar hacia los lados. Quien pone CloudFront paga de más sin ganar nada, y el reporte le explica por qué. El nivel 5 (Auto Scaling) resuelve la molestia de ajustar la capacidad a mano.
+
+Este ejemplo sirve de verificación manual de la simulación: si un cambio lo rompe, revisar el balance.
 
 ## 9. Economía
 
-- **Dinero de la consultora:** entra con el pago de cada nivel (menos un descuento si el costo pasó el presupuesto del cliente).
-- **Se gasta en características:** clases de instancia, Multi-AZ, réplicas y similares. Los servicios nuevos y los señuelos los da la historia; las características se compran.
+- **Dinero de la consultora:** entra con el pago de cada nivel más un **bono por ahorro**: lo que la factura quedó por debajo del presupuesto en los días verdes. Repetir un nivel ya completado paga solo el bono.
+- **Se gasta en el mercado:** cada nivel trae al mercado su lección y sus señuelos, y todo se aprende pagando (servicios, clases y opciones). Aprender un señuelo no rompe nada, pero gasta dinero. Lo aprendido queda para siempre.
 - **La factura de AWS la paga el cliente** con su presupuesto diario. Por eso el costo se mide contra ese presupuesto.
 - Los costos son relativos y la interfaz lo dice. No se citan precios reales.
 
@@ -136,7 +138,7 @@ Quien pone una sola EC2 c grande aguanta el pico, pero cae si falla la instancia
 
 - **Se reutiliza:** el motor de simulación (capacidad por capa, costos, cuello de botella, caída de zona), las cartas y sus descripciones, las clases e interruptores, los eventos con CloudWatch y GuardDuty, el arte, la música, el sonido y la pantalla final por dominios del examen.
 - **Se va:** elegir mazo, la mano aleatoria, los despliegues de 2 días, la tienda de cartas, las prácticas, el Equipo, los jefes, la deuda técnica y el presupuesto de errores.
-- **Cambia:** el motor simula **un día por llamada** y devuelve métricas por servicio (CPU, conexiones, visitas perdidas) para el reporte y el pronóstico. Los niveles se definen como datos: cliente, curva de tráfico, presupuesto, eventos posibles, lo nuevo y los señuelos.
+- **Cambia:** el motor (`src/engine/sim.ts` y `campaign.ts`) simula **un día por llamada** en tres bloques (madrugada, día y noche) y devuelve, por bloque, lo que llegó, lo atendido, el uso de CPU y de la base, y el cuello de botella. Los niveles son datos (`src/content/levels.ts`): cliente, tráfico, presupuesto, eventos posibles, lo nuevo y los señuelos.
 
 ## 11. Preguntas abiertas
 

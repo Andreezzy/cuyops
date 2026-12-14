@@ -1,0 +1,110 @@
+// Eventos sorpresa. Cada uno trae su lección real de AWS y el dominio del examen CLF-C02.
+import type { EventId, ExamDomain } from '../engine/types.ts'
+
+export interface EventDef {
+  id: EventId
+  name: string
+  /** Qué pasó, contado como lo vive el cliente. */
+  text: string
+  /** Qué enseña. Se muestra en el reporte del día y al terminar el nivel. */
+  lesson: string
+  domain: ExamDomain
+  /** Multiplica el tráfico de la noche. */
+  nightMult?: number
+  /** Multiplica las consultas a la base por visita. */
+  queryMult?: number
+}
+
+export const EVENTS: Record<EventId, EventDef> = {
+  campana: {
+    id: 'campana',
+    name: 'La campaña explotó',
+    text: 'La campaña en redes funcionó: esta noche llegó 2,5 veces el tráfico normal.',
+    lesson:
+      'Escalar hacia arriba (vertical) es cambiar a un servidor más grande. Es simple, pero tiene un tope y sigue siendo un solo servidor.',
+    domain: 'conceptos',
+    nightMult: 2.5,
+  },
+  disco_lleno: {
+    id: 'disco_lleno',
+    name: 'Disco lleno',
+    text: 'Las fotos que suben los clientes llenaron el disco de la EC2: la web ya no puede guardar nada nuevo.',
+    lesson:
+      'S3 guarda objetos sin límite práctico y fuera del servidor. Separar el almacenamiento del cómputo permite cambiar o sumar servidores sin perder archivos.',
+    domain: 'tecnologia',
+  },
+  falla_instancia: {
+    id: 'falla_instancia',
+    name: 'Falló un servidor',
+    text: 'Esta noche falló el hardware bajo una de tus EC2 y el servidor se apagó.',
+    lesson:
+      'Las instancias pueden fallar. Con un balanceador y más de un servidor, el ALB deja de enviar tráfico al que no responde (health checks) y la web sigue en pie.',
+    domain: 'conceptos',
+  },
+  influencer: {
+    id: 'influencer',
+    name: 'Lo recomendó una influencer',
+    text: 'Una influencer recomendó al cliente: esta noche llegó 2,5 veces el tráfico normal.',
+    lesson:
+      'Escalar hacia los lados (horizontal) suma servidores detrás de un balanceador: aguanta más tráfico y además tolera que uno falle.',
+    domain: 'conceptos',
+    nightMult: 2.5,
+  },
+  estreno: {
+    id: 'estreno',
+    name: 'Función extra',
+    text: 'El cine agregó una función de estreno a último minuto: esta noche llegó 1,5 veces el tráfico normal.',
+    lesson:
+      'La elasticidad es una ventaja clave de la nube: Auto Scaling enciende servidores cuando hacen falta y los apaga después, así no pagas capacidad ociosa.',
+    domain: 'conceptos',
+    nightMult: 1.5,
+  },
+  caida_az: {
+    id: 'caida_az',
+    name: 'Se cayó una zona',
+    text: 'Una zona de disponibilidad de la región quedó fuera de servicio todo el día.',
+    lesson:
+      'Una región tiene varias zonas aisladas entre sí. Con servidores en dos zonas detrás de un ALB y RDS Multi-AZ, la app sigue en pie si una cae. Una copia de seguridad no basta: restaurar toma tiempo.',
+    domain: 'tecnologia',
+  },
+  sobrescritura: {
+    id: 'sobrescritura',
+    name: 'Contrato sobrescrito',
+    text: 'Alguien subió otro archivo con el mismo nombre y reemplazó un contrato firmado.',
+    lesson:
+      'Con el control de versiones, S3 guarda cada versión de un objeto y puedes recuperar la anterior.',
+    domain: 'seguridad',
+  },
+  borrado: {
+    id: 'borrado',
+    name: 'Carpeta borrada',
+    text: 'Un empleado borró por error una carpeta entera de contratos.',
+    lesson:
+      'Con versiones, borrar en S3 solo agrega un marcador de eliminación: la versión anterior sigue guardada y se puede recuperar.',
+    domain: 'seguridad',
+  },
+  factura_s3: {
+    id: 'factura_s3',
+    name: 'La factura de S3 se disparó',
+    text: 'Ya son años de documentos guardados y la factura de almacenamiento de S3 se disparó.',
+    lesson:
+      'Cada clase de almacenamiento cuesta distinto según qué tan seguido se lee. Una regla de ciclo de vida mueve sola lo que nadie lee a Glacier, mucho más barato.',
+    domain: 'facturacion',
+  },
+  consultas: {
+    id: 'consultas',
+    name: 'Filtros nuevos',
+    text: 'La tienda estrenó filtros en el catálogo: cada visita hace ahora tres veces más consultas a la base de datos.',
+    lesson:
+      'Con muchas lecturas, una caché (ElastiCache) responde las consultas repetidas y una réplica de lectura reparte las lecturas. Agrandar la base sola tiene un tope.',
+    domain: 'tecnologia',
+    queryMult: 3,
+  },
+}
+
+export const DOMAIN_INFO: Record<ExamDomain, string> = {
+  conceptos: 'Conceptos de la nube',
+  seguridad: 'Seguridad y cumplimiento',
+  tecnologia: 'Tecnología y servicios',
+  facturacion: 'Facturación y costos',
+}

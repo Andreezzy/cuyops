@@ -1,10 +1,9 @@
 import { useEffect } from 'react'
-import { allCards } from '../engine/simulate.ts'
 import { useGame } from '../store/game.ts'
 import { startMusic, stopMusic } from './music.ts'
 import { play, useSound } from './sound.ts'
 
-const BUTTONS = '.btn, .btn-x, .btn-mini, .place-type'
+const BUTTONS = '.btn, .choice, .service-btn, .node-card, .level-tile'
 
 /** Música de fondo: empieza con el primer gesto del usuario (lo exigen los navegadores) y se apaga con «♫». */
 function useMusic() {
@@ -15,7 +14,8 @@ function useMusic() {
       return
     }
     const start = () => startMusic()
-    const activated = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation
+    const activated = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } })
+      .userActivation
     if (activated?.hasBeenActive) start()
     window.addEventListener('pointerdown', start, { once: true })
     window.addEventListener('keydown', start, { once: true })
@@ -26,30 +26,33 @@ function useMusic() {
   }, [musicOn])
 }
 
-/** Sonidos que dependen de cambios en la partida (colocar, desplegar, comprar, ganar…) y de los clics. */
+/** Sonidos que dependen de cambios en la campaña (colocar, correr un día, aprender, ganar…) y de los clics. */
 export function useGameSounds() {
   useMusic()
   useEffect(() => {
     const unsubscribe = useGame.subscribe((state, prev) => {
-      const run = state.run
-      const before = prev.run
-      if (!run || !before) return
-      const sameDeploy =
-        run.phase === 'contrato' && before.phase === 'contrato' && run.round.deployIndex === before.round.deployIndex
-      const cards = allCards(run.round.board).length
-      const cardsBefore = allCards(before.round.board).length
-      if (sameDeploy && cards > cardsBefore) play('place')
-      else if (sameDeploy && cards < cardsBefore) play('unplace')
-      if (state.simDays && !prev.simDays) play('deploy')
-      // Al cerrar la simulación del último despliegue aparece la revisión del contrato.
-      if (prev.simDays && !state.simDays && run.phase === 'revision' && run.review) {
-        play(run.review.won ? 'win' : 'lose')
+      const c = state.campaign
+      const before = prev.campaign
+      if (!c || !before) return
+      if (c.play && before.play && c.play.levelId === before.play.levelId) {
+        if (c.play.board.length > before.play.board.length) play('place')
+        else if (c.play.board.length < before.play.board.length) play('unplace')
       }
-      if (run.phase === 'tienda' && before.phase === 'tienda' && run.cash < before.cash) {
-        play(run.team.length > before.team.length ? 'hire' : 'buy')
+      if (c.owned.length > before.owned.length) play('buy')
+      if (state.report && !prev.report) {
+        const day = state.report
+        play('deploy')
+        if (day.event)
+          setTimeout(() => play(day.event?.outcome === 'defendido' ? 'shield' : 'alarm'), 350)
+        setTimeout(
+          () => play(day.state === 'verde' ? 'coin' : day.state === 'rojo' ? 'collapse' : 'loss'),
+          700,
+        )
       }
-      if (run.phase === 'victoria' && before.phase !== 'victoria') play('victory')
-      if (run.phase === 'derrota' && before.phase !== 'derrota') play('defeat')
+      // Al cerrar el reporte del último día aparece el resultado del nivel.
+      if (prev.report && !state.report && c.play && c.play.status !== 'jugando') {
+        play(c.play.status === 'ganado' ? 'victory' : 'defeat')
+      }
     })
     const onClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null

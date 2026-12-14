@@ -1,29 +1,17 @@
 import { motion } from 'motion/react'
-import { useState } from 'react'
-import { CARD_IDS } from '../../content/cards.ts'
-import { DECKS } from '../../content/world.ts'
-import type { DeckId } from '../../engine/types.ts'
-import { TUTORIAL_DECK, TUTORIAL_SEED } from '../../content/tutorial.ts'
+import { LEVELS } from '../../content/levels.ts'
 import { useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
 import { useSound } from '../sound.ts'
-import { Cuy, Sprite } from '../components/Sprite.tsx'
+import { Cuy } from '../components/Sprite.tsx'
 
 const randomSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase()
 
-const DECK_ART: Record<DeckId, string> = {
-  startup: 'cuy-feliz',
-  corporativo: 'carta-computo',
-  fintech: 'carta-seguridad',
-}
-
 export function TitleScreen() {
-  const start = useGame((s) => s.start)
-  const openCatalog = useGame((s) => s.openCatalog)
+  const { campaign, newGame, resume } = useGame()
   const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
   const { muted, toggleMuted, musicOn, toggleMusic } = useSound()
-  const [deck, setDeck] = useState<DeckId>('corporativo')
-  const [seed, setSeed] = useState('')
+  const doneLevels = campaign ? Object.keys(campaign.stars).length : 0
 
   return (
     <div className="title-screen">
@@ -39,83 +27,37 @@ export function TitleScreen() {
             <div className="title-hero-copy">
               <h1 className="px-title logo">CuyOps</h1>
               <p className="pitch">
-                Arma con cartas la arquitectura AWS de tu cliente y sobrevive una semana de tráfico real. Gana más de lo
-                que gastas, aguanta el Black Friday y resiste cuando caiga una zona.
+                Trabajas en una consultora de arquitecturas en AWS. Cada cliente trae un caso real:
+                arma su arquitectura, cuida su presupuesto y aguanta las sorpresas. Cada caso te
+                enseña un servicio nuevo.
               </p>
             </div>
           </motion.div>
 
-          <section className="decks-section" aria-labelledby="decks-heading">
-            <div className="section-eyebrow">
-              <span id="decks-heading">Elige tu mazo inicial</span>
-              <span className="section-eyebrow-hint">3 perfiles de cliente</span>
-            </div>
-            <div className="decks">
-              {(Object.keys(DECKS) as DeckId[]).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`deck-option px-panel ${deck === id ? 'is-selected' : ''}`}
-                  onClick={() => setDeck(id)}
-                  aria-pressed={deck === id}
-                >
-                  <div className="deck-option-head">
-                    <Sprite name={DECK_ART[id]} size={44} />
-                    <strong>{DECKS[id].name}</strong>
-                  </div>
-                  <span className="small deck-option-desc">{DECKS[id].description}</span>
-                  <span className="small deck-option-meta">
-                    <span className="muted">
-                      Caja: <span className="num gold">${DECKS[id].cash}</span>
-                    </span>
-                    <span className="deck-diff">{DECKS[id].difficulty}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-
           <div className="title-launch">
             <div className="title-actions">
+              {campaign && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-big btn-launch-main"
+                  onClick={resume}
+                >
+                  Continuar ({doneLevels} de {LEVELS.length} clientes)
+                </button>
+              )}
               <button
                 type="button"
-                className="btn btn-primary btn-big btn-launch-main"
-                onClick={() => start(seed || randomSeed(), deck)}
-              >
-                Nueva partida
-              </button>
-              <button
-                type="button"
-                className="btn btn-big btn-tutorial"
+                className={`btn btn-big ${campaign ? '' : 'btn-primary btn-launch-main'}`}
                 onClick={() => {
                   resetTips()
-                  start(TUTORIAL_SEED, TUTORIAL_DECK)
+                  newGame(randomSeed())
                 }}
-                title="Partida guiada paso a paso en la que el cuy explica cada mecánica la primera vez que aparece"
               >
-                Tutorial guiado
-              </button>
-              <button
-                type="button"
-                className="btn btn-big"
-                onClick={() => start('DEMO', 'corporativo')}
-                title="Inicia directamente con la semilla fija DEMO"
-              >
-                Modo demo
+                {campaign ? 'Empezar de cero' : 'Empezar'}
               </button>
             </div>
 
-            <div className="title-prefs" role="group" aria-label="Opciones de partida">
-              <label className="seed-input" title="Semilla opcional para repetir o compartir la misma partida">
-                <span className="seed-tag">Semilla</span>
-                <input
-                  value={seed}
-                  onChange={(e) => setSeed(e.target.value.toUpperCase())}
-                  placeholder="ALEATORIA"
-                  maxLength={12}
-                />
-              </label>
-
+            <div className="title-prefs" role="group" aria-label="Opciones">
               <div className="title-toggles">
                 <button
                   type="button"
@@ -123,7 +65,7 @@ export function TitleScreen() {
                   aria-checked={tips}
                   className={`px-toggle ${tips ? 'is-on' : ''}`}
                   onClick={() => setTips(!tips)}
-                  title="Mostrar u ocultar los consejos contextuales del cuy durante la partida"
+                  title="Mostrar u ocultar los consejos del cuy"
                 >
                   <span className="px-toggle-box" aria-hidden="true">
                     {tips ? '✓' : ''}
@@ -136,7 +78,6 @@ export function TitleScreen() {
                   aria-checked={!muted}
                   className={`px-toggle ${!muted ? 'is-on' : ''}`}
                   onClick={toggleMuted}
-                  title={muted ? 'Activar efectos de sonido chiptune' : 'Silenciar efectos de sonido'}
                 >
                   <span className="px-toggle-box" aria-hidden="true">
                     {!muted ? '♪' : '×'}
@@ -149,7 +90,6 @@ export function TitleScreen() {
                   aria-checked={musicOn}
                   className={`px-toggle ${musicOn ? 'is-on' : ''}`}
                   onClick={toggleMusic}
-                  title={musicOn ? 'Apagar la música de fondo' : 'Encender la música de fondo'}
                 >
                   <span className="px-toggle-box" aria-hidden="true">
                     {musicOn ? '♫' : '×'}
@@ -161,45 +101,36 @@ export function TitleScreen() {
           </div>
         </div>
 
-        <aside className="px-panel how" aria-label="Cómo se juega y catálogo">
-          <div>
-            <div className="panel-title">Cómo se juega</div>
-            <ol className="how-steps">
-              <li>
-                <strong>1. Elige contrato (6 días):</strong> cada ronda son 3 despliegues de 2 días. Coloca hasta 4
-                cartas por turno; tu arquitectura persiste toda la semana.
-              </li>
-              <li>
-                <strong>2. Cuida la caja:</strong>{' '}
-                <strong className="gold">ganancia = atendidas × pago × Satisfacción − costos</strong>. Si la caja de
-                la empresa queda por debajo de $0, quiebras.
-              </li>
-              <li>
-                <strong>3. Configura y arma equipo:</strong> compra servicios, desbloquea tipos EC2 e interruptores
-                (Multi-AZ, Spot), equipa configuraciones y suma a tu Equipo.
-              </li>
-              <li>
-                <strong>4. Defiende incidentes:</strong> CloudWatch y GuardDuty anticipan eventos sorpresa; al final ves
-                qué dominios de <strong>Cloud Practitioner</strong> dominaste.
-              </li>
-              <li>
-                <strong>5. Gana:</strong> cumple los 9 contratos y vence a los 3 jefes. Fallar una meta gasta un corazón.
-              </li>
-            </ol>
-          </div>
-
-          <div className="how-catalog-cta">
-            <span className="muted small">¿Quieres conocer los {CARD_IDS.length} servicios, el Equipo y probar configuraciones?</span>
-            <button type="button" className="btn btn-big btn-catalog btn-full" onClick={openCatalog}>
-              Manual de cartas · Visor 3D
-            </button>
-          </div>
+        <aside className="px-panel how" aria-label="Cómo se juega">
+          <div className="panel-title">Cómo se juega</div>
+          <ol className="how-steps">
+            <li>
+              <strong>Lee el encargo.</strong> El cliente cuenta lo que necesita, su presupuesto
+              diario y cuánto paga.
+            </li>
+            <li>
+              <strong>Arma la arquitectura.</strong> Coloca servicios de tu catálogo y elige su
+              clase, zona y opciones.
+            </li>
+            <li>
+              <strong>Corre un día a la vez.</strong> Verde suma 20 %, amarillo 13 % y rojo resta 10
+              %. Llega a 100 % en 8 días; en 5, ganas ★★★.
+            </li>
+            <li>
+              <strong>Corrige y aprende.</strong> Entre días cambias lo que quieras. Cada cliente
+              trae una sorpresa entre el día 2 y el 4.
+            </li>
+            <li>
+              <strong>Crece.</strong> Con lo que cobras aprendes servicios en el mercado. Ojo: no
+              todo lo nuevo sirve para cada caso.
+            </li>
+          </ol>
         </aside>
       </div>
 
       <p className="disclaimer">
-        Proyecto educativo para el Hackathon AWS desde Cero · No afiliado a Amazon Web Services · Costos y capacidades
-        relativos y simplificados · Arte generado con IA.
+        Proyecto educativo para el Hackathon AWS desde Cero · No afiliado a Amazon Web Services ·
+        Costos y capacidades relativos y simplificados · Arte generado con IA.
       </p>
     </div>
   )

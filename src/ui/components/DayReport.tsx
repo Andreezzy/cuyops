@@ -1,0 +1,168 @@
+import { motion } from 'motion/react'
+import { EVENTS } from '../../content/events.ts'
+import { NOTES } from '../../content/notes.ts'
+import type { BlockId, DayResult } from '../../engine/types.ts'
+import { STATE_INFO, fmtInt, fmtMoney, fmtPct } from '../format.ts'
+import { AnimatedNumber } from './AnimatedNumber.tsx'
+import { Sprite } from './Sprite.tsx'
+
+const BLOCK_NAME: Record<BlockId, string> = { madrugada: 'Madrugada', dia: 'Día', noche: 'Noche' }
+const BOTTLENECK: Record<string, string> = {
+  computo: 'Faltó cómputo',
+  bd: 'Faltó base de datos',
+  falla: 'Falla',
+}
+
+interface Props {
+  day: DayResult
+  ended: boolean
+  onClose: () => void
+}
+
+/** Reporte de un día: tráfico por bloque, métricas, evento, factura y explicaciones. */
+export function DayReport({ day, ended, onClose }: Props) {
+  const info = STATE_INFO[day.state]
+  const ev = day.event ? EVENTS[day.event.id] : null
+  const maxDemand = Math.max(...day.blocks.map((b) => b.demand), 1)
+  return (
+    <div className="overlay" role="presentation">
+      <motion.div
+        className={`px-panel day-report state-${day.state}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Reporte del día ${day.day + 1}`}
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 26 }}
+      >
+        <header className="report-head">
+          <Sprite name={`cuy-${info.mood}`} size={56} className="bob" />
+          <div>
+            <h2 className="px-title">
+              Día <span className="num">{day.day + 1}</span>
+            </h2>
+            <span className={`state-badge state-${day.state}`}>{info.label}</span>
+          </div>
+          <div className="report-progress">
+            <span className={`num delta ${day.delta >= 0 ? 'pos' : 'neg'}`}>
+              {day.delta >= 0 ? '+' : ''}
+              {day.delta} %
+            </span>
+            <div className="progress-bar" aria-label={`Avance ${day.progress} %`}>
+              <motion.div
+                className="progress-fill"
+                initial={{ width: `${Math.max(0, day.progress - day.delta)}%` }}
+                animate={{ width: `${day.progress}%` }}
+                transition={{ duration: 0.9, delay: 0.4 }}
+              />
+            </div>
+            <span className="small">
+              Avance:{' '}
+              <AnimatedNumber
+                className="num"
+                value={day.progress}
+                format={(n) => `${Math.round(n)} %`}
+              />
+            </span>
+          </div>
+        </header>
+
+        {ev && day.event && (
+          <motion.section
+            className={`report-event is-${day.event.outcome}`}
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.3 }}
+          >
+            <strong>
+              {day.event.outcome === 'defendido' ? 'Resistido' : 'Sorpresa'}: {ev.name}
+              {day.event.zone ? ` (zona ${day.event.zone.toUpperCase()})` : ''}
+            </strong>
+            <p>{ev.text}</p>
+            <p className="report-outcome">
+              {day.event.outcome === 'defendido' ? 'Tu arquitectura lo resistió.' : 'Te golpeó.'}
+            </p>
+            <p className="small lesson">
+              <b>Lección:</b> {ev.lesson}
+            </p>
+          </motion.section>
+        )}
+
+        <section className="report-blocks" aria-label="Tráfico del día">
+          <h3>
+            Tráfico: {fmtInt(day.served)} de {fmtInt(day.visits)} visitas atendidas (
+            {fmtPct(day.servedPct)})
+          </h3>
+          {day.blocks.map((b, i) => (
+            <div key={b.id} className="block-row">
+              <span className="block-name">
+                {BLOCK_NAME[b.id]} <span className="muted small">({b.hours} h)</span>
+              </span>
+              <div className="block-bar">
+                <div
+                  className="block-demand"
+                  style={{ width: `${(b.demand / maxDemand) * 100}%` }}
+                />
+                <motion.div
+                  className={`block-served ${b.bottleneck ? 'is-short' : ''}`}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${(b.served / maxDemand) * 100}%` }}
+                  transition={{ duration: 0.6, delay: 0.15 * i }}
+                />
+              </div>
+              <span className="block-nums num">
+                {fmtInt(b.served)}/{fmtInt(b.demand)} por hora
+              </span>
+              <span className="block-metrics small">
+                CPU {fmtPct(Math.min(b.computeUse, 9.99))} · Base {fmtPct(Math.min(b.dbUse, 9.99))}
+                {b.asgInstances > 0
+                  ? ` · ${b.asgInstances} servidor${b.asgInstances > 1 ? 'es' : ''}`
+                  : ''}
+              </span>
+              {b.bottleneck && <span className="tag-short">{BOTTLENECK[b.bottleneck]}</span>}
+            </div>
+          ))}
+          <p className="small muted">
+            Métricas como las de CloudWatch: uso de CPU de los servidores y carga de la base de
+            datos.
+          </p>
+        </section>
+
+        <section className="report-bill">
+          <h3>
+            Factura del cliente:{' '}
+            <span className={day.cost > day.budget ? 'neg' : 'pos'}>{fmtMoney(day.cost)}</span> de{' '}
+            {fmtMoney(day.budget)} de presupuesto
+          </h3>
+          <ul className="bill-lines">
+            {day.costLines.map((l) => (
+              <li key={l.label}>
+                <span>{l.label}</span>
+                <span className="num">{fmtMoney(l.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {day.notes.length > 0 && (
+          <ul className="report-notes">
+            {day.notes.map((n) => (
+              <li key={n} className={`note-${NOTES[n].tone}`}>
+                {NOTES[n].text}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <button
+          type="button"
+          className="btn btn-primary btn-big report-continue"
+          onClick={onClose}
+          autoFocus
+        >
+          {ended ? 'Ver resultado' : 'Seguir armando'}
+        </button>
+      </motion.div>
+    </div>
+  )
+}

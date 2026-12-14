@@ -1,0 +1,445 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { useState } from 'react'
+import { BALANCE } from '../../content/balance.ts'
+import { EVENTS } from '../../content/events.ts'
+import { levelById, LEVELS, type LevelDef } from '../../content/levels.ts'
+import { LANES, SERVICES, TECH } from '../../content/services.ts'
+import { forecast, savingsBonus, specBlocker } from '../../engine/campaign.ts'
+import { peakPerHour } from '../../engine/sim.ts'
+import type { CampaignState, LevelPlay, Node, ServiceId, TechId } from '../../engine/types.ts'
+import { useGame } from '../../store/game.ts'
+import { NodeCard, ServiceButton, TechItem } from '../components/Cards.tsx'
+import { DayReport } from '../components/DayReport.tsx'
+import { PlacePanel } from '../components/PlacePanel.tsx'
+import { Sprite } from '../components/Sprite.tsx'
+import { STATE_INFO, boardCost, fmtInt, fmtMoney } from '../format.ts'
+
+type Editing = { service: ServiceId; node?: Node } | null
+
+export function LevelScreen({ campaign, play }: { campaign: CampaignState; play: LevelPlay }) {
+  const level = levelById(play.levelId)
+  const { report, briefOpen } = useGame()
+  const game = useGame()
+  const [editing, setEditing] = useState<Editing>(null)
+  const ended = play.status !== 'jugando'
+
+  return (
+    <div className="level-screen">
+      <ClientPanel level={level} play={play} onBrief={game.openBrief} onRun={game.runDay} />
+      <BoardView
+        play={play}
+        onEdit={(node) => !ended && setEditing({ service: node.service, node })}
+      />
+      <aside className="px-panel side-col">
+        <section className="catalog">
+          <div className="panel-title">Tu catálogo</div>
+          <div className="service-list">
+            {(Object.keys(SERVICES) as ServiceId[])
+              .filter((s) => campaign.owned.includes(SERVICES[s].tech))
+              .map((s) => (
+                <ServiceButton
+                  key={s}
+                  service={s}
+                  onClick={() => setEditing({ service: s })}
+                  disabledReason={
+                    ended
+                      ? 'El nivel terminó.'
+                      : specBlocker(campaign, {
+                          service: s,
+                          opts: [],
+                          ...(s === 'ec2' ? { size: 't' } : {}),
+                        })
+                  }
+                />
+              ))}
+          </div>
+        </section>
+        <Market campaign={campaign} level={level} />
+      </aside>
+
+      <AnimatePresence>
+        {editing && (
+          <PlacePanel
+            key="place"
+            campaign={campaign}
+            service={editing.service}
+            {...(editing.node ? { editing: editing.node } : {})}
+            onClose={() => setEditing(null)}
+            onConfirm={(spec) => {
+              if (editing.node) game.update(editing.node.uid, spec)
+              else game.place(spec)
+              setEditing(null)
+            }}
+            {...(editing.node
+              ? {
+                  onRemove: () => {
+                    if (editing.node) game.remove(editing.node.uid)
+                    setEditing(null)
+                  },
+                }
+              : {})}
+          />
+        )}
+      </AnimatePresence>
+      {briefOpen && <Brief level={level} campaign={campaign} onClose={game.closeBrief} />}
+      {report && <DayReport day={report} ended={ended} onClose={game.closeReport} />}
+      {!report && ended && <LevelResult level={level} play={play} />}
+    </div>
+  )
+}
+
+function ClientPanel({
+  level,
+  play,
+  onBrief,
+  onRun,
+}: {
+  level: LevelDef
+  play: LevelPlay
+  onBrief: () => void
+  onRun: () => void
+}) {
+  const nextDay = play.days.length
+  const visits = forecast(play)
+  const peak = peakPerHour(level, nextDay)
+  const cost = boardCost(play.board)
+  const hasAsg = play.board.some((n) => n.opts.includes('asg'))
+  return (
+    <aside className="px-panel client-panel">
+      <div className="client-head">
+        <span className="client-emoji" aria-hidden="true">
+          {level.emoji}
+        </span>
+        <div>
+          <h2>{level.client}</h2>
+          <span className="muted small">{level.kind}</span>
+        </div>
+      </div>
+      <button type="button" className="btn btn-mini" onClick={onBrief}>
+        Ver encargo
+      </button>
+
+      <div className="progress-block">
+        <span className="stat-label">Avance</span>
+        <div className="progress-bar">
+          <motion.div className="progress-fill" animate={{ width: `${play.progress}%` }} />
+        </div>
+        <span className="num">{play.progress} %</span>
+      </div>
+      <div className="day-dots" aria-label="Días">
+        {Array.from({ length: BALANCE.maxDays }, (_, i) => {
+          const d = play.days[i]
+          return (
+            <span
+              key={i}
+              className={`day-dot ${d ? `state-${d.state}` : ''} ${i === nextDay && play.status === 'jugando' ? 'is-next' : ''}`}
+              title={d ? `Día ${i + 1}: ${STATE_INFO[d.state].label}` : `Día ${i + 1}`}
+            >
+              {i + 1}
+            </span>
+          )
+        })}
+      </div>
+      <p className="small muted">
+        Llega a 100 % en {BALANCE.maxDays} días o menos. En {BALANCE.stars.tres} días: ★★★.
+      </p>
+
+      {play.status === 'jugando' && (
+        <section className="forecast">
+          <h3>Pronóstico del día {nextDay + 1}</h3>
+          <p>
+            <span className="num big-num">{fmtInt(visits)}</span> visitas
+          </p>
+          <p className="small">
+            Pico de noche: ≈ <span className="num">{fmtInt(peak)}</span> visitas por hora. Cada
+            visita hace consultas a la base de datos.
+          </p>
+        </section>
+      )}
+
+      <section className="budget">
+        <h3>Presupuesto del cliente</h3>
+        <p>
+          <span className={`num big-num ${cost > level.budget ? 'neg' : ''}`}>
+            {fmtMoney(cost)}
+          </span>
+          <span className="muted"> de {fmtMoney(level.budget)} por día</span>
+        </p>
+        {hasAsg && (
+          <p className="small muted">
+            Auto Scaling cobra por cada servidor que enciende: el costo final depende del tráfico.
+          </p>
+        )}
+        <p className="small muted">
+          Te paga {fmtMoney(level.pay)} al terminar, más lo que le ahorres en los días verdes.
+        </p>
+      </section>
+
+      {play.status === 'jugando' && (
+        <button type="button" className="btn btn-primary btn-big btn-run" onClick={onRun}>
+          ▶ Día {nextDay + 1}
+        </button>
+      )}
+    </aside>
+  )
+}
+
+function BoardView({ play, onEdit }: { play: LevelPlay; onEdit: (n: Node) => void }) {
+  const byLane = (lane: string) => play.board.filter((n) => SERVICES[n.service].lane === lane)
+  return (
+    <section className="board" aria-label="Arquitectura del cliente">
+      {LANES.map((lane) => {
+        const nodes = byLane(lane.id)
+        if (lane.id === 'computo') {
+          const asg = nodes.filter((n) => n.opts.includes('asg'))
+          const fixed = nodes.filter((n) => !n.opts.includes('asg'))
+          return (
+            <div key={lane.id} className={`lane lane-${lane.id}`}>
+              <span className="lane-name">{lane.name}</span>
+              <div className="lane-zones">
+                {(['a', 'b'] as const).map((z) => (
+                  <div key={z} className="zone">
+                    <span className="zone-name">Zona {z.toUpperCase()}</span>
+                    <div className="lane-cards">
+                      <AnimatePresence>
+                        {fixed
+                          .filter((n) => (n.zone ?? 'a') === z)
+                          .map((n) => (
+                            <NodeCard key={n.uid} node={n} onClick={() => onEdit(n)} />
+                          ))}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                ))}
+                {asg.length > 0 && (
+                  <div className="zone zone-asg">
+                    <span className="zone-name">Auto Scaling · zonas A y B</span>
+                    <div className="lane-cards">
+                      {asg.map((n) => (
+                        <NodeCard key={n.uid} node={n} onClick={() => onEdit(n)} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        }
+        return (
+          <div key={lane.id} className={`lane lane-${lane.id}`}>
+            <span className="lane-name">{lane.name}</span>
+            <div className="lane-cards">
+              <AnimatePresence>
+                {nodes.map((n) => (
+                  <NodeCard key={n.uid} node={n} onClick={() => onEdit(n)} />
+                ))}
+              </AnimatePresence>
+              {nodes.length === 0 && <span className="lane-empty">Vacío</span>}
+            </div>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
+function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef }) {
+  const buy = useGame((s) => s.buy)
+  const fresh: TechId[] = [...level.unlocks, ...level.decoys]
+  const items = campaign.market
+    .filter((t) => !campaign.owned.includes(t))
+    .sort(
+      (a, b) =>
+        Number(fresh.includes(b)) - Number(fresh.includes(a)) ||
+        TECH[a].name.localeCompare(TECH[b].name),
+    )
+  return (
+    <section className="market">
+      <div className="panel-title">Mercado</div>
+      <p className="small muted">
+        Tienes <span className="num gold">{fmtMoney(campaign.money)}</span>. Lo que aprendes queda
+        para siempre.
+      </p>
+      {items.length === 0 ? (
+        <p className="small muted">No hay nada nuevo por ahora.</p>
+      ) : (
+        <div className="tech-list">
+          {items.map((t) => (
+            <TechItem
+              key={t}
+              tech={t}
+              isNew={fresh.includes(t)}
+              canAfford={campaign.money >= TECH[t].price}
+              onBuy={() => buy(t)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Brief({
+  level,
+  campaign,
+  onClose,
+}: {
+  level: LevelDef
+  campaign: CampaignState
+  onClose: () => void
+}) {
+  const fresh = [...level.unlocks, ...level.decoys].sort((a, b) =>
+    TECH[a].name.localeCompare(TECH[b].name),
+  )
+  const returning = LEVELS.some((l) => l.id < level.id && l.client === level.client)
+  return (
+    <div className="overlay" role="presentation">
+      <motion.div
+        className="px-panel brief"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Encargo de ${level.client}`}
+        initial={{ opacity: 0, scale: 0.94, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+      >
+        <div className="panel-title">Nuevo encargo{returning ? ' · cliente que vuelve' : ''}</div>
+        <div className="brief-head">
+          <span className="client-emoji big" aria-hidden="true">
+            {level.emoji}
+          </span>
+          <div>
+            <h2 className="px-title">{level.client}</h2>
+            <span className="muted">{level.kind}</span>
+          </div>
+        </div>
+        <blockquote className="brief-quote">«{level.brief}»</blockquote>
+        <div className="brief-terms">
+          <span>
+            Presupuesto: <strong className="num gold">{fmtMoney(level.budget)}</strong> por día
+          </span>
+          <span>
+            Pago: <strong className="num gold">{fmtMoney(level.pay)}</strong>
+          </span>
+          <span>
+            Plazo: <strong className="num">{BALANCE.maxDays}</strong> días
+          </span>
+        </div>
+        {fresh.length > 0 && (
+          <div className="brief-new">
+            <span className="small muted">Llegó al mercado:</span>
+            <div className="chips">
+              {fresh.map((t) => (
+                <span key={t} className={`chip ${campaign.owned.includes(t) ? 'chip-alt' : ''}`}>
+                  {TECH[t].name}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        <button type="button" className="btn btn-primary btn-big" onClick={onClose} autoFocus>
+          Aceptar el encargo
+        </button>
+      </motion.div>
+    </div>
+  )
+}
+
+function LevelResult({ level, play }: { level: LevelDef; play: LevelPlay }) {
+  const { retry, leave, startLevel } = useGame()
+  const won = play.status === 'ganado'
+  const next = LEVELS.find((l) => l.id === level.id + 1)
+  const reds = play.days.filter((d) => d.state === 'rojo').length
+  const bonus = savingsBonus(level, play.days)
+  const lessons = [
+    ...new Set(play.days.flatMap((d) => (d.event ? [EVENTS[d.event.id].lesson] : []))),
+  ]
+  return (
+    <div className="overlay" role="presentation">
+      <motion.div
+        className={`px-panel level-result ${won ? 'is-won' : 'is-lost'}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={won ? 'Nivel completado' : 'El cliente se fue'}
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+      >
+        <Sprite name={won ? 'cuy-feliz' : 'cuy-panico'} size={88} className="bob" />
+        <h2 className="px-title big">{won ? '¡Encargo cumplido!' : 'El cliente se fue'}</h2>
+        {won ? (
+          <>
+            <div className="stars" aria-label={`${play.stars} de 3 estrellas`}>
+              {[1, 2, 3].map((i) => (
+                <motion.span
+                  key={i}
+                  className={i <= play.stars ? 'star on' : 'star'}
+                  initial={{ scale: 0, rotate: -40 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{
+                    delay: 0.3 + i * 0.25,
+                    type: 'spring',
+                    stiffness: 400,
+                    damping: 14,
+                  }}
+                >
+                  ★
+                </motion.span>
+              ))}
+            </div>
+            <p>
+              En {play.days.length} días. Ganaste{' '}
+              <strong className="num gold">{fmtMoney(play.earned)}</strong>
+              {play.earned > bonus
+                ? ` (pago de ${fmtMoney(level.pay)}`
+                : ' (repetir un nivel paga solo el bono'}
+              {bonus > 0
+                ? ` + ${fmtMoney(bonus)} de bono por lo que le ahorraste al cliente)`
+                : ')'}
+              .
+            </p>
+          </>
+        ) : (
+          <p>
+            {reds >= BALANCE.maxRed
+              ? `Tuvo ${reds} días malos y se cansó de esperar.`
+              : `Pasaron los ${BALANCE.maxDays} días y el encargo quedó en ${play.progress} %.`}{' '}
+            Puedes intentarlo de nuevo: la sorpresa puede ser otra.
+          </p>
+        )}
+        <div className="result-lesson">
+          <strong>Lo que enseña este cliente</strong>
+          <p>{level.lesson}</p>
+          {lessons.map((l) => (
+            <p key={l} className="small">
+              <b>Lección:</b> {l}
+            </p>
+          ))}
+        </div>
+        <div className="result-actions">
+          {won && next && (
+            <button
+              type="button"
+              className="btn btn-primary btn-big"
+              onClick={() => startLevel(next.id)}
+              autoFocus
+            >
+              Siguiente cliente
+            </button>
+          )}
+          {!won && (
+            <button type="button" className="btn btn-primary btn-big" onClick={retry} autoFocus>
+              Reintentar
+            </button>
+          )}
+          {won && play.stars < 3 && (
+            <button type="button" className="btn btn-big" onClick={retry}>
+              Repetir por más estrellas
+            </button>
+          )}
+          <button type="button" className="btn btn-big btn-ghost" onClick={leave}>
+            Volver al mapa
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  )
+}

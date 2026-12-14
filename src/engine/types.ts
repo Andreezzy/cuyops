@@ -1,512 +1,189 @@
-// Tipos del motor de reglas. TypeScript puro: sin React ni DOM.
+// Tipos del motor de reglas (v2: campaña de niveles). TypeScript puro: sin React ni DOM.
 
-export type Layer = 'borde' | 'computo' | 'datos' | 'integracion' | 'seguridad'
+/** Zona de disponibilidad dentro de la región. */
+export type Zone = 'a' | 'b'
 
-export const LAYERS: readonly Layer[] = ['borde', 'computo', 'datos', 'integracion', 'seguridad']
+/** Servicio que se coloca en el tablero como carta. */
+export type ServiceId =
+  'ec2' | 'rds' | 's3' | 'alb' | 'cloudfront' | 'elasticache' | 'backup' | 'kms' | 'savings'
 
-export type Pillar =
-  | 'seguridad'
-  | 'fiabilidad'
-  | 'rendimiento'
-  | 'excelencia'
-  | 'costos'
-  | 'sostenibilidad'
+/** Carril del tablero. */
+export type Lane = 'entrada' | 'computo' | 'datos' | 'gestion'
 
-export const PILLARS: readonly Pillar[] = [
-  'excelencia',
-  'seguridad',
-  'fiabilidad',
-  'rendimiento',
-  'costos',
-  'sostenibilidad',
-]
+/** Clase de instancia de EC2. */
+export type Ec2Size = 't' | 'm' | 'c'
+/** Clase de instancia de RDS (db.t, db.m). */
+export type RdsSize = 't' | 'm'
+/** Clase de almacenamiento de S3. */
+export type S3Class = 'standard' | 'onezone' | 'glacier'
 
-export type Rarity = 'inicial' | 'comun' | 'poco_comun' | 'rara' | 'legendaria'
+/** Opción de una carta del tablero. */
+export type OptionId = 'asg' | 'multi_az' | 'replica' | 'versionado' | 'ciclo_vida'
 
-export type CardId =
-  | 'cloudfront'
-  | 'route53'
-  | 'apigateway'
-  | 'alb'
+/**
+ * Algo que se aprende (se compra) en el mercado: un servicio, una clase o una opción.
+ * El catálogo inicial es EC2 t y RDS db.t.
+ */
+export type TechId =
   | 'ec2'
-  | 'lambda'
-  | 'fargate'
-  | 's3'
-  | 'dynamodb'
-  | 'rds'
-  | 'elasticache'
-  | 'athena'
-  | 'sqs'
-  | 'sns'
-  | 'eventbridge'
-  | 'stepfunctions'
-  | 'kinesis'
-  | 'iam'
-  | 'kms'
-  | 'waf'
-  | 'cognito'
-  | 'guardduty'
-  | 'cloudwatch'
-  | 'cloudtrail'
-  | 'trustedadvisor'
-  | 'budgets'
-  | 'ec2_t'
+  | 'ec2_m'
   | 'ec2_c'
-  | 'ec2_r'
-  | 'ec2_i'
-  | 'ec2_g'
-  | 'glacier'
-  | 'macie'
-  | 'codedeploy'
-  | 'rds_proxy'
-  | 'deuda_hotfix'
-  | 'deuda_cve'
-  | 'deuda_fatiga'
-  | 'secretsmanager'
-  | 'shield'
-  | 'inspector'
-  | 'awsconfig'
-  | 'backup'
-  | 'ssm'
-  | 'vpc_endpoint'
-  | 'aurora'
-  | 'opensearch'
-  | 'ses'
-  | 'bedrock'
-  | 'eks'
-  | 'compute_optimizer'
-  | 'securityhub'
-
-/** Configuración de una carta concreta (backup, Multi-AZ, versionado…). Vive en la carta. */
-export type ConfigId =
-  | 'tipo_t'
-  | 'tipo_c'
-  | 'tipo_r'
-  | 'tipo_i'
-  | 'tipo_g'
-  | 'multi_az'
-  | 'auto_scaling'
-  | 'spot'
-  | 'imdsv2'
-  | 'pitr'
-  | 'replica'
-  | 'cifrado'
-  | 'proteccion_borrado'
-  | 'proxy'
-  | 'dax'
-  | 'tablas_globales'
-  | 'sharding'
-  | 'versionado'
-  | 's3_it'
-  | 's3_ia'
-  | 's3_onezone'
+  | 'rds'
+  | 'rds_m'
+  | 's3'
   | 's3_glacier'
-  | 'rds_t'
-  | 'rds_r'
-  | 'ddb_aprov'
-  | 'lambda_arm'
-  | 'aurora_sv2'
-  | 'bloqueo_publico'
-  | 'object_lock'
-  | 'replicacion'
-  | 'conc_reservada'
-  | 'conc_aprovisionada'
-  | 'dlq'
-  | 'fifo'
-  | 'health_checks'
-  | 'cache_api'
-  | 'oac'
-  | 'invalidacion'
-  | 'mfa'
-  | 'roles'
-  | 'rotacion'
-  | 'acceso_produccion'
-  | 'throughput'
+  | 's3_onezone'
+  | 'alb'
+  | 'asg'
+  | 'cloudfront'
+  | 'elasticache'
+  | 'savings'
+  | 'multi_az'
+  | 'backup'
+  | 'replica'
+  | 'versionado'
+  | 'ciclo_vida'
+  | 'kms'
 
-/** Evento sorpresa de un día: se revela al ocurrir (o antes, con CloudWatch o GuardDuty). */
-export type IncidentId =
-  | 'drop_table'
-  | 'script_limpieza'
-  | 'ransomware'
-  | 'bucket_expuesto'
+/** Carta colocada en el tablero. */
+export interface Node {
+  uid: string
+  service: ServiceId
+  /** Clase: EC2 (t, m, c), RDS (t, m) o S3 (standard, onezone, glacier). */
+  size?: Ec2Size | RdsSize | S3Class
+  /** Zona de una EC2 sin Auto Scaling. RDS vive en la zona A (su réplica o standby, en la B). */
+  zone?: Zone
+  opts: OptionId[]
+}
+
+/** Evento sorpresa de un nivel. */
+export type EventId =
+  | 'campana'
+  | 'disco_lleno'
+  | 'falla_instancia'
+  | 'influencer'
+  | 'estreno'
   | 'caida_az'
-  | 'bucle_lambda'
-  | 'mensaje_veneno'
-  | 'cobro_duplicado'
-  | 'despliegue_roto'
-  | 'llave_github'
-  | 'ssrf'
-  | 'secreto_filtrado'
-  | 'phishing'
-  | 'puerto_22'
-  | 'factura_nat'
-  | 'spot_recuperado'
-  | 'ola_bots'
-  | 'ddos'
-  | 'error_cache'
-  | 'aws_cierra_ec2'
-  | 'interplanetario'
-  | 'mundial'
-  | 'sandbox_ses'
-  | 'cuota_tokens'
+  | 'sobrescritura'
+  | 'borrado'
+  | 'factura_s3'
+  | 'consultas'
 
-/** Integrante del Equipo: los comodines con poderes pasivos. */
-export type TeamId =
-  | 'becaria'
-  | 'finops'
-  | 'ingeniero_3am'
-  | 'minimalista'
-  | 'microservicios'
-  | 'pasante_root'
-  | 'paranoica'
-  | 'no_documenta'
-  | 'cuy_produccion'
-  | 'consultor'
+export type EventOutcome = 'defendido' | 'golpe'
 
-export type IncidentOutcome = 'defendido' | 'golpe' | 'no_aplica'
-
-/** Dominio del examen AWS Cloud Practitioner (CLF-C02) al que pertenece un evento. */
+/** Dominio del examen AWS Cloud Practitioner (CLF-C02). */
 export type ExamDomain = 'conceptos' | 'seguridad' | 'tecnologia' | 'facturacion'
 
-export type Requirement =
-  | 'archivos'
-  | 'relacional'
-  | 'global'
-  | 'usuarios'
-  | 'asincrono'
-  | 'tiempo_real'
-  | 'analitica'
-  | 'cumplimiento'
-  | 'alta_disponibilidad'
-  | 'ia'
-  | 'busqueda'
-  | 'correos'
+/** Bloques horarios en que se simula un día. */
+export type BlockId = 'madrugada' | 'dia' | 'noche'
 
-export type PracticeId =
-  | 'menor_privilegio'
-  | 'savings_plans'
-  | 'reservadas'
-  | 'nivel_gratuito'
-  | 'iac'
-  | 'graviton'
-  | 'responsabilidad'
-  | 'soporte_business'
-  | 'multi_region'
-  | 'etiquetas'
-  | 'game_day'
-  | 'devops'
-  | 'cache_agresiva'
-  | 'eventos'
-  | 'mvp'
-  | 'pruebas_carga'
-  | 'revision_wa'
-  | 'startup_credits'
-  | 'landing_zone'
-  | 'region_cercana'
-  | 'monitoreo_sintetico'
-
-export type UpgradeId = 'ec2_nueva_gen' | 'lambda_cuota' | 'cloudfront_ttl'
-
-export type BossId =
-  | 'black_friday'
-  | 'factura'
-  | 'falla_az'
-  | 'auditoria'
-  | 'region_caida'
-  | 'savings_vencido'
-  | 'ceo_blog'
-  | 'mundo_reves'
-
-export type DeckId = 'startup' | 'corporativo' | 'fintech'
-
-/** Condición del cliente: castiga una especialización concreta durante el contrato. */
-export type ConditionId =
-  | 'cuota_concurrencia'
-  | 'arranques_frio'
-  | 'particion_caliente'
-  | 'mantenimiento_rds'
-  | 'conexiones_agotadas'
-  | 'cambio_requisitos'
-  | 'avalancha_fotos'
-  | 'filtracion_datos'
-
-export type DayEvent = 'campana' | 'viral' | 'feriado'
-
-export type ComboId =
-  | 'serverless'
-  | 'estatico'
-  | 'tres_capas'
-  | 'contenedores'
-  | 'desacoplado'
-  | 'fanout'
-  | 'orquestacion'
-  | 'perimetro'
-  | 'observabilidad'
-  | 'cumplimiento'
-
-export type CurveShape = 'estable' | 'creciente' | 'finde' | 'picos'
-
-export interface CardInstance {
-  uid: string
-  id: CardId
-  /** Configuraciones de esta carta (máximo 2 ranuras). */
-  cfg?: ConfigId[]
-}
-
-export type Board = Record<Layer, CardInstance[]>
-
-/** Mezcla de tráfico del cliente (fracciones que suman 1). */
-export interface TrafficMix {
-  reads: number
-  writes: number
-  bots: number
-}
-
-export interface Contract {
-  clientId: string
-  name: string
-  emoji: string
-  description: string
-  kind: 'dinamico' | 'estatico'
-  valuePerK: number
-  requiredLayers: Layer[]
-  requirements: Requirement[]
-  demand: number[]
-  events: (DayEvent | null)[]
-  /** Eventos sorpresa por día (ocultos hasta que ocurren). */
-  incidents: (IncidentId | null)[]
-  target: number
-  boss: BossId | null
-  act: number
-  index: number
-  condition: ConditionId | null
-  /** Requisito que agrega «Cambio de requisitos» desde `conditionDay`. */
-  extraRequirement: Requirement | null
-  /** Día (índice 0-5) en que golpea la condición, si aplica. */
-  conditionDay: number
-  mix: TrafficMix
-  shape: CurveShape
-}
-
-/** Estado persistente de la partida que influye en la simulación. */
-export interface Modifiers {
-  practices: PracticeId[]
-  upgrades: UpgradeId[]
-  devopsStacks: number
-  syntheticStacks: number
-  /** Satisfacción que restan las cartas de deuda técnica en la mano. */
-  debtPenalty: number
-  team: TeamId[]
-  /** Satisfacción acumulada por el Cuy de producción. */
-  cuyStacks: number
-}
-
+/** Explicación breve que la simulación agrega al reporte del día. */
 export type NoteCode =
-  | 'falta_capa'
-  | 'sin_bd'
-  | 'sin_s3'
-  | 'colapso'
+  | 'falta_ec2'
+  | 'falta_rds'
+  | 'falta_s3'
+  | 'sin_alb'
   | 'cuello_computo'
-  | 'cuello_datos'
-  | 'cola'
-  | 'cola_perdida'
-  | 'reintentos'
-  | 'borde'
-  | 'az_caida'
-  | 'region_caida'
-  | 'region_inmune'
-  | 'bots'
-  | 'expuesto'
-  | 's3_zona'
-  | 's3_glacier'
-  | 'rds_sin_creditos'
-  | 'bots_filtrados'
-  | 'sin_costos'
+  | 'cuello_bd'
+  | 'sobre_presupuesto'
+  | 'asg_escalo'
   | 'ocioso'
-  | 'requisito'
-  | 'evento_campana'
-  | 'evento_viral'
-  | 'evento_feriado'
-  | 'black_friday'
-  | 'factura'
-  | 'sin_creditos_cpu'
-  | 'cond_cuota'
-  | 'cond_frio'
-  | 'cond_particion'
-  | 'cond_mantenimiento'
-  | 'cond_conexiones'
-  | 'cond_requisito'
-  | 'cond_fotos'
-  | 'jefe_savings'
-  | 'jefe_ceo'
-  | 'jefe_reves'
-  | 'equipo_pico'
-  | 'equipo_tranquilo'
-  | 'equipo_minimalista'
-  | 'equipo_root'
-  | 'cond_mitigada'
-  | 'cache_lecturas'
-  | 'bots_cobrados'
-  | 'deuda_en_mano'
+  | 'cf_inutil'
+  | 'cache_inutil'
+  | 'backup_no_disp'
+  | 'replica_no_failover'
+  | 'multi_az_ok'
+  | 'alb_salvo'
+  | 'asg_reemplazo'
+  | 'kms_sin_efecto'
+  | 'savings_variable'
+  | 'glacier_fotos'
+  | 'disco_lleno'
+  | 'zona_caida'
+  | 'onezone_caida'
+  | 'versionado_ok'
+  | 'ciclo_vida_ok'
 
-export interface DayResult {
-  day: number
+export type DayState = 'verde' | 'amarillo' | 'rojo'
+
+export interface BlockResult {
+  id: BlockId
+  hours: number
+  /** Visitas por hora que llegaron. */
   demand: number
-  event: DayEvent | null
-  /** Bots extra (evento «Bots» o DDoS) sobre la demanda base. */
-  junk: number
-  reads: number
-  writes: number
-  bots: number
-  botsBlocked: number
-  edgeReads: number
-  cacheReads: number
-  servedReads: number
-  servedWrites: number
-  botsProcessed: number
-  escalated: boolean
-  edgeServed: number
-  originDemand: number
-  computeCap: number
-  dbCap: number
-  capacity: number
-  collapsed: boolean
+  /** Visitas por hora atendidas. */
   served: number
-  queuedOut: number
-  lost: number
-  recovered: number
-  fixedCost: number
-  varCost: number
-  cost: number
-  gross: number
-  pillars: Pillar[]
-  combos: ComboId[]
-  unmet: Requirement[]
-  satisfaction: number
-  revenue: number
-  penalty: number
-  profit: number
-  notes: NoteCode[]
-  incident: boolean
-  /** Evento sorpresa del día y cómo le fue a tu arquitectura. */
-  incidentId: IncidentId | null
-  incidentOutcome: IncidentOutcome | null
-  /** Multa fija del evento sorpresa (ya incluida en `penalty`). */
-  incidentFine: number
+  /** Qué limitó el bloque, si se perdieron visitas. */
+  bottleneck: 'computo' | 'bd' | 'falla' | null
+  /** Uso del cómputo y de la base de datos (1 = 100 %). */
+  computeUse: number
+  dbUse: number
+  /** Instancias encendidas por Auto Scaling en el bloque. */
+  asgInstances: number
 }
 
-export type Phase = 'seleccion' | 'contrato' | 'revision' | 'tienda' | 'victoria' | 'derrota'
-
-export interface RoundState {
-  drawPile: CardInstance[]
-  hand: CardInstance[]
-  discard: CardInstance[]
-  board: Board
-  /** uids colocados en el despliegue actual (se pueden devolver a la mano). */
-  placedNow: string[]
-  deployIndex: number
-  redesignsLeft: number
-  days: DayResult[]
-  queue: number
-  /** Despliegue en el que se llamó a soporte (-1 si no se llamó). */
-  supportAt: number
-  /** Deudas pagadas (refactorizadas) en el despliegue actual: ocupan cupo. */
-  refactorsNow: number
-  /** El jugador escaló el SLA para los días 3–6. */
-  escalated: boolean
-}
-
-export interface Reward {
+export interface CostLine {
   label: string
   amount: number
 }
 
-export interface Review {
-  won: boolean
-  forgiven: boolean
-  bankrupt: boolean
-  grossProfit: number
-  auditPenalty: number
-  /** Multa de condiciones al cierre (p. ej. Filtración de datos). */
-  conditionPenalty: number
-  profit: number
-  target: number
-  rewards: Reward[]
-  cashBefore: number
-  cashAfter: number
-  /** Cartas de deuda técnica que entran al mazo por este contrato. */
-  debtAdded: CardId[]
+export interface DayResult {
+  day: number
+  visits: number
+  served: number
+  lost: number
+  /** Atendidas / llegadas (0–1). */
+  servedPct: number
+  blocks: BlockResult[]
+  cost: number
+  costLines: CostLine[]
+  budget: number
+  event: { id: EventId; outcome: EventOutcome; zone?: Zone } | null
+  state: DayState
+  /** Cambio del avance (+20, +5 o −10). */
+  delta: number
+  progress: number
+  notes: NoteCode[]
 }
 
-export interface IncidentRecord {
-  id: IncidentId
-  outcome: IncidentOutcome
-}
+export type LevelStatus = 'jugando' | 'ganado' | 'perdido'
 
-export type ShopItem =
-  | { kind: 'card'; cardId: CardId; cfg?: ConfigId[]; price: number; sold: boolean }
-  | { kind: 'config'; configId: ConfigId; price: number; sold: boolean }
-  | { kind: 'team'; teamId: TeamId; price: number; sold: boolean }
-  | { kind: 'practice'; practiceId: PracticeId; price: number; sold: boolean }
-  | { kind: 'upgrade'; upgradeId: UpgradeId; price: number; sold: boolean }
-
-export interface ShopState {
-  items: ShopItem[]
-  rerolls: number
-  removedCard: boolean
-}
-
-export interface ContractRecord {
-  name: string
-  emoji: string
-  boss: BossId | null
-  profit: number
-  target: number
-  won: boolean
-  skipped?: boolean
-}
-
-/** Bono por delegar (saltar) un contrato normal en el Tablero de guardia. */
-export type SkipBonus =
-  | { kind: 'cash'; amount: number }
-  | { kind: 'upgrade'; upgradeId: UpgradeId }
-  | { kind: 'card'; cardId: CardId }
-
-export interface RunState {
-  seed: string
-  deckId: DeckId
-  act: number
-  contractIndex: number
-  phase: Phase
-  deck: CardInstance[]
-  practices: PracticeId[]
-  upgrades: UpgradeId[]
-  /** Caja de la empresa ($). Si queda en negativo al cerrar un contrato, quiebra. */
-  cash: number
-  errorBudget: number
-  endReason: 'meta' | 'quiebra' | null
-  totalProfit: number
-  devopsStacks: number
-  syntheticStacks: number
+/** Un intento de un nivel. */
+export interface LevelPlay {
+  levelId: number
+  attempt: number
+  board: Node[]
+  days: DayResult[]
+  progress: number
+  status: LevelStatus
+  /** Evento lección: día (índice desde 0) y cuál. */
+  eventDay: number
+  eventId: EventId | null
+  /** Evento de repaso opcional. */
+  reviewDay: number
+  reviewId: EventId | null
+  /** Zona que cae si el evento es «caída de zona». */
+  downZone: Zone
+  /** Problemas que siguen activos hasta que se corrigen (disco lleno, factura de S3). */
+  sticky: EventId[]
   uidCounter: number
-  bosses: BossId[]
-  contract: Contract
-  /** Clientes ofrecidos en el Tablero de guardia (1 si es el incidente). */
-  offers: Contract[]
-  round: RoundState
-  lastBoard: CardInstance[]
-  review: Review | null
-  shop: ShopState | null
-  history: ContractRecord[]
-  /** Eventos sorpresa de toda la partida (para el resumen por dominio del examen). */
-  incidentLog: IncidentRecord[]
-  /** El Equipo (máximo 5). */
-  team: TeamId[]
-  /**
-   * Opciones desbloqueadas que cada carta elige en el tablero: tipos de instancia de EC2
-   * y los interruptores Spot y Multi-AZ.
-   */
-  unlocked: ConfigId[]
-  /** Satisfacción acumulada por el Cuy de producción. */
-  cuyStacks: number
+  /** Resultado al terminar. */
+  stars: number
+  earned: number
+}
+
+export interface CampaignState {
+  seed: string
+  money: number
+  /** Lo aprendido: se puede colocar. */
+  owned: TechId[]
+  /** Lo que ya apareció en el mercado (lo aprendido incluido). */
+  market: TechId[]
+  /** Mejores estrellas por nivel. */
+  stars: Record<number, number>
+  /** Intentos por nivel (cambian la sorpresa de cada intento). */
+  attempts: Record<number, number>
+  /** Eventos vividos (para el resumen por dominio del examen). */
+  log: { id: EventId; outcome: EventOutcome }[]
+  play: LevelPlay | null
 }

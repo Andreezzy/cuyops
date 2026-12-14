@@ -1,0 +1,197 @@
+import { motion } from 'motion/react'
+import { useState } from 'react'
+import { BALANCE } from '../../content/balance.ts'
+import {
+  EC2_SIZES,
+  LANE_ART,
+  OPTIONS,
+  RDS_SIZES,
+  S3_CLASSES,
+  SERVICES,
+  TECH,
+  type SizeDef,
+} from '../../content/services.ts'
+import { specBlocker, type NodeSpec } from '../../engine/campaign.ts'
+import type { CampaignState, Node, OptionId, ServiceId, Zone } from '../../engine/types.ts'
+import { nodeCapText, nodeCostText, nodeName } from '../format.ts'
+import { Sprite } from './Sprite.tsx'
+
+interface Props {
+  campaign: CampaignState
+  service: ServiceId
+  /** Carta del tablero que se está editando. */
+  editing?: Node
+  onConfirm: (spec: NodeSpec) => void
+  onRemove?: () => void
+  onClose: () => void
+}
+
+function sizesFor(service: ServiceId): Record<string, SizeDef> | null {
+  if (service === 'ec2') return EC2_SIZES
+  if (service === 'rds') return RDS_SIZES
+  if (service === 's3') return S3_CLASSES
+  return null
+}
+
+function capFor(service: ServiceId, size: string): string {
+  if (service === 'ec2' && size in BALANCE.ec2) {
+    const s = BALANCE.ec2[size as keyof typeof BALANCE.ec2]
+    return `${s.cap.toLocaleString('es')} visitas/h · $${s.cost}/día`
+  }
+  if (service === 'rds' && size in BALANCE.rds) {
+    const s = BALANCE.rds[size as keyof typeof BALANCE.rds]
+    return `${s.cap.toLocaleString('es')} consultas/h · $${s.cost}/día`
+  }
+  return ''
+}
+
+/** Configurar una carta antes de colocarla: clase, zona y opciones, con su capacidad y costo. */
+export function PlacePanel({ campaign, service, editing, onConfirm, onRemove, onClose }: Props) {
+  const def = SERVICES[service]
+  const sizes = sizesFor(service)
+  const firstSize = sizes ? Object.keys(sizes)[0] : undefined
+  const [size, setSize] = useState<string | undefined>(editing?.size ?? firstSize)
+  const [zone, setZone] = useState<Zone>(editing?.zone ?? 'a')
+  const [opts, setOpts] = useState<OptionId[]>(editing?.opts ?? [])
+  const owns = (t: keyof typeof TECH) => campaign.owned.includes(t)
+  const options = (Object.values(OPTIONS) as (typeof OPTIONS)[OptionId][]).filter(
+    (o) => o.service === service && campaign.market.includes(o.tech),
+  )
+  const spec: NodeSpec = { service, size: size as Node['size'], zone, opts }
+  const preview: Node = {
+    uid: 'preview',
+    service,
+    opts,
+    ...(size ? { size: size as Node['size'] } : {}),
+    zone,
+  }
+  const blocker = specBlocker(campaign, spec, editing?.uid)
+  const toggle = (o: OptionId) =>
+    setOpts((prev) => (prev.includes(o) ? prev.filter((x) => x !== o) : [...prev, o]))
+  const showZone = service === 'ec2' && !opts.includes('asg')
+
+  return (
+    <div className="overlay" role="presentation" onClick={onClose}>
+      <motion.div
+        className="px-panel place-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Configurar ${def.name}`}
+        onClick={(e) => e.stopPropagation()}
+        initial={{ opacity: 0, y: 20, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+      >
+        <div className="place-head">
+          <Sprite name={def.art} fallback={LANE_ART[def.lane]} size={56} />
+          <div>
+            <h2>{def.name}</h2>
+            <p className="small">{def.desc}</p>
+          </div>
+        </div>
+
+        {sizes && (
+          <section>
+            <h3>Clase</h3>
+            <div className="choice-list">
+              {Object.entries(sizes).map(([id, s]) => {
+                const has = owns(s.tech)
+                if (!has && !campaign.market.includes(s.tech)) return null
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`choice ${size === id ? 'is-on' : ''}`}
+                    onClick={() => setSize(id)}
+                    disabled={!has}
+                    aria-pressed={size === id}
+                    title={has ? s.desc : `Aprende ${TECH[s.tech].name} en el mercado`}
+                  >
+                    <b>{s.label}</b>
+                    <span>{s.desc}</span>
+                    <span className="num">{has ? capFor(service, id) : 'En el mercado'}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        {showZone && (
+          <section>
+            <h3>Zona de disponibilidad</h3>
+            <div className="zone-pick" role="radiogroup" aria-label="Zona">
+              {(['a', 'b'] as Zone[]).map((z) => (
+                <button
+                  key={z}
+                  type="button"
+                  role="radio"
+                  aria-checked={zone === z}
+                  className={`choice choice-zone ${zone === z ? 'is-on' : ''}`}
+                  onClick={() => setZone(z)}
+                >
+                  <b>Zona {z.toUpperCase()}</b>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {options.length > 0 && (
+          <section>
+            <h3>Opciones</h3>
+            <div className="choice-list">
+              {options.map((o) => {
+                const has = owns(o.tech)
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    role="switch"
+                    aria-checked={opts.includes(o.id)}
+                    className={`choice ${opts.includes(o.id) ? 'is-on' : ''}`}
+                    onClick={() => toggle(o.id)}
+                    disabled={!has}
+                  >
+                    <b>
+                      {opts.includes(o.id) ? '☑' : '☐'} {o.name}
+                    </b>
+                    <span>{o.desc}</span>
+                    {!has && <span className="num">En el mercado</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        <div className="place-summary">
+          <strong>{nodeName(preview)}</strong>
+          <span>{nodeCapText(preview)}</span>
+          <span className="num gold">{nodeCostText(preview)}</span>
+        </div>
+        {blocker && <p className="blocker small">{blocker}</p>}
+
+        <div className="place-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!!blocker}
+            onClick={() => onConfirm(spec)}
+            autoFocus
+          >
+            {editing ? 'Guardar' : 'Colocar en el tablero'}
+          </button>
+          {onRemove && (
+            <button type="button" className="btn btn-danger" onClick={onRemove}>
+              Quitar
+            </button>
+          )}
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            Cancelar
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  )
+}
