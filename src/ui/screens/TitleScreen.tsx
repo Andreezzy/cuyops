@@ -130,8 +130,8 @@ export function TitleScreen() {
       </div>
 
       <p className="disclaimer">
-        Proyecto educativo para el Hackathon AWS desde Cero · No afiliado a Amazon Web Services ·
-        Costos y capacidades relativos y simplificados · Arte generado con IA.
+        No es un producto oficial de AWS · Costos y capacidades simplificados, no son los reales ·
+        Arte generado con IA.
       </p>
     </div>
   )

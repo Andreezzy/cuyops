@@ -95,10 +95,6 @@ export function MapScreen({ campaign }: { campaign: CampaignState }) {
           </div>
         </section>
       ))}
-      <p className="disclaimer">
-        Proyecto educativo · No afiliado a Amazon Web Services · Costos y capacidades relativos y
-        simplificados.
-      </p>
     </div>
   )
 }
