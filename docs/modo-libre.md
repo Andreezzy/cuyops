@@ -59,7 +59,7 @@ El tráfico se mide por el **pico de visitas por hora** (en el bloque más carga
 
 ## 6. Puntaje y tabla de líderes
 
-- **Por cada cliente completado:** 100 puntos por estrella y 10 por cada $1 que le ahorraste (el mismo ahorro del bono: lo que la factura quedó bajo el presupuesto en los días verdes). Lo calcula el motor (`freePoints` en `src/engine/campaign.ts`; los pesos, en `FREE_SCORE` de `src/content/libre.ts`), así una Lambda puede validarlo.
+- **Por cada cliente completado:** 100 puntos por estrella y 5 por cada $1 que le ahorraste (el mismo ahorro del bono: lo que la factura quedó bajo el presupuesto en los días verdes). Lo calcula el motor (`freePoints` en `src/engine/campaign.ts`; los pesos, en `FREE_SCORE` de `src/content/libre.ts`), así una Lambda puede validarlo. Con 10 por cada $1, en 25 de 60 clientes medidos convenía una arquitectura barata que ignora la sorpresa; con 5, en 5 de 60.
 - **Se ve todo el tiempo:** en la barra de arriba, al terminar cada cliente («+450 puntos», con el desglose) y al final.
 - **Fin de la partida:** una pantalla con el puntaje, los clientes completados, las estrellas, el ahorro, una tabla por cliente y tu récord (o «¡Nuevo récord!»).
 - **La tabla de líderes** ordena por puntaje. Cada cliente se juega una sola vez por partida, así que no se puede repetir uno hasta que salga bien.

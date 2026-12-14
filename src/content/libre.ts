@@ -231,7 +231,7 @@ export const TIERS: Tier[] = [
 ]
 
 /** Puntaje del modo libre por cada cliente completado. */
-export const FREE_SCORE = { perStar: 100, perDollarSaved: 10 }
+export const FREE_SCORE = { perStar: 100, perDollarSaved: 5 }
 
 /**
  * Visitas por hora en la hora más cargada del primer cliente, y cuánto crecen de un cliente al
