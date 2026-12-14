@@ -1305,7 +1305,7 @@ main {
 
 /* ---------- Configurar una carta ---------- */
 .place-panel {
-  width: min(560px, 100%);
+  width: min(680px, 100%);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -1347,8 +1347,26 @@ main {
   border-color: var(--amber);
 }
 .choice:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
+  background: var(--bg);
+}
+.choice:disabled b,
+.choice:disabled > span:not(.choice-name) {
+  opacity: 0.5;
+}
+.choice-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+.choice-tag {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0 0.3rem;
+  color: var(--muted);
+  border: 1px solid #3a466e;
 }
 .zone-pick {
   display: flex;

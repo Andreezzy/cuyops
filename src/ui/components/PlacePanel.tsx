@@ -117,9 +117,12 @@ export function PlacePanel({
                     aria-pressed={size === id}
                     title={has ? s.desc : `Aprende ${TECH[s.tech].name} en el mercado`}
                   >
-                    <b>{s.label}</b>
+                    <span className="choice-name">
+                      <b>{s.label}</b>
+                      {!has && <span className="choice-tag">Sin aprender</span>}
+                    </span>
                     <span>{s.desc}</span>
-                    <span className="num">{has ? capFor(service, id) : 'En el mercado'}</span>
+                    <span className="num">{capFor(service, id)}</span>
                   </button>
                 )
               })}
@@ -162,12 +165,15 @@ export function PlacePanel({
                     className={`choice ${opts.includes(o.id) ? 'is-on' : ''}`}
                     onClick={() => toggle(o.id)}
                     disabled={!has}
+                    title={has ? undefined : `Aprende ${TECH[o.tech].name} en el mercado`}
                   >
-                    <b>
-                      {opts.includes(o.id) ? '☑' : '☐'} {o.name}
-                    </b>
+                    <span className="choice-name">
+                      <b>
+                        {opts.includes(o.id) ? '☑' : '☐'} {o.name}
+                      </b>
+                      {!has && <span className="choice-tag">Sin aprender</span>}
+                    </span>
                     <span>{o.desc}</span>
-                    {!has && <span className="num">En el mercado</span>}
                   </button>
                 )
               })}
