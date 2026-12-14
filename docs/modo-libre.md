@@ -64,7 +64,7 @@ Se entiende de un vistazo («llegaste al cliente 12») y premia jugar bien: cada
 
 - **Todas las partidas son al azar:** cada partida tiene una semilla nueva y todas entran en la tabla. No hay desafío del día (decisión del equipo). La suerte pesa algo, porque a uno le pueden tocar clientes más fáciles; lo compensa que cuenta la mejor partida.
 - **Validación (cuando llegue el backend):** al terminar, el navegador envía la semilla y lo que hiciste cada día (tablero y compras). Una Lambda vuelve a simular la partida con el mismo motor y solo guarda el resultado si coincide. Por eso el motor tiene que seguir siendo puro y determinista.
-- **Semilla entregada por el servidor:** para entrar en la tabla, la semilla la da el backend al empezar la partida y sirve una sola vez. Si la eligiera el navegador, alguien podría probar miles de semillas sin jugar hasta encontrar una muy fácil. Sin conexión se juega igual, con una semilla local, pero esa partida no entra en la tabla.
+- **Fuera del demo:** que la semilla la entregue el servidor (para que nadie pruebe miles de semillas hasta encontrar una fácil). Para el demo, con el jurado revisando unos días, basta con la validación de arriba; si la tabla llega a tener jugadores reales, se agrega.
 
 ## 8. Qué se reutiliza y qué hay que construir
 
