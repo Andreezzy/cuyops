@@ -710,7 +710,8 @@ main {
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-left: auto;
+  align-self: flex-end;
 }
 .btn-tutorial {
   flex: 1 1 145px;
@@ -1701,7 +1702,8 @@ main {
 }
 .map-totals {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
   margin-top: 0.4rem;
 }
 .map-totals > span {

@@ -36,6 +36,7 @@ export function MapScreen({ campaign }: { campaign: CampaignState }) {
                 {totalStars} / {LEVELS.length * 3}
               </span>
             </span>
+            <ResetCampaign />
           </div>
         </div>
       </header>
@@ -97,7 +98,6 @@ export function MapScreen({ campaign }: { campaign: CampaignState }) {
           </div>
         </section>
       ))}
-      <ResetCampaign />
     </div>
   )
 }
