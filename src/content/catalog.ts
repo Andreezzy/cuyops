@@ -21,7 +21,7 @@ export interface TechMeta {
   previewSize?: Node['size']
   /** Opción a activar al abrir esta mejora en el Visualizador 3D. */
   previewOpt?: OptionId
-  /** Comentario breve del Cuy Mercader en el mostrador. */
+  /** Comentario del Cuy Mercader: qué es, nunca en qué cliente conviene (no adelanta señuelos). */
   shopPitch: string
 }
 
@@ -67,15 +67,13 @@ export const TECH_META: Record<TechId, TechMeta> = {
     service: 'ec2',
     kind: 'tamano',
     previewSize: 'large',
-    shopPitch:
-      'El doble de capacidad que t3.small. Ideal cuando el cuello de botella está en el servidor web.',
+    shopPitch: 'El doble de capacidad que t3.small, al doble de precio.',
   },
   ec2_xlarge: {
     service: 'ec2',
     kind: 'tamano',
     previewSize: 'xlarge',
-    shopPitch:
-      'Cuatro veces el servidor base en una sola máquina. Gran empuje, pero vigila su factura diaria.',
+    shopPitch: 'Cuatro veces la capacidad del servidor base, en una sola máquina.',
   },
   asg: {
     service: 'ec2',
@@ -88,22 +86,20 @@ export const TECH_META: Record<TechId, TechMeta> = {
     service: 'rds',
     kind: 'servicio',
     previewSize: 'small',
-    shopPitch:
-      'Base relacional administrada: AWS hace las copias automáticas para no perder datos si falla un disco.',
+    shopPitch: 'Base relacional administrada: AWS la instala, la parcha y hace copias automáticas.',
   },
   rds_large: {
     service: 'rds',
     kind: 'tamano',
     previewSize: 'large',
-    shopPitch:
-      'Más CPU y memoria para la base de datos. Conviene solo cuando las consultas saturan RDS.',
+    shopPitch: 'Base de datos de mayor tamaño: más CPU y memoria, al doble de precio.',
   },
   multi_az: {
     service: 'rds',
     kind: 'opcion',
     previewOpt: 'multi_az',
     shopPitch:
-      'Copia en espera en otra zona con cambio automático. Cuesta el doble, pero sobrevive a caídas de zona.',
+      'Mantiene una copia en espera en otra zona; si la principal falla, la base cambia sola a la copia. Cuesta el doble.',
   },
   replica: {
     service: 'rds',
@@ -137,14 +133,13 @@ export const TECH_META: Record<TechId, TechMeta> = {
     kind: 'opcion',
     previewOpt: 'versionado',
     shopPitch:
-      'Guarda cada versión anterior en S3: el mejor salvavidas frente a borrados o sobrescrituras por error.',
+      'Guarda cada versión de un objeto: si alguien lo sobrescribe o lo borra, recuperas la anterior.',
   },
   ciclo_vida: {
     service: 's3',
     kind: 'opcion',
     previewOpt: 'ciclo_vida',
-    shopPitch:
-      'Mueve automáticamente los archivos viejos a Glacier y mantiene controlada la factura de S3.',
+    shopPitch: 'Regla que mueve sola a Glacier los archivos que nadie lee desde hace tiempo.',
   },
   alb: {
     service: 'alb',
@@ -156,31 +151,30 @@ export const TECH_META: Record<TechId, TechMeta> = {
     service: 'cloudfront',
     kind: 'servicio',
     shopPitch:
-      'CDN global: sirve imágenes y estilos desde el borde. Brilla cuando hay bastante contenido estático.',
+      'CDN: guarda copias del contenido que no cambia, como imágenes y estilos, cerca de los usuarios.',
   },
   elasticache: {
     service: 'elasticache',
     kind: 'servicio',
     shopPitch:
-      'Caché en memoria relámpago: absorbe consultas repetidas para aliviar una base de datos saturada.',
+      'Caché en memoria: guarda el resultado de consultas repetidas y lo responde sin preguntarle a la base.',
   },
   backup: {
     service: 'backup',
     kind: 'servicio',
     shopPitch:
-      'Programa copias de seguridad. Resguarda datos, aunque restaurar lleva horas y no mantiene la web en pie.',
+      'Programa copias de seguridad de tus recursos y las guarda para restaurarlas cuando las necesites.',
   },
   kms: {
     service: 'kms',
     kind: 'servicio',
-    shopPitch:
-      'Crea y administra claves para cifrar tus datos. Mejora la confidencialidad, no la capacidad ni disponibilidad.',
+    shopPitch: 'Crea y administra las claves con que se cifran tus datos.',
   },
   savings: {
     service: 'savings',
     kind: 'servicio',
     shopPitch:
-      'Descuento en cómputo a cambio de comprometer gasto fijo por hora. Rinde mejor con tráfico estable.',
+      'Descuento en cómputo a cambio de comprometerte a gastar un monto fijo por hora durante 1 o 3 años.',
   },
 }
 
