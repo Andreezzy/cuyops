@@ -106,7 +106,7 @@ export function ShopScreen({ campaign }: { campaign: CampaignState }) {
               className="btn btn-mini btn-ghost"
               onClick={() => setMapView('mapa')}
             >
-              ← Mapa
+              ← {campaign.free ? 'Cliente' : 'Mapa'}
             </button>
           </div>
 
@@ -185,9 +185,11 @@ export function ShopScreen({ campaign }: { campaign: CampaignState }) {
           {visibleList.length === 0 ? (
             <div className="shop-empty">
               <p>
-                {filter === 'disponibles'
-                  ? '¡Ya aprendiste todo lo que llegó al bazar hasta ahora! Atiende más clientes en el mapa para desbloquear nuevas tecnologías.'
-                  : 'No hay módulos en esta vista.'}
+                {filter !== 'disponibles'
+                  ? 'No hay módulos en esta vista.'
+                  : campaign.free
+                    ? '¡Ya aprendiste todo el catálogo!'
+                    : '¡Ya aprendiste todo lo que llegó al bazar hasta ahora! Atiende más clientes en el mapa para desbloquear nuevas tecnologías.'}
               </p>
               {filter === 'disponibles' && (
                 <button
@@ -195,7 +197,7 @@ export function ShopScreen({ campaign }: { campaign: CampaignState }) {
                   className="btn btn-primary"
                   onClick={() => setMapView('mapa')}
                 >
-                  Volver al mapa de clientes
+                  {campaign.free ? 'Volver al cliente' : 'Volver al mapa de clientes'}
                 </button>
               )}
             </div>

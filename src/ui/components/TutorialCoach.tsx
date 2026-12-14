@@ -51,7 +51,9 @@ export function TutorialCoach({ campaign }: { campaign: CampaignState }) {
   const reportOpen = useGame((s) => s.report !== null)
   const onMap = useGame((s) => s.onMap)
   const mapView = useGame((s) => s.mapView)
-  const inSubView = (!campaign.play || onMap) && mapView !== 'mapa'
+  const free = useGame((s) => s.mode === 'libre')
+  // Libro o Tienda a la vista (en el modo libre se abren sin salir del cliente).
+  const inSubView = (free || !campaign.play || onMap) && mapView !== 'mapa'
   const [, setTick] = useState(0)
   useEffect(() => {
     if (!enabled) return

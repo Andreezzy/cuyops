@@ -5,6 +5,45 @@ import type { CampaignState, DayResult, ServiceId, TechId } from '../engine/type
 
 export type MapView = 'mapa' | 'libro' | 'tienda'
 
+/** Campaña (aprender cliente por cliente) o modo libre (clientes al azar hasta que se va uno). */
+export type GameMode = 'campaña' | 'libre'
+
+/** Mejor partida del modo libre en este navegador. */
+export interface FreeBest {
+  clients: number
+  stars: number
+  money: number
+}
+
+/** El estado de la partida que se está jugando, según el modo. */
+export function activeGame(s: {
+  mode: GameMode
+  campaign: CampaignState | null
+  free: CampaignState | null
+}): CampaignState | null {
+  return s.mode === 'libre' ? s.free : s.campaign
+}
+
+export const randomSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase()
+
+/** ¿Esta partida libre supera a la mejor guardada? (clientes, luego estrellas, luego dinero) */
+function betterRun(run: CampaignState, best: FreeBest | null): FreeBest | null {
+  const mine: FreeBest = {
+    clients: run.free?.completed ?? 0,
+    stars: Object.values(run.stars).reduce((s, n) => s + n, 0),
+    money: run.money,
+  }
+  if (mine.clients === 0) return null
+  if (
+    !best ||
+    mine.clients > best.clients ||
+    (mine.clients === best.clients && mine.stars > best.stars) ||
+    (mine.clients === best.clients && mine.stars === best.stars && mine.money > best.money)
+  )
+    return mine
+  return null
+}
+
 export interface BookFocus {
   service: ServiceId
   previewTech?: TechId
@@ -12,6 +51,12 @@ export interface BookFocus {
 
 interface GameStore {
   campaign: CampaignState | null
+  /** Partida del modo libre (aparte de la campaña). */
+  free: CampaignState | null
+  /** Modo que se está jugando. */
+  mode: GameMode
+  /** Mejor partida del modo libre. */
+  freeBest: FreeBest | null
   /** La portada está a la vista (la campaña sigue guardada). */
   onTitle: boolean
   /** Último día simulado que muestra el reporte. */
@@ -37,6 +82,12 @@ interface GameStore {
   focusInShop: (tech: TechId) => void
   newGame: (seed: string) => void
   resume: () => void
+  /** Modo libre: retoma la partida en curso o empieza una nueva. */
+  startFree: () => void
+  /** Modo libre: partida nueva (la anterior se descarta). */
+  newFreeRun: () => void
+  /** Modo libre: llega el siguiente cliente. */
+  nextClient: () => void
   toTitle: () => void
   startLevel: (id: number) => void
   closeBrief: () => void
@@ -56,12 +107,18 @@ interface GameStore {
 export const useGame = create<GameStore>()(
   persist(
     (set, get) => {
+      /** Aplica una acción del motor a la partida del modo activo. */
       const update = (fn: (c: CampaignState) => CampaignState) => {
-        const c = get().campaign
-        if (c) set({ campaign: fn(c) })
+        const s = get()
+        if (s.mode === 'libre') {
+          if (s.free) set({ free: fn(s.free) })
+        } else if (s.campaign) set({ campaign: fn(s.campaign) })
       }
       return {
         campaign: null,
+        free: null,
+        mode: 'campaña',
+        freeBest: null,
         onTitle: true,
         report: null,
         briefOpen: false,
@@ -88,6 +145,7 @@ export const useGame = create<GameStore>()(
         newGame: (seed) =>
           set({
             campaign: engine.newCampaign(seed),
+            mode: 'campaña',
             onTitle: false,
             report: null,
             briefOpen: false,
@@ -98,17 +156,54 @@ export const useGame = create<GameStore>()(
             endOpen: false,
           }),
         resume: () => {
+          set({ mode: 'campaña' })
           update(engine.syncUnlockedMarket)
           set({ onTitle: false, mapView: 'mapa', bookFocus: null })
+        },
+        startFree: () => {
+          const run = get().free
+          if (!run || run.free?.over) {
+            get().newFreeRun()
+            return
+          }
+          const fresh = run.play?.status === 'jugando' && run.play.days.length === 0
+          set({
+            mode: 'libre',
+            onTitle: false,
+            onMap: false,
+            report: null,
+            briefOpen: fresh,
+            mapView: 'mapa',
+            bookFocus: null,
+            endOpen: false,
+          })
+        },
+        newFreeRun: () =>
+          set({
+            free: engine.newFreeRun(randomSeed()),
+            mode: 'libre',
+            onTitle: false,
+            onMap: false,
+            report: null,
+            briefOpen: true,
+            mapView: 'mapa',
+            bookFocus: null,
+            shopFocus: null,
+            endOpen: false,
+          }),
+        nextClient: () => {
+          update(engine.startFreeClient)
+          set({ report: null, briefOpen: true, mapView: 'mapa', bookFocus: null })
         },
         toTitle: () => set({ onTitle: true, report: null, mapView: 'mapa', bookFocus: null }),
         startLevel: (id) => {
           const play = get().campaign?.play
           // Volver a un nivel en curso lo retoma tal como quedó (no se vuelve a sortear la sorpresa).
           if (play && play.levelId === id && play.status === 'jugando') {
-            set({ onMap: false, report: null, mapView: 'mapa', bookFocus: null })
+            set({ mode: 'campaña', onMap: false, report: null, mapView: 'mapa', bookFocus: null })
             return
           }
+          set({ mode: 'campaña' })
           update((c) => engine.startLevel(c, id))
           set({ briefOpen: true, report: null, onMap: false, mapView: 'mapa', bookFocus: null })
         },
@@ -120,10 +215,15 @@ export const useGame = create<GameStore>()(
         remove: (uid) => update((c) => engine.removeNode(c, uid)),
         replace: (uid) => update((c) => engine.replaceNode(c, uid)),
         runDay: () => {
-          const c = get().campaign
+          const s = get()
+          const c = activeGame(s)
           if (!c?.play || c.play.status !== 'jugando') return
           const next = engine.runDay(c)
-          set({ campaign: next, report: next.play?.days.at(-1) ?? null })
+          const report = next.play?.days.at(-1) ?? null
+          if (s.mode === 'libre') {
+            const best = betterRun(next, s.freeBest)
+            set({ free: next, report, ...(best ? { freeBest: best } : {}) })
+          } else set({ campaign: next, report })
         },
         closeReport: () => set({ report: null }),
         retry: () => {
@@ -131,7 +231,7 @@ export const useGame = create<GameStore>()(
           set({ report: null, briefOpen: true })
         },
         leave: () => {
-          const play = get().campaign?.play
+          const play = activeGame(get())?.play
           if (play && play.status === 'jugando')
             set({ onMap: true, report: null, briefOpen: false, mapView: 'mapa', bookFocus: null })
           else {
@@ -144,13 +244,19 @@ export const useGame = create<GameStore>()(
     {
       name: 'cuyops',
       // v11: tamaños de EC2 y RDS (small, large, xlarge) en vez de clases t, m y c. Las partidas
-      // anteriores no se migran.
-      version: 11,
+      // anteriores no se migran. v12: modo libre (se guarda aparte; la campaña se conserva).
+      version: 12,
       migrate: (persisted, version) => {
-        if (version < 11) return { campaign: null }
-        return persisted as { campaign: CampaignState | null }
+        if (version < 11) return { campaign: null, free: null, freeBest: null }
+        const p = persisted as { campaign: CampaignState | null }
+        if (version < 12) return { ...p, free: null, freeBest: null }
+        return persisted as Pick<GameStore, 'campaign' | 'free' | 'freeBest'>
       },
-      partialize: (state) => ({ campaign: state.campaign }),
+      partialize: (state) => ({
+        campaign: state.campaign,
+        free: state.free,
+        freeBest: state.freeBest,
+      }),
     },
   ),
 )

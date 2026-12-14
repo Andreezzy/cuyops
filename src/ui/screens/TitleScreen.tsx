@@ -1,16 +1,15 @@
 import { motion } from 'motion/react'
 import { LEVELS } from '../../content/levels.ts'
-import { useGame } from '../../store/game.ts'
+import { randomSeed, useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
 import { PxToggle, SoundToggles } from '../components/PxToggle.tsx'
 import { Cuy } from '../components/Sprite.tsx'
 
-const randomSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase()
-
 export function TitleScreen() {
-  const { campaign, newGame, resume } = useGame()
+  const { campaign, free, freeBest, newGame, resume, startFree } = useGame()
   const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
   const doneLevels = campaign ? Object.keys(campaign.stars).length : 0
+  const run = free?.free && !free.free.over ? free.free : null
 
   return (
     <div className="title-screen">
@@ -35,26 +34,37 @@ export function TitleScreen() {
 
           <div className="title-launch">
             <div className="title-actions">
-              {campaign && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-big btn-launch-main"
-                  onClick={resume}
-                >
-                  Continuar ({doneLevels} de {LEVELS.length} clientes)
-                </button>
-              )}
               <button
                 type="button"
-                className={`btn btn-big ${campaign ? '' : 'btn-primary btn-launch-main'}`}
+                className="btn btn-primary btn-big btn-mode"
                 onClick={() => {
-                  resetTips()
-                  newGame(randomSeed())
+                  if (campaign) resume()
+                  else {
+                    resetTips()
+                    newGame(randomSeed())
+                  }
                 }}
               >
-                {campaign ? 'Empezar de cero' : 'Empezar'}
+                <span className="mode-name">{campaign ? 'Continuar campaña' : 'Campaña'}</span>
+                <span className="mode-sub">
+                  {campaign
+                    ? `${doneLevels} de ${LEVELS.length} clientes`
+                    : 'Aprende AWS cliente por cliente'}
+                </span>
+              </button>
+              <button type="button" className="btn btn-big btn-mode" onClick={startFree}>
+                <span className="mode-name">{run ? 'Continuar modo libre' : 'Modo libre'}</span>
+                <span className="mode-sub">
+                  {run
+                    ? `Cliente ${run.completed + 1}`
+                    : 'Clientes al azar hasta que se te vaya uno'}
+                  {freeBest ? ` · Récord: ${freeBest.clients}` : ''}
+                </span>
               </button>
             </div>
+            {!campaign && (
+              <p className="small muted title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>
+            )}
 
             <div className="title-prefs" role="group" aria-label="Opciones">
               <div className="title-toggles">

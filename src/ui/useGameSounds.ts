@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useGame } from '../store/game.ts'
+import { activeGame, useGame } from '../store/game.ts'
 import { startMusic, stopMusic } from './music.ts'
 import { play, useSound } from './sound.ts'
 
@@ -32,8 +32,8 @@ export function useGameSounds() {
   useMusic()
   useEffect(() => {
     const unsubscribe = useGame.subscribe((state, prev) => {
-      const c = state.campaign
-      const before = prev.campaign
+      const c = activeGame(state)
+      const before = activeGame(prev)
       if (!c || !before) return
       if (c.play && before.play && c.play.levelId === before.play.levelId) {
         if (c.play.board.length > before.play.board.length) play('place')

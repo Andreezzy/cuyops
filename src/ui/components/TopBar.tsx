@@ -1,6 +1,6 @@
 import { serviceBookStatus } from '../../content/catalog.ts'
-import { levelById } from '../../content/levels.ts'
 import { SERVICES } from '../../content/services.ts'
+import { levelOf } from '../../engine/campaign.ts'
 import type { CampaignState, ServiceId } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { fmtMoney } from '../format.ts'
@@ -10,10 +10,12 @@ import { Sprite } from './Sprite.tsx'
 const ALL_SERVICES = Object.keys(SERVICES) as ServiceId[]
 
 export function TopBar({ campaign }: { campaign: CampaignState }) {
-  const { leave, toTitle, onMap, mapView, setMapView, endOpen } = useGame()
+  const { leave, toTitle, onMap, mapView, setMapView, endOpen, mode } = useGame()
+  const free = mode === 'libre'
   const play = campaign.play
-  const inLevel = !!play && !onMap && !endOpen
-  const inMapContext = (!play || onMap) && !endOpen
+  // El modo libre no tiene mapa: la navegación va siempre a la vista y «Cliente» vuelve al nivel.
+  const inLevel = free ? !!play && mapView === 'mapa' : !!play && !onMap && !endOpen
+  const inMapContext = free || ((!play || onMap) && !endOpen)
   const discoveredCount = ALL_SERVICES.filter(
     (s) => serviceBookStatus(campaign, s).status !== 'oculta',
   ).length
@@ -34,10 +36,12 @@ export function TopBar({ campaign }: { campaign: CampaignState }) {
         <span className="stat-label">Caja</span>
         <span className="num gold">{fmtMoney(campaign.money)}</span>
       </span>
-      {inLevel && (
+      {play && (inLevel || free) && (
         <span className="stat">
-          <span className="stat-label">Cliente {play.levelId}</span>
-          <span>{levelById(play.levelId).client}</span>
+          <span className="stat-label">
+            {free ? 'Modo libre · cliente' : 'Cliente'} {play.levelId}
+          </span>
+          <span>{levelOf(play).client}</span>
         </span>
       )}
       {inMapContext && (
@@ -48,7 +52,7 @@ export function TopBar({ campaign }: { campaign: CampaignState }) {
             onClick={() => setMapView('mapa')}
             aria-current={mapView === 'mapa' ? 'page' : undefined}
           >
-            Mapa
+            {free ? 'Cliente' : 'Mapa'}
           </button>
           <button
             type="button"
@@ -74,7 +78,7 @@ export function TopBar({ campaign }: { campaign: CampaignState }) {
       )}
       <div className="topbar-actions">
         <SoundToggles />
-        {inLevel && (
+        {inLevel && !free && (
           <button type="button" className="btn btn-mini" onClick={leave}>
             Mapa
           </button>

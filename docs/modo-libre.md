@@ -1,6 +1,6 @@
-# Modo libre (propuesta)
+# Modo libre
 
-> Estado: **propuesta para revisar con el equipo**. No hay código todavía. Las preguntas abiertas están al final (§9).
+> Estado: **implementado** (primera versión, 14 dic). La tabla de líderes llega con Cognito, cuando el juego esté terminado.
 
 ## 1. Idea en 10 segundos
 
@@ -44,14 +44,18 @@ Todo sale de la semilla de la partida y del número de cliente, con `rngFor(seed
 
 ## 5. Cómo sube la dificultad
 
-| Clientes completados | Tráfico | Margen del presupuesto | Sorpresas por cliente | Qué puede pasar |
-|---|---|---|---|---|
-| 0 a 2 | Bajo | Amplio (×1,4) | 1 | Fallas de disco y de servidor, picos de tráfico |
-| 3 a 5 | Medio | Medio (×1,25) | 1 | Se suman caída de zona, disco lleno, borrados y sobrescrituras |
-| 6 a 9 | Alto | Justo (×1,15) | 1 o 2 | Se suman factura de S3 y filtros nuevos (muchas lecturas) |
-| 10 o más | Sigue subiendo | Muy justo (×1,05) | 2 | Todas, con secuelas más seguidas |
+El tráfico se mide por el **pico de visitas por hora** (en el bloque más cargado del día), no por las visitas del día, para que todos los rubros empiecen parejo: el primer cliente tiene un pico de unas 500 por hora, que una t3.small (800) atiende en un día normal. Cada cliente trae un 15 % más.
 
-Los números son una primera versión: se ajustan con el script de balance hasta que una partida buena llegue a unos 10 clientes y una muy buena pase de 15.
+| Cliente | Margen del presupuesto | Sorpresas | Qué puede pasar |
+|---|---|---|---|
+| 1 a 3 | ×1,4 | 1, sin secuela | Falla del disco de la base, falla de un servidor, picos de tráfico (campaña, influencer, función extra) |
+| 4 a 6 | ×1,25 | 1, con secuela | Se suman caída de zona, disco lleno, borrados y sobrescrituras |
+| 7 a 10 | ×1,15 | 1, y la mitad de las veces 2 | Se suman factura de S3 y filtros nuevos (muchas lecturas) |
+| 11 o más | ×1,05 | 2 | Todas |
+
+- **Desde el cliente 12, el margen baja 0,08 por cliente** hasta ×0,4. Con un margen menor que 1, ni la mejor arquitectura entra en el presupuesto, así que toda partida termina.
+- **Medido con el script de balance:** un jugador que conoce de antemano cada sorpresa y compra lo justo llega a entre 15 y 18 clientes. Un jugador real, sin ver el futuro, debería llegar a unos 10.
+- Los números viven en `src/content/libre.ts` (`TIERS`, `FREE_TRAFFIC`, `MARGIN_DECAY`).
 
 ## 6. Qué mide la tabla de líderes
 
@@ -66,16 +70,15 @@ Se entiende de un vistazo («llegaste al cliente 12») y premia jugar bien: cada
 - **Validación (cuando llegue el backend):** al terminar, el navegador envía la semilla y lo que hiciste cada día (tablero y compras). Una Lambda vuelve a simular la partida con el mismo motor y solo guarda el resultado si coincide. Por eso el motor tiene que seguir siendo puro y determinista.
 - **Fuera del demo:** que la semilla la entregue el servidor (para que nadie pruebe miles de semillas hasta encontrar una fácil). Para el demo, con el jurado revisando unos días, basta con la validación de arriba; si la tabla llega a tener jugadores reales, se agrega.
 
-## 8. Qué se reutiliza y qué hay que construir
+## 8. Cómo está hecho
 
-- **Se reutiliza:** el motor de simulación (`simulateDay`), la pantalla del nivel, el reporte del día, el panel de colocar, el mercado, el Libro y el script de balance.
-- **Hay que construir:**
-  - El generador de clientes (`src/engine/generador.ts`), puro y con semilla. Produce un `LevelDef` igual al de la campaña.
-  - Hoy el motor busca el nivel con `levelById(play.levelId)`. En el modo libre el nivel se genera a partir de la semilla y el número de cliente, así que el motor necesita una forma de pedir «el nivel de esta partida» sin importar el modo.
-  - El estado de una partida libre (semilla, cliente actual, dinero, servicios, historial), guardado aparte de la campaña.
-  - La portada con los dos modos, la pantalla de cliente nuevo (encargo y mercado) y la pantalla de fin de partida (hasta dónde llegaste y tu mejor marca local).
+- **Generador** (`src/engine/generador.ts`): puro y con semilla. Los clientes salen de un mazo barajado (rubro y nombre, sin repetirse en la partida) y producen un `LevelDef` igual al de la campaña. Para fijar el presupuesto prueba arquitecturas candidatas, de la más barata a la más cara, y se queda con la primera que deja los 8 días en verde con cualquier calendario de sorpresas.
+- **Contenido** (`src/content/libre.ts`): rubros, frases del encargo que insinúan cada sorpresa, secuelas y tramos de dificultad.
+- **Calendario de sorpresas** (`src/engine/schedule.ts`): qué evento cae cada día; lo comparten la partida y el generador.
+- **Motor** (`src/engine/campaign.ts`): `newFreeRun`, `startFreeClient` y `levelOf(play)`, que devuelve el nivel de la campaña o el cliente generado. El estado es el mismo `CampaignState`, con `free` (clientes completados y si terminó).
+- **Interfaz:** la portada tiene dos botones (Campaña y Modo libre); el reinicio de la campaña pasó al mapa, con confirmación. En el modo libre la barra de arriba tiene Cliente, Libro y Tienda; al terminar un cliente aparece «Siguiente cliente», y al perder, «Nueva partida» con tu mejor marca. La partida libre y la mejor marca se guardan aparte de la campaña (persistencia v12).
 
-## 9. Preguntas abiertas
+## 9. Preguntas resueltas al implementar
 
-1. **¿El catálogo inicial incluye RDS?** Propuesta: no; empezar con EC2 como en la campaña y que RDS sea la primera compra lógica.
-2. **¿Hace falta la secuela de las sorpresas desde el primer cliente**, o solo a partir de cierta dificultad?
+1. **El catálogo inicial es solo EC2**, como en la campaña; RDS es la primera compra lógica.
+2. **Las secuelas empiezan en el cliente 4**, para que los primeros clientes sirvan de calentamiento.

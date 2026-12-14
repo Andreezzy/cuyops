@@ -1,8 +1,10 @@
 import { motion } from 'motion/react'
+import { useState } from 'react'
 import { CHAPTERS, LEVELS } from '../../content/levels.ts'
 import { levelAvailable } from '../../engine/campaign.ts'
 import type { CampaignState } from '../../engine/types.ts'
-import { useGame } from '../../store/game.ts'
+import { randomSeed, useGame } from '../../store/game.ts'
+import { useTutorial } from '../../store/tutorial.ts'
 import { Sprite } from '../components/Sprite.tsx'
 import { fmtMoney } from '../format.ts'
 
@@ -95,6 +97,50 @@ export function MapScreen({ campaign }: { campaign: CampaignState }) {
           </div>
         </section>
       ))}
+      <ResetCampaign />
+    </div>
+  )
+}
+
+/** Empezar la campaña de cero, con una confirmación a la vista (sin diálogos del navegador). */
+function ResetCampaign() {
+  const newGame = useGame((s) => s.newGame)
+  const resetTips = useTutorial((s) => s.reset)
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <div className="map-reset">
+      {confirming ? (
+        <>
+          <span className="small">
+            Se borra tu avance de la campaña: clientes, estrellas, dinero y servicios aprendidos.
+          </span>
+          <button
+            type="button"
+            className="btn btn-mini btn-danger"
+            onClick={() => {
+              resetTips()
+              newGame(randomSeed())
+            }}
+          >
+            Sí, empezar de cero
+          </button>
+          <button
+            type="button"
+            className="btn btn-mini btn-ghost"
+            onClick={() => setConfirming(false)}
+          >
+            Cancelar
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-mini btn-ghost"
+          onClick={() => setConfirming(true)}
+        >
+          Empezar la campaña de cero
+        </button>
+      )}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 // Tipos del motor de reglas (v2: campaña de niveles). TypeScript puro: sin React ni DOM.
+import type { LevelDef } from '../content/levels.ts'
 
 /** Zona de disponibilidad dentro de la región. */
 export type Zone = 'a' | 'b'
@@ -184,6 +185,16 @@ export interface LevelPlay {
   /** Resultado al terminar. */
   stars: number
   earned: number
+  /** Cliente generado (modo libre). En la campaña el nivel se busca por `levelId`. */
+  def?: LevelDef
+}
+
+/** Partida del modo libre: clientes al azar, uno tras otro, hasta que se va uno. */
+export interface FreeRun {
+  /** Clientes completados. */
+  completed: number
+  /** La partida terminó porque se fue un cliente. */
+  over: boolean
 }
 
 export interface CampaignState {
@@ -202,4 +213,6 @@ export interface CampaignState {
   /** Servicios del tablero con que se completó cada nivel (la última vez). */
   used?: Record<number, ServiceId[]>
   play: LevelPlay | null
+  /** Solo en el modo libre: el avance de la partida. */
+  free?: FreeRun
 }

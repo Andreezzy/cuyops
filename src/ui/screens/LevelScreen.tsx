@@ -2,12 +2,13 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { BALANCE } from '../../content/balance.ts'
 import { EVENTS } from '../../content/events.ts'
-import { levelById, LEVELS, type LevelDef } from '../../content/levels.ts'
+import { LEVELS, type LevelDef } from '../../content/levels.ts'
 import { LANES, SERVICES, TECH } from '../../content/services.ts'
 import {
   aftershockWarning,
   buyBlocker,
   forecast,
+  levelOf,
   previewCost,
   savingsBonus,
   specBlocker,
@@ -24,7 +25,7 @@ import { STATE_INFO, fmtInt, fmtMoney, nodeLane } from '../format.ts'
 type Editing = { service: ServiceId; node?: Node } | null
 
 export function LevelScreen({ campaign, play }: { campaign: CampaignState; play: LevelPlay }) {
-  const level = levelById(play.levelId)
+  const level = levelOf(play)
   const { report, briefOpen } = useGame()
   const game = useGame()
   const [editing, setEditing] = useState<Editing>(null)
@@ -109,7 +110,7 @@ export function LevelScreen({ campaign, play }: { campaign: CampaignState; play:
           }
         />
       )}
-      {!report && ended && <LevelResult level={level} play={play} />}
+      {!report && ended && <LevelResult level={level} play={play} campaign={campaign} />}
     </div>
   )
 }
@@ -313,7 +314,8 @@ function Brief({
   const fresh = [...level.unlocks, ...level.decoys]
     .filter((t) => !campaign.owned.includes(t))
     .sort((a, b) => TECH[a].name.localeCompare(TECH[b].name))
-  const returning = LEVELS.some((l) => l.id < level.id && l.client === level.client)
+  const free = !!campaign.free
+  const returning = !free && LEVELS.some((l) => l.id < level.id && l.client === level.client)
   return (
     <div className="overlay" role="presentation">
       <motion.div
@@ -324,7 +326,10 @@ function Brief({
         initial={{ opacity: 0, scale: 0.94, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
       >
-        <div className="panel-title">Nuevo encargo{returning ? ' · cliente que vuelve' : ''}</div>
+        <div className="panel-title">
+          {free ? `Modo libre · cliente ${level.id}` : 'Nuevo encargo'}
+          {returning ? ' · cliente que vuelve' : ''}
+        </div>
         <div className="brief-head">
           <span className="client-emoji big" aria-hidden="true">
             {level.emoji}
@@ -366,15 +371,24 @@ function Brief({
   )
 }
 
-function LevelResult({ level, play }: { level: LevelDef; play: LevelPlay }) {
-  const { retry, leave, startLevel, openEnd } = useGame()
+function LevelResult({
+  level,
+  play,
+  campaign,
+}: {
+  level: LevelDef
+  play: LevelPlay
+  campaign: CampaignState
+}) {
+  const { retry, leave, startLevel, openEnd, nextClient, newFreeRun, toTitle, freeBest } = useGame()
   const won = play.status === 'ganado'
+  const free = campaign.free
   const next = LEVELS.find((l) => l.id === level.id + 1)
   const reds = play.days.filter((d) => d.state === 'rojo').length
   const bonus = savingsBonus(level, play.days)
   const lessons = [
     ...new Set(play.days.flatMap((d) => (d.event ? [EVENTS[d.event.id].lesson] : []))),
-  ]
+  ].filter((l) => l !== level.lesson)
   return (
     <div className="overlay" role="presentation">
       <motion.div
@@ -424,7 +438,15 @@ function LevelResult({ level, play }: { level: LevelDef; play: LevelPlay }) {
             {reds >= BALANCE.maxRed
               ? `Tuvo ${reds} días malos y se cansó de esperar.`
               : `Pasaron los ${BALANCE.maxDays} días y el encargo quedó en ${play.progress} %.`}{' '}
-            Puedes intentarlo de nuevo: la sorpresa puede ser otra.
+            {free
+              ? `La partida terminó: completaste ${free.completed} ${free.completed === 1 ? 'cliente' : 'clientes'}.`
+              : 'Puedes intentarlo de nuevo: la sorpresa puede ser otra.'}
+          </p>
+        )}
+        {free && !won && freeBest && (
+          <p className="small muted">
+            Tu mejor partida: {freeBest.clients} {freeBest.clients === 1 ? 'cliente' : 'clientes'} y{' '}
+            {freeBest.stars} ★.
           </p>
         )}
         <div className="result-lesson">
@@ -436,44 +458,73 @@ function LevelResult({ level, play }: { level: LevelDef; play: LevelPlay }) {
             </p>
           ))}
         </div>
-        <div className="result-actions">
-          {won && !next && (
-            <button
-              type="button"
-              className="btn btn-primary btn-big"
-              onClick={() => {
-                leave()
-                openEnd()
-              }}
-              autoFocus
-            >
-              Ver el resumen de la campaña
+        {free ? (
+          <div className="result-actions">
+            {won ? (
+              <button
+                type="button"
+                className="btn btn-primary btn-big"
+                onClick={nextClient}
+                autoFocus
+              >
+                Siguiente cliente
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-big"
+                  onClick={newFreeRun}
+                  autoFocus
+                >
+                  Nueva partida
+                </button>
+                <button type="button" className="btn btn-big btn-ghost" onClick={toTitle}>
+                  Volver a la portada
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="result-actions">
+            {won && !next && (
+              <button
+                type="button"
+                className="btn btn-primary btn-big"
+                onClick={() => {
+                  leave()
+                  openEnd()
+                }}
+                autoFocus
+              >
+                Ver el resumen de la campaña
+              </button>
+            )}
+            {won && next && (
+              <button
+                type="button"
+                className="btn btn-primary btn-big"
+                onClick={() => startLevel(next.id)}
+                autoFocus
+              >
+                Siguiente cliente
+              </button>
+            )}
+            {!won && (
+              <button type="button" className="btn btn-primary btn-big" onClick={retry} autoFocus>
+                Reintentar
+              </button>
+            )}
+            {won && play.stars < 3 && (
+              <button type="button" className="btn btn-big" onClick={retry}>
+                Repetir por más estrellas
+              </button>
+            )}
+            <button type="button" className="btn btn-big btn-ghost" onClick={leave}>
+              Volver al mapa
             </button>
-          )}
-          {won && next && (
-            <button
-              type="button"
-              className="btn btn-primary btn-big"
-              onClick={() => startLevel(next.id)}
-              autoFocus
-            >
-              Siguiente cliente
-            </button>
-          )}
-          {!won && (
-            <button type="button" className="btn btn-primary btn-big" onClick={retry} autoFocus>
-              Reintentar
-            </button>
-          )}
-          {won && play.stars < 3 && (
-            <button type="button" className="btn btn-big" onClick={retry}>
-              Repetir por más estrellas
-            </button>
-          )}
-          <button type="button" className="btn btn-big btn-ghost" onClick={leave}>
-            Volver al mapa
-          </button>
-        </div>
+          </div>
+        )}
       </motion.div>
     </div>
   )

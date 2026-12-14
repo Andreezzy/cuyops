@@ -346,6 +346,8 @@ export function serviceBookStatus(campaign: CampaignState, service: ServiceId): 
 
 /** Tecnologías nuevas del siguiente cliente disponible (o del cliente en curso). */
 export function currentFreshTechs(campaign: CampaignState): TechId[] {
+  // En el modo libre todo el catálogo está a la venta desde el inicio: nada es «nuevo».
+  if (campaign.free) return []
   const activeLevelId =
     campaign.play?.status === 'jugando'
       ? campaign.play.levelId

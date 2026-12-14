@@ -81,7 +81,7 @@ export function BookScreen({ campaign }: { campaign: CampaignState }) {
                   className="btn btn-mini btn-ghost"
                   onClick={() => setMapView('mapa')}
                 >
-                  ← Mapa
+                  ← {campaign.free ? 'Cliente' : 'Mapa'}
                 </button>
               </div>
 
@@ -479,7 +479,7 @@ function ServiceSheet({ campaign, focus, discovered, onSelect, onClose, onGoShop
                 </div>
               )}
 
-              <ServiceHistory campaign={campaign} service={service} />
+              {!campaign.free && <ServiceHistory campaign={campaign} service={service} />}
             </section>
           </div>
         </div>

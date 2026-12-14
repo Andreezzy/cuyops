@@ -11,7 +11,9 @@ import {
   START_TECH,
   TECH,
 } from '../content/services.ts'
-import { pick, rngFor } from './rng.ts'
+import { generateClient } from './generador.ts'
+import { pick, rngFor, type Rng } from './rng.ts'
+import { scheduledEvent, STICKY } from './schedule.ts'
 import { simulateDay } from './sim.ts'
 import type {
   CampaignState,
@@ -24,8 +26,14 @@ import type {
   TechId,
 } from './types.ts'
 
+/** El nivel que se está jugando: el de la campaña o el cliente generado del modo libre. */
+export function levelOf(play: LevelPlay): LevelDef {
+  return play.def ?? levelById(play.levelId)
+}
+
 /** Garantiza que el mercado contenga las tecnologías de todos los niveles ya desbloqueados. */
 export function syncUnlockedMarket(state: CampaignState): CampaignState {
+  if (state.free) return state
   const market = [...state.market]
   let changed = false
   for (const level of LEVELS) {
@@ -62,7 +70,15 @@ export function startLevel(state: CampaignState, levelId: number): CampaignState
   if (!levelAvailable(state, levelId)) return state
   const level = levelById(levelId)
   const attempt = (state.attempts[levelId] ?? 0) + 1
-  const rng = rngFor(state.seed, 'nivel', levelId, attempt)
+  const play = newPlay(level, attempt, rngFor(state.seed, 'nivel', levelId, attempt))
+  const market = [...state.market]
+  for (const t of [...level.unlocks, ...level.decoys]) if (!market.includes(t)) market.push(t)
+  return { ...state, market, attempts: { ...state.attempts, [levelId]: attempt }, play }
+}
+
+/** Un intento nuevo de un nivel: sortea el día y el evento de las sorpresas. */
+function newPlay(level: LevelDef, attempt: number, rng: Rng): LevelPlay {
+  const levelId = level.id
   // El evento lección cae entre el día 2 y el 4 (índices 1 a 3).
   const eventDay = 1 + Math.floor(rng() * 3)
   const eventId = level.events.length > 0 ? pick(rng, level.events) : null
@@ -92,9 +108,36 @@ export function startLevel(state: CampaignState, levelId: number): CampaignState
     stars: 0,
     earned: 0,
   }
-  const market = [...state.market]
-  for (const t of [...level.unlocks, ...level.decoys]) if (!market.includes(t)) market.push(t)
-  return { ...state, market, attempts: { ...state.attempts, [levelId]: attempt }, play }
+  return play
+}
+
+/** Todo el catálogo: en el modo libre está a la venta desde el primer cliente. */
+const ALL_TECH = Object.keys(TECH) as TechId[]
+
+/** Partida nueva del modo libre: lo básico, el catálogo entero en el mercado y el primer cliente. */
+export function newFreeRun(seed: string): CampaignState {
+  return startFreeClient({
+    seed,
+    money: BALANCE.startMoney,
+    owned: [...START_TECH],
+    market: [...ALL_TECH],
+    stars: {},
+    attempts: {},
+    log: [],
+    play: null,
+    free: { completed: 0, over: false },
+  })
+}
+
+/** Genera el siguiente cliente del modo libre a partir de la semilla de la partida. */
+export function startFreeClient(state: CampaignState): CampaignState {
+  const free = state.free
+  if (!free || free.over) return state
+  const n = free.completed + 1
+  if (state.play?.levelId === n) return state
+  const def = generateClient(state.seed, n)
+  const play: LevelPlay = { ...newPlay(def, 1, rngFor(state.seed, 'libre', n, 'dias')), def }
+  return { ...state, attempts: { ...state.attempts, [n]: 1 }, play }
 }
 
 export function leaveLevel(state: CampaignState): CampaignState {
@@ -102,6 +145,7 @@ export function leaveLevel(state: CampaignState): CampaignState {
 }
 
 export function retryLevel(state: CampaignState): CampaignState {
+  if (state.free) return state
   return state.play ? startLevel({ ...state, play: null }, state.play.levelId) : state
 }
 
@@ -247,20 +291,14 @@ export function removeNode(state: CampaignState, uid: string): CampaignState {
 
 /** Evento que cae en un día (índice desde 0). */
 export function eventFor(play: LevelPlay, day: number): EventId | null {
-  if (day === play.eventDay) return play.eventId
-  if (day === play.reviewDay) return play.reviewId
-  const after = levelById(play.levelId).aftershock
-  if (after && day > play.eventDay && (day - play.eventDay) % after.every === 0) return after.event
-  return null
+  return scheduledEvent(levelOf(play), play, day)
 }
 
 /** Aviso de riesgo en el pronóstico: la sorpresa ya pasó y puede volver. */
 export function aftershockWarning(play: LevelPlay): string | null {
-  const after = levelById(play.levelId).aftershock
+  const after = levelOf(play).aftershock
   return after && play.days.length > play.eventDay ? after.warning : null
 }
-
-const STICKY: EventId[] = ['disco_lleno', 'factura_s3', 'consultas']
 
 export function starsFor(days: number): number {
   if (days <= BALANCE.stars.tres) return 3
@@ -272,7 +310,7 @@ export function starsFor(days: number): number {
 export function runDay(state: CampaignState): CampaignState {
   const play = state.play
   if (!play || play.status !== 'jugando') return state
-  const level = levelById(play.levelId)
+  const level = levelOf(play)
   const day = play.days.length
   const event = eventFor(play, day)
   const sim = simulateDay({
@@ -314,6 +352,8 @@ export function runDay(state: CampaignState): CampaignState {
     play: { ...play, days, progress, sticky, broken, status },
   }
   if (status === 'ganado') next = finishLevel(next, level)
+  // En el modo libre, el primer cliente que se va termina la partida.
+  if (status === 'perdido' && next.free) next = { ...next, free: { ...next.free, over: true } }
   return next
 }
 
@@ -339,18 +379,19 @@ function finishLevel(state: CampaignState, level: LevelDef): CampaignState {
     stars: { ...state.stars, [level.id]: Math.max(stars, state.stars[level.id] ?? 0) },
     used: { ...state.used, [level.id]: [...new Set(play.board.map((n) => n.service))] },
     play: { ...play, stars, earned },
+    ...(state.free ? { free: { ...state.free, completed: level.id } } : {}),
   })
 }
 
 /** Pronóstico del día siguiente: visitas esperadas (sin contar sorpresas). */
 export function forecast(play: LevelPlay): number {
-  const level = levelById(play.levelId)
+  const level = levelOf(play)
   return (level.visits[play.days.length] ?? 0) * 1000
 }
 
 /** Costo del próximo día con el tablero actual, calculado igual que la factura (sin sorpresas). */
 export function previewCost(play: LevelPlay): number {
-  const level = levelById(play.levelId)
+  const level = levelOf(play)
   return simulateDay({
     level,
     board: play.board,
