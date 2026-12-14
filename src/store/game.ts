@@ -1,7 +1,14 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import * as engine from '../engine/campaign.ts'
-import type { CampaignState, DayResult, TechId } from '../engine/types.ts'
+import type { CampaignState, DayResult, ServiceId, TechId } from '../engine/types.ts'
+
+export type MapView = 'mapa' | 'libro' | 'tienda'
+
+export interface BookFocus {
+  service: ServiceId
+  previewTech?: TechId
+}
 
 interface GameStore {
   campaign: CampaignState | null
@@ -13,10 +20,21 @@ interface GameStore {
   briefOpen: boolean
   /** Se ve el mapa aunque haya un nivel en curso (se retoma desde su carta). */
   onMap: boolean
+  /** Pantalla activa dentro del contexto de mapa (Mapa, Libro o Tienda). */
+  mapView: MapView
+  /** Carta abierta en el Visualizador 3D del Libro (si existe). */
+  bookFocus: BookFocus | null
+  /** Tecnología preseleccionada en el mostrador de la Tienda. */
+  shopFocus: TechId | null
   /** Pantalla de fin de campaña abierta. */
   endOpen: boolean
   openEnd: () => void
   closeEnd: () => void
+  setMapView: (view: MapView) => void
+  setBookFocus: (focus: BookFocus | null) => void
+  setShopFocus: (tech: TechId | null) => void
+  inspectInBook: (service: ServiceId, previewTech?: TechId) => void
+  focusInShop: (tech: TechId) => void
   newGame: (seed: string) => void
   resume: () => void
   toTitle: () => void
@@ -46,9 +64,25 @@ export const useGame = create<GameStore>()(
         report: null,
         briefOpen: false,
         onMap: false,
+        mapView: 'mapa',
+        bookFocus: null,
+        shopFocus: null,
         endOpen: false,
-        openEnd: () => set({ endOpen: true }),
+        openEnd: () => set({ endOpen: true, mapView: 'mapa', bookFocus: null }),
         closeEnd: () => set({ endOpen: false }),
+        setMapView: (view) =>
+          set((s) => ({
+            mapView: view,
+            bookFocus: view === 'libro' ? s.bookFocus : null,
+          })),
+        setBookFocus: (focus) => set({ bookFocus: focus }),
+        setShopFocus: (tech) => set({ shopFocus: tech }),
+        inspectInBook: (service, previewTech) =>
+          set({
+            mapView: 'libro',
+            bookFocus: previewTech ? { service, previewTech } : { service },
+          }),
+        focusInShop: (tech) => set({ mapView: 'tienda', bookFocus: null, shopFocus: tech }),
         newGame: (seed) =>
           set({
             campaign: engine.newCampaign(seed),
@@ -56,19 +90,25 @@ export const useGame = create<GameStore>()(
             report: null,
             briefOpen: false,
             onMap: false,
+            mapView: 'mapa',
+            bookFocus: null,
+            shopFocus: null,
             endOpen: false,
           }),
-        resume: () => set({ onTitle: false }),
-        toTitle: () => set({ onTitle: true, report: null }),
+        resume: () => {
+          update(engine.syncUnlockedMarket)
+          set({ onTitle: false, mapView: 'mapa', bookFocus: null })
+        },
+        toTitle: () => set({ onTitle: true, report: null, mapView: 'mapa', bookFocus: null }),
         startLevel: (id) => {
           const play = get().campaign?.play
           // Volver a un nivel en curso lo retoma tal como quedó (no se vuelve a sortear la sorpresa).
           if (play && play.levelId === id && play.status === 'jugando') {
-            set({ onMap: false, report: null })
+            set({ onMap: false, report: null, mapView: 'mapa', bookFocus: null })
             return
           }
           update((c) => engine.startLevel(c, id))
-          set({ briefOpen: true, report: null, onMap: false })
+          set({ briefOpen: true, report: null, onMap: false, mapView: 'mapa', bookFocus: null })
         },
         closeBrief: () => set({ briefOpen: false }),
         openBrief: () => set({ briefOpen: true }),
@@ -90,10 +130,10 @@ export const useGame = create<GameStore>()(
         leave: () => {
           const play = get().campaign?.play
           if (play && play.status === 'jugando')
-            set({ onMap: true, report: null, briefOpen: false })
+            set({ onMap: true, report: null, briefOpen: false, mapView: 'mapa', bookFocus: null })
           else {
             update(engine.leaveLevel)
-            set({ report: null, briefOpen: false, onMap: false })
+            set({ report: null, briefOpen: false, onMap: false, mapView: 'mapa', bookFocus: null })
           }
         },
       }

@@ -4,7 +4,7 @@ import { BALANCE } from '../../content/balance.ts'
 import { EVENTS } from '../../content/events.ts'
 import { levelById, LEVELS, type LevelDef } from '../../content/levels.ts'
 import { LANES, SERVICES, TECH } from '../../content/services.ts'
-import { forecast, previewCost, savingsBonus, specBlocker } from '../../engine/campaign.ts'
+import { buyBlocker, forecast, previewCost, savingsBonus, specBlocker } from '../../engine/campaign.ts'
 import { peakPerHour } from '../../engine/sim.ts'
 import type { CampaignState, LevelPlay, Node, ServiceId, TechId } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
@@ -263,7 +263,7 @@ function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef 
               key={t}
               tech={t}
               isNew={fresh.includes(t)}
-              canAfford={campaign.money >= TECH[t].price}
+              blocker={buyBlocker(campaign, t)}
               onBuy={() => buy(t)}
             />
           ))}

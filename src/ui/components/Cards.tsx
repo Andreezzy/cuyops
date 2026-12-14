@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { techFallbackArt, techStats } from '../../content/catalog.ts'
 import { LANE_ART, SERVICES, TECH } from '../../content/services.ts'
 import type { Node, ServiceId, TechId } from '../../engine/types.ts'
 import {
@@ -89,31 +90,41 @@ export function ServiceButton({
 export function TechItem({
   tech,
   isNew,
-  canAfford,
+  blocker,
   onBuy,
 }: {
   tech: TechId
   isNew: boolean
-  canAfford: boolean
+  blocker: string | null
   onBuy: () => void
 }) {
   const def = TECH[tech]
+  const stats = techStats(tech)
+  const needsParent = blocker?.startsWith('Requiere ') ?? false
   return (
     <div className="tech-item">
-      <Sprite name={def.art} fallback="carta-computo" size={32} />
+      <Sprite name={def.art} fallback={techFallbackArt(tech)} size={32} />
       <div className="tech-text">
         <strong>
           {def.name} {isNew && <span className="new-tag">Nuevo</span>}
         </strong>
         <span className="small">{def.desc}</span>
+        <span className="tech-stat num">{stats.summary}</span>
       </div>
       <button
         type="button"
         className="btn btn-mini btn-buy-tech"
         onClick={onBuy}
-        disabled={!canAfford}
+        disabled={blocker !== null}
+        title={blocker ?? `Aprender ${def.name} por ${fmtMoney(def.price)}`}
       >
-        Aprender <span className="num">{fmtMoney(def.price)}</span>
+        {needsParent ? (
+          blocker
+        ) : (
+          <>
+            Aprender <span className="num">{fmtMoney(def.price)}</span>
+          </>
+        )}
       </button>
     </div>
   )
