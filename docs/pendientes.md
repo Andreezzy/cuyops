@@ -4,12 +4,9 @@ Lista viva de lo que falta, para retomar entre sesiones. Al terminar algo, se bo
 
 ## 1. Cerrar el juego
 
-- **Testers** (novato y experto) sobre la versión actual: campaña completa, con las secuelas de los niveles 4, 6 y 7, y varias partidas del modo libre. Vigilar el posible bloqueo por dinero en el nivel 3 (S3 cuesta $70 y es obligatorio); si aparece, que repetir un nivel pague algo más que el bono.
-- **Arreglar lo que reporten** y revisar los textos de toda la interfaz (español neutro, sin redundancias, sin dar la respuesta). «Cómo se juega», en la portada, solo explica la campaña.
-- **Cine (nivel 5):** si el estreno cae el viernes, la base se satura aunque Auto Scaling escale y la mejor jugada da ★★. Decidir si se suaviza.
+- **Revisar los textos de toda la interfaz** (español neutro, sin redundancias, sin dar la respuesta). «Cómo se juega», en la portada, solo explica la campaña.
 - **Pantallas chicas:** probar en una laptop de 1366×768 y en un navegador limpio.
 - **Arte (Noe):** retratos de clientes (hoy son emojis provisionales) y los prompts del PR #2 (Cuy Bibliotecario, Cuy Mercader y 7 cartas) en `assets/ASSETS.md`.
-- **Capítulos 3 a 5:** plan en `docs/capitulos-3-a-5.md`. Propuesta: fuera del demo; la campaña de 9 clientes y el modo libre ya forman un juego completo.
 
 ## 2. Arquitectura y despliegue en AWS
 
