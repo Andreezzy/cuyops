@@ -109,7 +109,7 @@ Al empezar: **EC2 t**, con la opción de instalar la base de datos en el servido
 | 21 | Concurso (vuelve) | Millones de votos | RDS no aguanta las escrituras | DynamoDB | RDS más grande, ElastiCache | Clave-valor que escala sola |
 | 22 | Productora de video | Procesar videos | La factura de cómputo es enorme | Spot, Savings Plans | Auto Scaling | Modelos de precio |
 
-Los 22 niveles cubren los cuatro dominios del examen Cloud Practitioner (CLF-C02).
+Los 22 niveles cubren los cuatro dominios del examen Cloud Practitioner (CLF-C02). El plan de implementación de los capítulos 3 a 5 está en `docs/capitulos-3-a-5.md`.
 
 ## 8. Ejemplo: nivel 4, gimnasio (números implementados; tamaños desde la ronda de pruebas)
 
