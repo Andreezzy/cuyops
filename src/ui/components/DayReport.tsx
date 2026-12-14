@@ -10,8 +10,14 @@ const BLOCK_NAME: Record<BlockId, string> = { madrugada: 'Madrugada', dia: 'Día
 const BOTTLENECK: Record<string, string> = {
   computo: 'Faltó cómputo',
   bd: 'Faltó base de datos',
-  falla: 'Falla',
   archivos: 'Problema con los archivos',
+}
+
+/** Qué se cayó en una franja con falla: la base dañada, una zona entera o un servidor. */
+function failureLabel(day: DayResult): string {
+  if (day.notes.includes('bd_danada')) return 'Base dañada'
+  if (day.notes.includes('zona_caida')) return 'Zona caída'
+  return 'Servidor caído'
 }
 
 interface Props {
@@ -78,13 +84,10 @@ export function DayReport({ day, ended, onClose, onReplace }: Props) {
             transition={{ delay: 0.3 }}
           >
             <strong>
-              {day.event.outcome === 'defendido' ? 'Resistido' : 'Sorpresa'}: {ev.name}
+              {day.event.outcome === 'defendido' ? 'Sorpresa resistida' : 'Sorpresa'}: {ev.name}
               {day.event.zone ? ` (zona ${day.event.zone.toUpperCase()})` : ''}
             </strong>
             <p>{ev.text}</p>
-            <p className="report-outcome">
-              {day.event.outcome === 'defendido' ? 'Tu arquitectura lo resistió.' : 'Te golpeó.'}
-            </p>
             <p className="small lesson">
               <b>Lección:</b> {ev.lesson}
             </p>
@@ -123,7 +126,11 @@ export function DayReport({ day, ended, onClose, onReplace }: Props) {
                   ? ` · ${b.asgInstances} servidor${b.asgInstances > 1 ? 'es' : ''}`
                   : ''}
               </span>
-              {b.bottleneck && <span className="tag-short">{BOTTLENECK[b.bottleneck]}</span>}
+              {b.bottleneck && (
+                <span className="tag-short">
+                  {b.bottleneck === 'falla' ? failureLabel(day) : BOTTLENECK[b.bottleneck]}
+                </span>
+              )}
             </div>
           ))}
           <ul className="metric-legend small">

@@ -1450,9 +1450,6 @@ main {
 .report-event p {
   margin: 0.25rem 0;
 }
-.report-outcome {
-  font-weight: 700;
-}
 .lesson {
   color: var(--gold);
 }
