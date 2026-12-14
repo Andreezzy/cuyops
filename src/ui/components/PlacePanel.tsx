@@ -4,13 +4,13 @@ import { BALANCE } from '../../content/balance.ts'
 import {
   EC2_SIZES,
   LANE_ART,
-  OPTIONS,
   RDS_SIZES,
   S3_CLASSES,
   SERVICES,
   TECH,
   type SizeDef,
 } from '../../content/services.ts'
+import { serviceOptions, techAvailability } from '../../content/catalog.ts'
 import { specBlocker, type NodeSpec } from '../../engine/campaign.ts'
 import type { CampaignState, Node, OptionId, ServiceId, Zone } from '../../engine/types.ts'
 import { fmtInt, nodeCapText, nodeCostText, nodeName } from '../format.ts'
@@ -44,6 +44,8 @@ function capFor(service: ServiceId, size: string): string {
     const s = BALANCE.rds[size as keyof typeof BALANCE.rds]
     return `${fmtInt(s.cap)} consultas/h · $${s.cost}/día`
   }
+  // Las clases de S3 cuestan lo mismo por día; se diferencian en la factura y en la lectura.
+  if (service === 's3') return `$${BALANCE.cost.s3}/día`
   return ''
 }
 
@@ -64,9 +66,12 @@ export function PlacePanel({
   const [zone, setZone] = useState<Zone>(editing?.zone ?? 'a')
   const [opts, setOpts] = useState<OptionId[]>(editing?.opts ?? [])
   const owns = (t: keyof typeof TECH) => campaign.owned.includes(t)
-  const options = (Object.values(OPTIONS) as (typeof OPTIONS)[OptionId][]).filter(
-    (o) => o.service === service && campaign.market.includes(o.tech),
-  )
+  const options = serviceOptions(service)
+  /** Etiqueta y aviso de lo que todavía no se puede usar. */
+  const lockInfo = (t: keyof typeof TECH) =>
+    techAvailability(campaign, t) === 'mercado'
+      ? { tag: 'Sin aprender', hint: `Aprende ${TECH[t].name} en el mercado` }
+      : { tag: 'Aún no llega', hint: 'Llega con un cliente más adelante' }
   const spec: NodeSpec = { service, size: size as Node['size'], zone, opts }
   const preview: Node = {
     uid: 'preview',
@@ -106,7 +111,7 @@ export function PlacePanel({
             <div className="choice-list">
               {Object.entries(sizes).map(([id, s]) => {
                 const has = owns(s.tech)
-                if (!has && !campaign.market.includes(s.tech)) return null
+                const lock = has ? null : lockInfo(s.tech)
                 return (
                   <button
                     key={id}
@@ -115,11 +120,11 @@ export function PlacePanel({
                     onClick={() => setSize(id)}
                     disabled={!has}
                     aria-pressed={size === id}
-                    title={has ? s.desc : `Aprende ${TECH[s.tech].name} en el mercado`}
+                    title={lock ? lock.hint : s.desc}
                   >
                     <span className="choice-name">
                       <b>{s.label}</b>
-                      {!has && <span className="choice-tag">Sin aprender</span>}
+                      {lock && <span className="choice-tag">{lock.tag}</span>}
                     </span>
                     <span>{s.desc}</span>
                     <span className="num">{capFor(service, id)}</span>
@@ -156,6 +161,7 @@ export function PlacePanel({
             <div className="choice-list">
               {options.map((o) => {
                 const has = owns(o.tech)
+                const lock = has ? null : lockInfo(o.tech)
                 return (
                   <button
                     key={o.id}
@@ -165,13 +171,13 @@ export function PlacePanel({
                     className={`choice ${opts.includes(o.id) ? 'is-on' : ''}`}
                     onClick={() => toggle(o.id)}
                     disabled={!has}
-                    title={has ? undefined : `Aprende ${TECH[o.tech].name} en el mercado`}
+                    title={lock?.hint}
                   >
                     <span className="choice-name">
                       <b>
                         {opts.includes(o.id) ? '☑' : '☐'} {o.name}
                       </b>
-                      {!has && <span className="choice-tag">Sin aprender</span>}
+                      {lock && <span className="choice-tag">{lock.tag}</span>}
                     </span>
                     <span>{o.desc}</span>
                   </button>

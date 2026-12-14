@@ -7,7 +7,8 @@ import {
   serviceBookStatus,
   serviceSizes,
   techStats,
-  visibleServiceOptions,
+  serviceOptions,
+  techAvailability,
 } from '../../content/catalog.ts'
 import { AWS_FACTS } from '../../content/awsFacts.ts'
 import { EVENTS } from '../../content/events.ts'
@@ -269,7 +270,7 @@ function ServiceSheet({ campaign, focus, discovered, onSelect, onClose, onGoShop
   const def = SERVICES[service]
   const info = serviceBookStatus(campaign, service)
   const sizes = serviceSizes(service)
-  const options = visibleServiceOptions(campaign, service)
+  const options = serviceOptions(service)
   const meta = previewTech ? TECH_META[previewTech] : null
 
   // La carta muestra la configuración base, o la que se pidió ver desde la Tienda.
@@ -307,15 +308,21 @@ function ServiceSheet({ campaign, focus, discovered, onSelect, onClose, onGoShop
     if (next) onSelect(next)
   }
   const cardStatus: 'aprendida' | 'tienda' = info.status === 'aprendida' ? 'aprendida' : 'tienda'
-  const stateCell = (t: TechId) =>
-    owns(t) ? (
-      <span className="pos">Aprendido</span>
-    ) : (
-      <span className="gold">En la tienda · {fmtMoney(TECH[t].price)}</span>
-    )
-  const visibleSizes = sizes
-    ? Object.entries(sizes).filter(([, d]) => owns(d.tech) || campaign.market.includes(d.tech))
-    : []
+  const stateCell = (t: TechId) => {
+    const a = techAvailability(campaign, t)
+    if (a === 'aprendido') return <span className="pos">Aprendido</span>
+    if (a === 'mercado')
+      return <span className="gold">En la tienda · {fmtMoney(TECH[t].price)}</span>
+    return <span className="muted">Aún no llega</span>
+  }
+  const rowClass = (t: TechId) =>
+    [
+      previewTech === t ? 'is-focus' : '',
+      techAvailability(campaign, t) === 'por_llegar' ? 'is-later' : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+  const allSizes = sizes ? Object.entries(sizes) : []
 
   return (
     <motion.div
@@ -415,7 +422,7 @@ function ServiceSheet({ campaign, focus, discovered, onSelect, onClose, onGoShop
             </section>
 
             <section className="workbench" aria-label="Comparar configuraciones">
-              {visibleSizes.length > 0 && (
+              {allSizes.length > 0 && (
                 <div className="wb-group">
                   <h3>{service === 's3' ? 'Clases de almacenamiento' : 'Tamaños'}</h3>
                   <table className="compare-table">
@@ -429,10 +436,10 @@ function ServiceSheet({ campaign, focus, discovered, onSelect, onClose, onGoShop
                       </tr>
                     </thead>
                     <tbody>
-                      {visibleSizes.map(([id, d]) => {
+                      {allSizes.map(([id, d]) => {
                         const stats = techStats(d.tech)
                         return (
-                          <tr key={id} className={previewTech === d.tech ? 'is-focus' : ''}>
+                          <tr key={id} className={rowClass(d.tech)}>
                             <th scope="row">{d.label}</th>
                             <td>{d.desc}</td>
                             <td className="num">{stats.cap}</td>
@@ -460,7 +467,7 @@ function ServiceSheet({ campaign, focus, discovered, onSelect, onClose, onGoShop
                     </thead>
                     <tbody>
                       {options.map((o) => (
-                        <tr key={o.id} className={previewTech === o.tech ? 'is-focus' : ''}>
+                        <tr key={o.id} className={rowClass(o.tech)}>
                           <th scope="row">{o.name}</th>
                           <td>{o.desc}</td>
                           <td className="num">{techStats(o.tech).cost}</td>
@@ -473,13 +480,6 @@ function ServiceSheet({ campaign, focus, discovered, onSelect, onClose, onGoShop
               )}
 
               <ServiceHistory campaign={campaign} service={service} />
-
-              {info.hiddenUpgradesCount > 0 && (
-                <p className="small muted wb-hidden-hint">
-                  +{info.hiddenUpgradesCount} mejora{info.hiddenUpgradesCount > 1 ? 's' : ''} de{' '}
-                  {def.name} aún por descubrir en próximos clientes.
-                </p>
-              )}
             </section>
           </div>
         </div>

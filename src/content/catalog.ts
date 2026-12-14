@@ -325,8 +325,6 @@ export interface ServiceBookInfo {
   marketUpgrades: TechId[]
   /** Mejoras ya aprendidas. */
   ownedUpgrades: TechId[]
-  /** Mejoras de niveles futuros aún no reveladas. */
-  hiddenUpgradesCount: number
 }
 
 export function serviceBookStatus(campaign: CampaignState, service: ServiceId): ServiceBookInfo {
@@ -338,15 +336,12 @@ export function serviceBookStatus(campaign: CampaignState, service: ServiceId): 
   const marketUpgrades = upgrades.filter(
     (t) => campaign.market.includes(t) && !campaign.owned.includes(t),
   )
-  const hiddenUpgradesCount = upgrades.filter(
-    (t) => !campaign.owned.includes(t) && !campaign.market.includes(t),
-  ).length
 
   let status: ServiceDiscovery = 'oculta'
   if (owned) status = 'aprendida'
   else if (inMarket || marketUpgrades.length > 0) status = 'tienda'
 
-  return { service, status, marketUpgrades, ownedUpgrades, hiddenUpgradesCount }
+  return { service, status, marketUpgrades, ownedUpgrades }
 }
 
 /** Tecnologías nuevas del siguiente cliente disponible (o del cliente en curso). */
@@ -361,7 +356,7 @@ export function currentFreshTechs(campaign: CampaignState): TechId[] {
   return [...level.unlocks, ...level.decoys]
 }
 
-/** Tamaños o clases de un servicio que se muestran en la ficha del Libro (aprendidos + en tienda). */
+/** Tamaños o clases de un servicio, aprendidos o no. */
 export function serviceSizes(service: ServiceId): Record<string, SizeDef> | null {
   if (service === 'ec2') return EC2_SIZES
   if (service === 'rds') return RDS_SIZES
@@ -369,11 +364,18 @@ export function serviceSizes(service: ServiceId): Record<string, SizeDef> | null
   return null
 }
 
-/** Opciones configurables de un servicio visibles en la campaña (aprendidas + en tienda). */
-export function visibleServiceOptions(campaign: CampaignState, service: ServiceId) {
+/** Todas las opciones configurables de un servicio, aprendidas o no. */
+export function serviceOptions(service: ServiceId) {
   return (Object.values(OPTIONS) as (typeof OPTIONS)[OptionId][]).filter(
-    (o) =>
-      o.service === service &&
-      (campaign.owned.includes(o.tech) || campaign.market.includes(o.tech)),
+    (o) => o.service === service,
   )
+}
+
+/** Si una tecnología ya se aprendió, está en el mercado o todavía no llega. */
+export type TechAvailability = 'aprendido' | 'mercado' | 'por_llegar'
+
+export function techAvailability(campaign: CampaignState, tech: TechId): TechAvailability {
+  if (campaign.owned.includes(tech)) return 'aprendido'
+  if (campaign.market.includes(tech)) return 'mercado'
+  return 'por_llegar'
 }
