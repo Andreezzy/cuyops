@@ -5,6 +5,7 @@ import { EVENTS } from '../../content/events.ts'
 import { levelById, LEVELS, type LevelDef } from '../../content/levels.ts'
 import { LANES, SERVICES, TECH } from '../../content/services.ts'
 import {
+  aftershockWarning,
   buyBlocker,
   forecast,
   previewCost,
@@ -129,6 +130,7 @@ function ClientPanel({
   const peak = peakPerHour(level, nextDay)
   const cost = previewCost(play)
   const known = level.known?.find((k) => k.day === nextDay)
+  const risk = aftershockWarning(play)
   const hasAsg = play.board.some((n) => n.opts.includes('asg'))
   return (
     <aside className="px-panel client-panel">
@@ -181,6 +183,7 @@ function ClientPanel({
             visitas por hora. Cada visita hace consultas a la base de datos.
           </p>
           {known && <p className="forecast-note small">Aviso: {known.text}</p>}
+          {risk && <p className="forecast-note small">Riesgo: {risk}</p>}
         </section>
       )}
 

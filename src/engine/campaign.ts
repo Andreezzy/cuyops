@@ -249,7 +249,15 @@ export function removeNode(state: CampaignState, uid: string): CampaignState {
 export function eventFor(play: LevelPlay, day: number): EventId | null {
   if (day === play.eventDay) return play.eventId
   if (day === play.reviewDay) return play.reviewId
+  const after = levelById(play.levelId).aftershock
+  if (after && day > play.eventDay && (day - play.eventDay) % after.every === 0) return after.event
   return null
+}
+
+/** Aviso de riesgo en el pronóstico: la sorpresa ya pasó y puede volver. */
+export function aftershockWarning(play: LevelPlay): string | null {
+  const after = levelById(play.levelId).aftershock
+  return after && play.days.length > play.eventDay ? after.warning : null
 }
 
 const STICKY: EventId[] = ['disco_lleno', 'factura_s3', 'consultas']

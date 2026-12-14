@@ -127,11 +127,11 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
   const asgNodes = alb ? webs.filter((n) => n.opts.includes('asg')) : []
   const fixed = webs.filter((n) => !asgNodes.includes(n))
   // El servidor que falla de noche: el fijo de más capacidad.
-  const failedUid =
-    event === 'falla_instancia'
-      ? ([...fixed].sort((a, b) => ec2Cap(b) - ec2Cap(a))[0]?.uid ?? null)
-      : null
-  if (event === 'falla_instancia' && !failedUid && asgNodes.length > 0) notes.add('asg_reemplazo')
+  const serverFails = event === 'falla_instancia' || event === 'falla_repetida'
+  const failedUid = serverFails
+    ? ([...fixed].sort((a, b) => ec2Cap(b) - ec2Cap(a))[0]?.uid ?? null)
+    : null
+  if (serverFails && !failedUid && asgNodes.length > 0) notes.add('asg_reemplazo')
   const ec2Up = (n: Node, block: string) =>
     !(zoneDown && (n.zone ?? 'a') === zoneDown) && !(failedUid === n.uid && block === 'noche')
 
@@ -372,8 +372,7 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
       default:
         outcome = servedPct >= BALANCE.served.verde ? 'defendido' : 'golpe'
     }
-    if (event === 'falla_instancia' && outcome === 'defendido' && alb && failedUid)
-      notes.add('alb_salvo')
+    if (serverFails && outcome === 'defendido' && alb && failedUid) notes.add('alb_salvo')
   }
 
   const invalid = webs.length === 0 || !hasDb

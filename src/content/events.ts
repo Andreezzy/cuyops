@@ -13,6 +13,8 @@ export interface EventDef {
   nightMult?: number
   /** Multiplica las consultas a la base por visita. */
   queryMult?: number
+  /** Qué parte del evento exagera el juego y cómo es en AWS real. */
+  fiction?: string
 }
 
 export const EVENTS: Record<EventId, EventDef> = {
@@ -48,6 +50,16 @@ export const EVENTS: Record<EventId, EventDef> = {
     lesson:
       'Las instancias pueden fallar. Con un balanceador y más de un servidor, el ALB deja de enviar tráfico al que no responde (health checks) y la web sigue en pie.',
     domain: 'conceptos',
+  },
+  falla_repetida: {
+    id: 'falla_repetida',
+    name: 'Volvió a fallar un servidor',
+    text: 'Otra noche, otra falla de hardware: se apagó una de tus EC2.',
+    lesson:
+      'Diseña contando con que algo va a fallar. Si la web depende de un solo servidor, cada falla la tira; con un ALB y al menos dos servidores que aguanten el tráfico, una falla ni se nota.',
+    domain: 'conceptos',
+    fiction:
+      'En AWS real, las fallas de hardware son poco comunes y una EC2 compatible se recupera sola en otro equipo (recuperación automática), con un corte mientras reinicia. Aquí se repiten para que la lección se note.',
   },
   influencer: {
     id: 'influencer',

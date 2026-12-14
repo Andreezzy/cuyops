@@ -1453,6 +1453,9 @@ main {
 .lesson {
   color: var(--gold);
 }
+.fiction {
+  color: var(--muted);
+}
 .report-blocks h3,
 .report-bill h3 {
   margin: 0 0 0.35rem;

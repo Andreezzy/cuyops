@@ -62,6 +62,7 @@ export type EventId =
   | 'campana'
   | 'disco_lleno'
   | 'falla_instancia'
+  | 'falla_repetida'
   | 'influencer'
   | 'estreno'
   | 'caida_az'

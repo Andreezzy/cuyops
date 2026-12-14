@@ -39,6 +39,8 @@ export interface LevelDef {
   events: EventId[]
   /** Eventos de repaso posibles y su probabilidad. */
   review?: { events: EventId[]; chance: number }
+  /** Secuela de la sorpresa: el evento vuelve cada `every` días, y el pronóstico avisa el riesgo. */
+  aftershock?: { event: EventId; every: number; warning: string }
   /** Resumen de lo aprendido. */
   lesson: string
 }
@@ -144,6 +146,11 @@ export const LEVELS: LevelDef[] = [
     unlocks: ['alb'],
     decoys: ['cloudfront', 'elasticache'],
     events: ['falla_instancia'],
+    aftershock: {
+      event: 'falla_repetida',
+      every: 2,
+      warning: 'Desde la falla, otro servidor puede caer cualquier noche.',
+    },
     lesson:
       'Un balanceador con varios servidores (escalar hacia los lados) aguanta más tráfico y sobrevive a que un servidor falle. Un solo servidor del doble de tamaño atiende lo mismo que dos, pero si falla, se cae todo.',
   },

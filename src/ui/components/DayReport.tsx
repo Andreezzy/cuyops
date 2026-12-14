@@ -91,6 +91,11 @@ export function DayReport({ day, ended, onClose, onReplace }: Props) {
             <p className="small lesson">
               <b>Lección:</b> {ev.lesson}
             </p>
+            {ev.fiction && (
+              <p className="small fiction">
+                <b>Ficción:</b> {ev.fiction}
+              </p>
+            )}
           </motion.section>
         )}
 
