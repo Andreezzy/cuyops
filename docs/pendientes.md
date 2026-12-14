@@ -23,7 +23,6 @@ Lista viva de lo que falta, para retomar entre sesiones. Al terminar algo, se bo
 
 ## Balance y pruebas
 
-- **Niveles que se ganan sin reaccionar nunca** (rompen la regla 2 de `docs/capitulos-3-a-5.md`): nivel 6 con un solo servidor saca ★★ (la zona cae una sola vez) y nivel 7 sin versionado saca ★ o ★★. Evaluar una secuela como la del gimnasio.
 
 - Relanzar los dos testers (novato y experto) sobre la versión actual.
 - Vigilar el posible bloqueo por dinero en el nivel 3 (S3 cuesta $70 y es obligatorio). Si aparece, que repetir un nivel pague algo más que el bono.

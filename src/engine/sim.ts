@@ -121,7 +121,8 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
   if (rds && dbEc2s.length > 0) notes.add('bd_sobrante')
   const s3 = find('s3')
   const alb = has('alb')
-  const zoneDown: Zone | null = event === 'caida_az' ? worstZone(board) : null
+  const zoneDown: Zone | null =
+    event === 'caida_az' || event === 'caida_az_repetida' ? worstZone(board) : null
 
   // Con ALB, cada grupo de Auto Scaling escala solo; sin ALB, todo se comporta como un servidor fijo.
   const asgNodes = alb ? webs.filter((n) => n.opts.includes('asg')) : []
@@ -361,6 +362,7 @@ export function simulateDay(input: DayInput): Omit<DayResult, 'delta' | 'progres
         break
       case 'sobrescritura':
       case 'borrado':
+      case 'archivo_repetido':
         outcome = s3?.opts.includes('versionado') ? 'defendido' : 'golpe'
         dataHit = outcome === 'golpe'
         if (outcome === 'defendido') notes.add('versionado_ok')

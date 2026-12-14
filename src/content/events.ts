@@ -87,6 +87,16 @@ export const EVENTS: Record<EventId, EventDef> = {
       'Una región tiene varias zonas aisladas entre sí. Con servidores en dos zonas detrás de un ALB y RDS Multi-AZ, la app sigue en pie si una cae. Una copia de seguridad no basta: restaurar toma tiempo.',
     domain: 'tecnologia',
   },
+  caida_az_repetida: {
+    id: 'caida_az_repetida',
+    name: 'Volvió a caer una zona',
+    text: 'Otra vez, una zona de disponibilidad quedó fuera de servicio todo el día.',
+    lesson:
+      'Diseña contando con que una zona entera puede fallar: servidores en dos zonas detrás de un ALB y la base con Multi-AZ, para que la caída de una ni se note.',
+    domain: 'tecnologia',
+    fiction:
+      'En AWS real, que se caiga una zona de disponibilidad completa es muy raro: cada zona tiene energía y refrigeración independientes. Aquí se repite para que la lección se note.',
+  },
   sobrescritura: {
     id: 'sobrescritura',
     name: 'Contrato sobrescrito',
@@ -101,6 +111,14 @@ export const EVENTS: Record<EventId, EventDef> = {
     text: 'Un empleado borró por error una carpeta entera de contratos.',
     lesson:
       'Con versiones, borrar en S3 solo agrega un marcador de eliminación: la versión anterior sigue guardada y se puede recuperar.',
+    domain: 'seguridad',
+  },
+  archivo_repetido: {
+    id: 'archivo_repetido',
+    name: 'Otro contrato perdido',
+    text: 'Otra vez alguien sobrescribió o borró un contrato por error.',
+    lesson:
+      'Los errores humanos se repiten: no basta con pedir cuidado. Con el control de versiones, S3 guarda cada versión de un objeto y cualquier sobrescritura o borrado se puede deshacer.',
     domain: 'seguridad',
   },
   factura_s3: {

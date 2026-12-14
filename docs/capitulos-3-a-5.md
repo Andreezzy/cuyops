@@ -11,7 +11,7 @@
 5. **Exactitud:** todo texto sobre AWS se verifica en la documentación oficial. Los costos son relativos.
 6. **Nada de bloqueos:** si un nivel exige comprar algo, comprobar que el dinero de los niveles anteriores alcanza aunque el jugador haya comprado señuelos. Hoy son obligatorios S3 (nivel 3) y ElastiCache, réplica o RDS más grande (nivel 9).
 7. **Las sorpresas que dejan algo roto ofrecen cómo arreglarlo** a la vista, como el botón «Reemplazar servidor» del nivel 1.
-8. **Si ignorar la lección cuesta un solo día rojo, la sorpresa necesita secuela** (`aftershock` en `levels.ts`): el evento vuelve cada pocos días y el pronóstico avisa el riesgo, sin decir cuándo. La repetición se marca como Ficción en el reporte, con cómo es en AWS real.
+8. **Si ignorar la lección cuesta un solo día rojo, la sorpresa necesita secuela** (`aftershock` en `levels.ts`): el evento vuelve cada pocos días y el pronóstico avisa el riesgo, sin decir cuándo. Si la repetición exagera lo que pasa en AWS real (fallas de hardware, caída de una zona), se marca como Ficción en el reporte, con cómo es en realidad; si es realista (errores humanos), no. Hoy hay secuelas en los niveles 4, 6 y 7.
 
 ## Capítulo 3: Seguridad (niveles 10 a 14)
 

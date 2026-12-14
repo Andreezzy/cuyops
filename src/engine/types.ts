@@ -66,8 +66,10 @@ export type EventId =
   | 'influencer'
   | 'estreno'
   | 'caida_az'
+  | 'caida_az_repetida'
   | 'sobrescritura'
   | 'borrado'
+  | 'archivo_repetido'
   | 'factura_s3'
   | 'consultas'
 

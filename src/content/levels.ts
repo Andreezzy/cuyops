@@ -197,6 +197,11 @@ export const LEVELS: LevelDef[] = [
     unlocks: ['multi_az'],
     decoys: ['backup', 'replica'],
     events: ['caida_az'],
+    aftershock: {
+      event: 'caida_az_repetida',
+      every: 2,
+      warning: 'Desde la caída, una zona puede volver a quedar fuera de servicio cualquier día.',
+    },
     lesson:
       'Alta disponibilidad: servidores en dos zonas detrás de un ALB y RDS Multi-AZ. Una copia de seguridad protege los datos, pero no mantiene el servicio en pie, y una réplica de lectura no reemplaza sola a la principal.',
   },
@@ -219,6 +224,11 @@ export const LEVELS: LevelDef[] = [
     unlocks: ['versionado'],
     decoys: ['kms'],
     events: ['sobrescritura', 'borrado'],
+    aftershock: {
+      event: 'archivo_repetido',
+      every: 2,
+      warning: 'Desde el error, alguien puede volver a perder un contrato cualquier día.',
+    },
     review: { events: ['falla_instancia', 'caida_az', 'disco_bd'], chance: 0.4 },
     lesson:
       'El control de versiones de S3 protege contra errores humanos: sobrescribir o borrar no destruye la versión anterior. Cifrar con KMS protege la confidencialidad, no contra borrados.',
