@@ -13,7 +13,6 @@ Lista viva de lo que falta, para retomar entre sesiones. Al terminar algo, se bo
 - **Capítulos 3 a 5:** plan en `docs/capitulos-3-a-5.md`.
 - **Retratos de clientes:** hoy son emojis provisionales; generar retratos en pixel art con Gemini.
 - **Prompts del arte del PR #2** (Cuy Bibliotecario, Cuy Mercader y 7 cartas) en `assets/ASSETS.md`: los tiene Noe.
-- **Verificar `src/content/awsFacts.ts`** contra la documentación de AWS: motores de RDS, límite de 5 TB por objeto en S3, descuento de hasta 72 % de Savings Plans, Shield Standard incluido en CloudFront y que las claves de KMS no salen sin cifrar.
 
 ## Cuenta (Cognito)
 

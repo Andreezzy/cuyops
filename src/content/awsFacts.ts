@@ -18,7 +18,7 @@ export interface AwsFacts {
 export const AWS_FACTS: Record<ServiceId, AwsFacts> = {
   ec2: {
     billing:
-      'Por el tiempo que la instancia está encendida (por segundo en Linux), más su disco y los datos que salen a internet.',
+      'Por el tiempo que la instancia está encendida (por segundo, con un mínimo de 60, en la mayoría de los sistemas operativos), más su disco y los datos que salen a internet.',
     aws: ['El hardware y la red del centro de datos', 'La virtualización'],
     you: [
       'El sistema operativo y sus parches',
@@ -46,8 +46,12 @@ export const AWS_FACTS: Record<ServiceId, AwsFacts> = {
       'Guardar copias en varias zonas (11 nueves de durabilidad)',
       'Escalar sin límite de espacio',
     ],
-    you: ['Quién puede leer cada bucket', 'Activar cifrado, versiones o ciclo de vida'],
-    fact: 'Un objeto puede pesar hasta 5 TB, y un bucket no tiene límite de objetos.',
+    you: [
+      'Quién puede leer cada bucket',
+      'Elegir el tipo de cifrado (ya cifra por defecto)',
+      'Activar versiones o ciclo de vida',
+    ],
+    fact: 'Un objeto puede pesar hasta 50 TB, y un bucket no tiene límite de objetos.',
     domain: 'tecnologia',
   },
   alb: {
@@ -58,7 +62,8 @@ export const AWS_FACTS: Record<ServiceId, AwsFacts> = {
     domain: 'tecnologia',
   },
   cloudfront: {
-    billing: 'Por los datos entregados a los usuarios y por solicitudes; varía según la región.',
+    billing:
+      'Por uso (datos entregados y solicitudes, según la región) o con un plan mensual de tarifa fija.',
     aws: ['La red de ubicaciones de borde en todo el mundo', 'La protección básica contra DDoS'],
     you: ['Qué se guarda en caché y cuánto tiempo', 'De dónde saca el contenido (el origen)'],
     fact: 'Incluye AWS Shield Standard, que protege contra los ataques DDoS más comunes sin costo extra.',
