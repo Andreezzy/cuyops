@@ -1,12 +1,34 @@
 import { useEffect } from 'react'
 import { allCards } from '../engine/simulate.ts'
 import { useGame } from '../store/game.ts'
-import { play } from './sound.ts'
+import { startMusic, stopMusic } from './music.ts'
+import { play, useSound } from './sound.ts'
 
 const BUTTONS = '.btn, .btn-x, .btn-mini, .place-type'
 
+/** Música de fondo: empieza con el primer gesto del usuario (lo exigen los navegadores) y se apaga con «♫». */
+function useMusic() {
+  const musicOn = useSound((s) => s.musicOn)
+  useEffect(() => {
+    if (!musicOn) {
+      stopMusic()
+      return
+    }
+    const start = () => startMusic()
+    const activated = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation
+    if (activated?.hasBeenActive) start()
+    window.addEventListener('pointerdown', start, { once: true })
+    window.addEventListener('keydown', start, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', start)
+      window.removeEventListener('keydown', start)
+    }
+  }, [musicOn])
+}
+
 /** Sonidos que dependen de cambios en la partida (colocar, desplegar, comprar, ganar…) y de los clics. */
 export function useGameSounds() {
+  useMusic()
   useEffect(() => {
     const unsubscribe = useGame.subscribe((state, prev) => {
       const run = state.run

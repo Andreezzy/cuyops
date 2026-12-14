@@ -21,7 +21,7 @@ export function TitleScreen() {
   const start = useGame((s) => s.start)
   const openCatalog = useGame((s) => s.openCatalog)
   const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
-  const { muted, toggleMuted } = useSound()
+  const { muted, toggleMuted, musicOn, toggleMusic } = useSound()
   const [deck, setDeck] = useState<DeckId>('corporativo')
   const [seed, setSeed] = useState('')
 
@@ -142,6 +142,19 @@ export function TitleScreen() {
                     {!muted ? '♪' : '×'}
                   </span>
                   <span>Sonido</span>
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={musicOn}
+                  className={`px-toggle ${musicOn ? 'is-on' : ''}`}
+                  onClick={toggleMusic}
+                  title={musicOn ? 'Apagar la música de fondo' : 'Encender la música de fondo'}
+                >
+                  <span className="px-toggle-box" aria-hidden="true">
+                    {musicOn ? '♫' : '×'}
+                  </span>
+                  <span>Música</span>
                 </button>
               </div>
             </div>

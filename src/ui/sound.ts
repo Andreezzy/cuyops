@@ -21,8 +21,12 @@ export type Sfx =
   | 'tip'
 
 interface SoundStore {
+  /** Efectos de sonido silenciados. */
   muted: boolean
   toggleMuted: () => void
+  /** Música de fondo activada. */
+  musicOn: boolean
+  toggleMusic: () => void
 }
 
 export const useSound = create<SoundStore>()(
@@ -30,13 +34,20 @@ export const useSound = create<SoundStore>()(
     (set) => ({
       muted: false,
       toggleMuted: () => set((s) => ({ muted: !s.muted })),
+      musicOn: true,
+      toggleMusic: () => set((s) => ({ musicOn: !s.musicOn })),
     }),
-    { name: 'cuyops-sonido', version: 1 },
+    { name: 'cuyops-sonido', version: 2, migrate: (p) => ({ musicOn: true, ...(p as object) }) },
   ),
 )
 
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
+
+/** El contexto de audio compartido (efectos y música); se crea tras un gesto del usuario. */
+export function audioContext(): AudioContext | null {
+  return audio()?.ctx ?? null
+}
 
 /** El contexto se crea con el primer sonido (siempre después de un gesto del usuario). */
 function audio(): { ctx: AudioContext; out: GainNode } | null {

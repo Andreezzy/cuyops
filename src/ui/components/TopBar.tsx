@@ -12,7 +12,7 @@ export function TopBar({ run }: { run: RunState }) {
   const quit = useGame((s) => s.quit)
   const openCatalog = useGame((s) => s.openCatalog)
   const [confirming, setConfirming] = useState(false)
-  const { muted, toggleMuted } = useSound()
+  const { muted, toggleMuted, musicOn, toggleMusic } = useSound()
   const boss = run.bosses[run.act - 1]
   return (
     <header className="topbar">
@@ -90,6 +90,15 @@ export function TopBar({ run }: { run: RunState }) {
           title={muted ? 'Activar el sonido' : 'Silenciar'}
         >
           {muted ? '♪ No' : '♪ Sí'}
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost btn-small btn-sound"
+          onClick={toggleMusic}
+          aria-pressed={musicOn}
+          title={musicOn ? 'Apagar la música' : 'Encender la música'}
+        >
+          {musicOn ? '♫ Sí' : '♫ No'}
         </button>
         {confirming ? (
           <span className="quit-confirm">
