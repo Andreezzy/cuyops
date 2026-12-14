@@ -124,3 +124,4 @@
   - Savings Plans descuenta solo el gasto mínimo por hora (lo comprometido): rinde con flota fija, poco con Auto Scaling.
   - Resultado del balance: en cada nivel, la arquitectura que anticipa la sorpresa y respeta el presupuesto saca ★★★; las que no, ★★ o ★, y las que no resuelven el caso pierden.
   - El Equipo, las prácticas, los jefes y el manual 3D de la v1 quedan fuera por ahora.
+- **Fuente de títulos: Tiny5** (`@fontsource/tiny5` 5.3.2, sin peerDependencies; 14 dic). Reemplaza a Pixelify Sans, cuya «C» tiene una abertura tan chica que se leía como «O» en todos los pesos («Olientes», «OuyOps»). Tiny5 mantiene el estilo pixel grueso con una «C» abierta.

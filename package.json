@@ -12,7 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/tiny5": "^5.3.2",
     "@fontsource/vt323": "^5.3.1",
     "motion": "^15.0.2",
     "react": "^19.3.1",

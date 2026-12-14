@@ -17,7 +17,7 @@
   --l-datos: #3ddc97;
   --l-integracion: #ff7eb6;
   --l-seguridad: #6ea8ff;
-  --font: 'Pixelify Sans', system-ui, sans-serif;
+  --font: 'Tiny5', system-ui, sans-serif;
   --num: 'VT323', ui-monospace, monospace;
   --body: 'VT323', ui-monospace, monospace;
   font-family: var(--body);
