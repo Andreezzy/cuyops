@@ -83,7 +83,7 @@ export function ShopScreen({ campaign }: { campaign: CampaignState }) {
       return `¡Ojo! Antes de aprender esta mejora necesitas conocer ${missingParent.name} para poder usarla.`
     }
     if (selectedMeta) return selectedMeta.shopPitch
-    return '¡Bienvenido al bazar! Todo lo que aprendas aquí queda en tu consultora para siempre.'
+    return 'Este es el bazar: todo lo que aprendas aquí queda en tu consultora para siempre.'
   })()
 
   const handleBuy = (tech: TechId) => {

@@ -185,7 +185,7 @@ export const MAX_EC2 = 4
 /** Por qué no se puede colocar o guardar esta carta (o null si se puede). */
 export function specBlocker(state: CampaignState, spec: NodeSpec, editing?: string): string | null {
   const play = state.play
-  if (!play || play.status !== 'jugando') return 'No hay un nivel en curso.'
+  if (!play || play.status !== 'jugando') return 'No hay un encargo en curso.'
   const owns = (t: TechId) => state.owned.includes(t)
   const def = SERVICES[spec.service]
   if (!owns(def.tech)) return `Primero aprende ${def.name} en el mercado.`

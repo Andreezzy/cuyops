@@ -55,7 +55,7 @@ export function LevelScreen({ campaign, play }: { campaign: CampaignState; play:
                   onClick={() => setEditing({ service: s })}
                   disabledReason={
                     ended
-                      ? 'El nivel terminó.'
+                      ? 'El encargo terminó.'
                       : specBlocker(campaign, {
                           service: s,
                           opts: [],
@@ -448,7 +448,7 @@ function LevelResult({
         className={`px-panel level-result ${won ? 'is-won' : 'is-lost'}`}
         role="dialog"
         aria-modal="true"
-        aria-label={won ? 'Nivel completado' : 'El cliente se fue'}
+        aria-label={won ? 'Encargo cumplido' : 'El cliente se fue'}
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
       >
@@ -482,7 +482,7 @@ function LevelResult({
                 bonus > 0 ? `${fmtMoney(bonus)} de bono por lo que le ahorraste al cliente` : '',
               ]
                 .filter(Boolean)
-                .join(' y ') || 'nada, porque repetir un nivel paga solo el bono'}
+                .join(' y ') || 'nada, porque repetir un cliente paga solo el bono'}
               .
             </p>
             {last && (

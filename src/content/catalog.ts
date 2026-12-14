@@ -39,12 +39,12 @@ export const LANE_GUIDE: Record<Lane, { title: string; subtitle: string; role: s
   datos: {
     title: 'Datos',
     subtitle: 'Bases, caché y almacenamiento',
-    role: 'Donde viven las reservas, consultas rápidas y archivos de clientes. Separar y respaldar bien los datos evita pérdidas críticas.',
+    role: 'Donde viven los datos de la web, las respuestas rápidas y los archivos de los clientes. Separar y respaldar bien los datos evita pérdidas críticas.',
   },
   gestion: {
     title: 'Gestión',
     subtitle: 'Respaldo, seguridad y costos',
-    role: 'Herramientas transversales para programar copias, cifrar información y optimizar la factura cuando el uso es estable.',
+    role: 'Herramientas transversales para programar copias, cifrar información y comprometer gasto a cambio de descuento.',
   },
 }
 

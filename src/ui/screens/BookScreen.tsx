@@ -106,7 +106,7 @@ export function BookScreen({ campaign }: { campaign: CampaignState }) {
               <p className="book-lore">
                 {guide
                   ? guide.role
-                  : 'Aquí se registran los servicios AWS que ya dominas y los que llegaron a la Tienda. Toca una carta descubierta para ver su ficha: qué es, cuánto cuesta y qué te toca administrar.'}
+                  : 'Aquí se registran los servicios de AWS que ya dominas y los que llegaron a la Tienda. Toca una carta descubierta para ver su ficha: qué es, cuánto cuesta y qué te toca administrar.'}
               </p>
 
               <div className="book-collection">

@@ -59,14 +59,14 @@ export const TIPS: TipDef[] = [
   {
     id: 'mercado',
     title: 'El mercado',
-    text: 'Cada cliente trae novedades al mercado, pero no todo lo nuevo sirve para su caso. Lee qué hace cada servicio antes de aprenderlo: el dinero no sobra.',
+    text: 'En el mercado aprendes servicios y mejoras, pero no todo sirve para cada caso. Lee qué hace cada uno antes de comprarlo: el dinero no sobra.',
     target: '.market',
     at: 'left',
   },
   {
     id: 'sorpresa',
     title: '¡Una sorpresa!',
-    text: 'Cada cliente tiene un imprevisto entre el día 2 y el 4. Si tu arquitectura ya estaba preparada, no te afecta: así se consiguen las 3 estrellas.',
+    text: 'Cada cliente trae al menos un imprevisto entre el día 2 y el 4. Si tu arquitectura ya estaba preparada, no te afecta: así se consiguen las 3 estrellas.',
     target: '.report-event',
     at: 'left',
   },

@@ -27,8 +27,7 @@ export function TitleScreen() {
               <h1 className="px-title logo">CuyOps</h1>
               <p className="pitch">
                 Trabajas en una consultora de arquitecturas en AWS. Cada cliente trae un caso real:
-                arma su arquitectura, cuida su presupuesto y aguanta las sorpresas. Cada caso te
-                enseña un servicio nuevo.
+                arma su arquitectura, cuida su presupuesto y aguanta las sorpresas.
               </p>
             </div>
           </motion.div>
@@ -93,8 +92,8 @@ export function TitleScreen() {
             </li>
             <li>
               <strong>Corrige y aprende.</strong> El pronóstico avisa lo que viene; entre días
-              cambias lo que quieras. Cada cliente trae una sorpresa entre el día 2 y el 4 (desde el
-              capítulo 2, a veces también una de repaso).
+              cambias lo que quieras. Cada cliente trae al menos una sorpresa entre el día 2 y el 4,
+              y algunas vuelven.
             </li>
             <li>
               <strong>Crece.</strong> Con lo que cobras aprendes servicios en el mercado. Ojo: no

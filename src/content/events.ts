@@ -108,15 +108,15 @@ export const EVENTS: Record<EventId, EventDef> = {
   borrado: {
     id: 'borrado',
     name: 'Carpeta borrada',
-    text: 'Un empleado borró por error una carpeta entera de contratos.',
+    text: 'Un empleado borró por error una carpeta entera de documentos.',
     lesson:
       'Con versiones, borrar en S3 solo agrega un marcador de eliminación: la versión anterior sigue guardada y se puede recuperar.',
     domain: 'seguridad',
   },
   archivo_repetido: {
     id: 'archivo_repetido',
-    name: 'Otro contrato perdido',
-    text: 'Otra vez alguien sobrescribió o borró un contrato por error.',
+    name: 'Otro documento perdido',
+    text: 'Otra vez alguien sobrescribió o borró un documento por error.',
     lesson:
       'Los errores humanos se repiten: no basta con pedir cuidado. Con el control de versiones, S3 guarda cada versión de un objeto y cualquier sobrescritura o borrado se puede deshacer.',
     domain: 'seguridad',

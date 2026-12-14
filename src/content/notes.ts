@@ -3,7 +3,7 @@ import type { NoteCode } from '../engine/types.ts'
 
 export const NOTES: Record<NoteCode, { text: string; tone: 'bien' | 'mal' | 'info' }> = {
   rds_restauro: {
-    text: 'RDS guarda la base en almacenamiento replicado y hace copias automáticas: no se perdió ninguna reserva. (Con Multi-AZ, además, no habría ni un minuto de caída).',
+    text: 'RDS guarda la base en almacenamiento replicado y hace copias automáticas: no se perdió ningún dato.',
     tone: 'bien',
   },
   backup_restauro: {
@@ -42,7 +42,7 @@ export const NOTES: Record<NoteCode, { text: string; tone: 'bien' | 'mal' | 'inf
     tone: 'info',
   },
   cf_poco: {
-    text: 'CloudFront ayuda poco aquí: solo guarda en caché estilos e imágenes, y casi todo lo que pide esta web cambia en cada visita.',
+    text: 'CloudFront ayuda poco aquí: sirve desde su caché lo que no cambia, como estilos e imágenes, y casi todo lo que pide esta web cambia en cada visita.',
     tone: 'info',
   },
   cache_sin_uso: {
@@ -70,7 +70,7 @@ export const NOTES: Record<NoteCode, { text: string; tone: 'bien' | 'mal' | 'inf
     tone: 'info',
   },
   backup_no_disp: {
-    text: 'AWS Backup tenía copias, pero restaurar toma horas: una copia protege los datos, no mantiene la web en pie.',
+    text: 'AWS Backup tenía copias, pero restaurar lleva tiempo: una copia protege los datos, no mantiene la web en pie.',
     tone: 'info',
   },
   replica_no_failover: {
@@ -92,7 +92,7 @@ export const NOTES: Record<NoteCode, { text: string; tone: 'bien' | 'mal' | 'inf
     tone: 'info',
   },
   glacier_fotos: {
-    text: 'Las fotos están en Glacier: recuperarlas tarda horas y muchos clientes no pudieron verlas.',
+    text: 'Las fotos están en Glacier: recuperar cada una tarda de minutos a horas, y muchos clientes no pudieron verlas.',
     tone: 'mal',
   },
   disco_lleno: {

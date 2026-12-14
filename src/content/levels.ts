@@ -227,7 +227,7 @@ export const LEVELS: LevelDef[] = [
     aftershock: {
       event: 'archivo_repetido',
       every: 2,
-      warning: 'Desde el error, alguien puede volver a perder un contrato cualquier día.',
+      warning: 'Desde el error, alguien puede volver a perder un documento cualquier día.',
     },
     review: { events: ['falla_instancia', 'caida_az', 'disco_bd'], chance: 0.4 },
     lesson:
