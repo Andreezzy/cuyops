@@ -16,6 +16,7 @@ La campaña enseña paso a paso; el modo libre pone a prueba lo aprendido y le d
 - **Las fichas del Libro están todas disponibles** como referencia, porque el modo libre no se trata de descubrir servicios.
 - **Un aviso corto en la portada:** «¿Nuevo en AWS? Empieza por la campaña».
 - **La partida termina con el primer cliente que se va.** Sin vidas ni reputación: cada cliente cuenta.
+- **Llega un cliente por vez.** Elegir entre dos (uno que paga más pero es más difícil) queda como idea para después, si el modo funciona.
 - **La tabla de líderes es solo de este modo** (llegará con Cognito, cuando el juego esté terminado). La campaña no tiene puntaje.
 
 ## 3. Una partida
@@ -75,7 +76,6 @@ Se entiende de un vistazo («llegaste al cliente 12») y premia jugar bien, no r
 
 ## 9. Preguntas abiertas
 
-1. **¿Llega un cliente por vez, o eliges entre dos** (uno que paga más pero es más difícil)? Elegir agrega una decisión de riesgo, pero también más pantallas. Propuesta: empezar con uno por vez y sumar la elección si el modo funciona.
-2. **Desafío del día: ¿cuenta solo el primer intento, o el mejor del día?** Propuesta: solo el primero, porque con varios intentos se pueden memorizar los clientes.
-3. **¿El catálogo inicial incluye RDS?** Propuesta: no; empezar con EC2 como en la campaña y que RDS sea la primera compra lógica.
-4. **¿Hace falta la secuela de las sorpresas desde el primer cliente**, o solo a partir de cierta dificultad?
+1. **Desafío del día: ¿cuenta solo el primer intento, o el mejor del día?** Propuesta: solo el primero, porque con varios intentos se pueden memorizar los clientes.
+2. **¿El catálogo inicial incluye RDS?** Propuesta: no; empezar con EC2 como en la campaña y que RDS sea la primera compra lógica.
+3. **¿Hace falta la secuela de las sorpresas desde el primer cliente**, o solo a partir de cierta dificultad?
