@@ -14,6 +14,11 @@ Lista viva de lo que falta, para retomar entre sesiones. Al terminar algo, se bo
 - **Prompts del arte del PR #2** (Cuy Bibliotecario, Cuy Mercader y 7 cartas) en `assets/ASSETS.md`: los tiene Noe.
 - **Verificar `src/content/awsFacts.ts`** contra la documentación de AWS: motores de RDS, límite de 5 TB por objeto en S3, descuento de hasta 72 % de Savings Plans, Shield Standard incluido en CloudFront y que las claves de KMS no salen sin cifrar.
 
+## Cuenta (Cognito)
+
+- Botón a la derecha del todo en la barra de arriba: «Iniciar sesión» si juegas como invitado; tu alias con un menú «Cerrar sesión» si iniciaste sesión. Se juega igual sin cuenta.
+- Falta definir qué gana el jugador al iniciar sesión (progreso en la nube, ranking).
+
 ## Balance y pruebas
 
 - Relanzar los dos testers (novato y experto) sobre la versión actual.

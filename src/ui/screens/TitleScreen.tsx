@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import { LEVELS } from '../../content/levels.ts'
 import { useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
-import { useSound } from '../sound.ts'
+import { PxToggle, SoundToggles } from '../components/PxToggle.tsx'
 import { Cuy } from '../components/Sprite.tsx'
 
 const randomSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase()
@@ -10,7 +10,6 @@ const randomSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase()
 export function TitleScreen() {
   const { campaign, newGame, resume } = useGame()
   const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
-  const { muted, toggleMuted, musicOn, toggleMusic } = useSound()
   const doneLevels = campaign ? Object.keys(campaign.stars).length : 0
 
   return (
@@ -59,43 +58,8 @@ export function TitleScreen() {
 
             <div className="title-prefs" role="group" aria-label="Opciones">
               <div className="title-toggles">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={tips}
-                  className={`px-toggle ${tips ? 'is-on' : ''}`}
-                  onClick={() => setTips(!tips)}
-                  title="Mostrar u ocultar los consejos del cuy"
-                >
-                  <span className="px-toggle-box" aria-hidden="true">
-                    {tips ? '✓' : ''}
-                  </span>
-                  <span>Consejos del cuy</span>
-                </button>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={!muted}
-                  className={`px-toggle ${!muted ? 'is-on' : ''}`}
-                  onClick={toggleMuted}
-                >
-                  <span className="px-toggle-box" aria-hidden="true">
-                    {!muted ? '♪' : '×'}
-                  </span>
-                  <span>Sonido</span>
-                </button>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={musicOn}
-                  className={`px-toggle ${musicOn ? 'is-on' : ''}`}
-                  onClick={toggleMusic}
-                >
-                  <span className="px-toggle-box" aria-hidden="true">
-                    {musicOn ? '♫' : '×'}
-                  </span>
-                  <span>Música</span>
-                </button>
+                <PxToggle on={tips} label="Consejos del cuy" onToggle={() => setTips(!tips)} />
+                <SoundToggles />
               </div>
             </div>
           </div>
