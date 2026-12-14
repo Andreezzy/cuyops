@@ -124,8 +124,8 @@ export function DayReport({ day, ended, onClose }: Props) {
             </div>
           ))}
           <p className="small muted">
-            Métricas como las de CloudWatch: uso de CPU de los servidores y carga de la base de
-            datos.
+            CPU: qué tan ocupados estuvieron tus servidores. Base: qué tan cargada estuvo la base de
+            datos. Más de 100 % significa que no dieron abasto.
           </p>
         </section>
 
