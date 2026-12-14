@@ -1156,8 +1156,16 @@ main {
   background: var(--bg-2);
   border: 2px solid var(--ink);
 }
+/* Siempre a la vista: en pantallas bajas el panel del cliente se desplaza. */
+.run-dock {
+  margin: auto -0.8rem -0.7rem;
+  padding: 0.5rem 0.8rem 0.7rem;
+  position: sticky;
+  bottom: -0.7rem;
+  z-index: 2;
+  background: var(--panel);
+}
 .btn-run {
-  margin-top: auto;
   width: 100%;
   background: var(--green);
   color: var(--ink);
@@ -2783,10 +2791,16 @@ main {
   font-size: 0.88rem;
 }
 .shop-inspect-actions {
-  margin-top: auto;
+  margin: auto -1rem -1rem;
+  padding: 0.5rem 1rem 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+  /* Siempre a la vista: en pantallas bajas el mostrador se desplaza. */
+  position: sticky;
+  bottom: -1rem;
+  z-index: 2;
+  background: var(--panel);
 }
 .shop-owned-seal {
   text-align: center;

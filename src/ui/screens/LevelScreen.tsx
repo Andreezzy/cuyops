@@ -25,6 +25,7 @@ import { PlacePanel } from '../components/PlacePanel.tsx'
 import { AnimatedNumber } from '../components/AnimatedNumber.tsx'
 import { Sprite } from '../components/Sprite.tsx'
 import { STATE_INFO, fmtInt, fmtMoney, nodeLane } from '../format.ts'
+import { focusOnMount } from '../focus.ts'
 
 type Editing = { service: ServiceId; node?: Node } | null
 
@@ -212,9 +213,11 @@ function ClientPanel({
       </section>
 
       {play.status === 'jugando' && (
-        <button type="button" className="btn btn-primary btn-big btn-run" onClick={onRun}>
-          ▶ Día {nextDay + 1}
-        </button>
+        <div className="run-dock">
+          <button type="button" className="btn btn-primary btn-big btn-run" onClick={onRun}>
+            ▶ Día {nextDay + 1}
+          </button>
+        </div>
       )}
     </aside>
   )
@@ -414,7 +417,12 @@ function Brief({
             </div>
           </div>
         )}
-        <button type="button" className="btn btn-primary btn-big" onClick={onClose} autoFocus>
+        <button
+          type="button"
+          className="btn btn-primary btn-big"
+          onClick={onClose}
+          ref={focusOnMount}
+        >
           Aceptar el encargo
         </button>
       </motion.div>
@@ -518,7 +526,7 @@ function LevelResult({
               type="button"
               className="btn btn-primary btn-big"
               onClick={nextClient}
-              autoFocus
+              ref={focusOnMount}
             >
               Siguiente cliente
             </button>
@@ -533,7 +541,7 @@ function LevelResult({
                   leave()
                   openEnd()
                 }}
-                autoFocus
+                ref={focusOnMount}
               >
                 Ver el resumen de la campaña
               </button>
@@ -543,13 +551,18 @@ function LevelResult({
                 type="button"
                 className="btn btn-primary btn-big"
                 onClick={() => startLevel(next.id)}
-                autoFocus
+                ref={focusOnMount}
               >
                 Siguiente cliente
               </button>
             )}
             {!won && (
-              <button type="button" className="btn btn-primary btn-big" onClick={retry} autoFocus>
+              <button
+                type="button"
+                className="btn btn-primary btn-big"
+                onClick={retry}
+                ref={focusOnMount}
+              >
                 Reintentar
               </button>
             )}
@@ -655,7 +668,12 @@ function RunOver({
           <p>{level.lesson}</p>
         </div>
         <div className="result-actions">
-          <button type="button" className="btn btn-primary btn-big" onClick={newFreeRun} autoFocus>
+          <button
+            type="button"
+            className="btn btn-primary btn-big"
+            onClick={newFreeRun}
+            ref={focusOnMount}
+          >
             Nueva partida
           </button>
           <button type="button" className="btn btn-big btn-ghost" onClick={toTitle}>

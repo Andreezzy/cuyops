@@ -15,6 +15,7 @@ import { specBlocker, type NodeSpec } from '../../engine/campaign.ts'
 import type { CampaignState, Node, OptionId, ServiceId, Zone } from '../../engine/types.ts'
 import { fmtInt, nodeCapText, nodeCostText, nodeName } from '../format.ts'
 import { Sprite } from './Sprite.tsx'
+import { focusOnMount } from '../focus.ts'
 
 interface Props {
   campaign: CampaignState
@@ -212,7 +213,7 @@ export function PlacePanel({
             className="btn btn-primary"
             disabled={!!blocker}
             onClick={() => onConfirm(spec)}
-            autoFocus
+            ref={focusOnMount}
           >
             {editing ? 'Guardar' : 'Colocar en el tablero'}
           </button>

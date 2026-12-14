@@ -4,8 +4,6 @@ Lista viva de lo que falta, para retomar entre sesiones. Al terminar algo, se bo
 
 ## 1. Cerrar el juego
 
-- **Revisar los textos de toda la interfaz** (español neutro, sin redundancias, sin dar la respuesta). «Cómo se juega», en la portada, solo explica la campaña.
-- **Pantallas chicas:** probar en una laptop de 1366×768 y en un navegador limpio.
 - **Arte (Noe):** retratos de clientes (hoy son emojis provisionales) y los prompts del PR #2 (Cuy Bibliotecario, Cuy Mercader y 7 cartas) en `assets/ASSETS.md`.
 
 ## 2. Arquitectura y despliegue en AWS

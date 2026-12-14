@@ -5,6 +5,7 @@ import type { BlockId, DayResult } from '../../engine/types.ts'
 import { STATE_INFO, fmtInt, fmtMoney, fmtPct } from '../format.ts'
 import { AnimatedNumber } from './AnimatedNumber.tsx'
 import { Sprite } from './Sprite.tsx'
+import { focusOnMount } from '../focus.ts'
 
 const BLOCK_NAME: Record<BlockId, string> = { madrugada: 'Madrugada', dia: 'Día', noche: 'Noche' }
 const BOTTLENECK: Record<string, string> = {
@@ -206,7 +207,7 @@ export function DayReport({ day, ended, onClose, onReplace }: Props) {
           type="button"
           className="btn btn-primary btn-big report-continue"
           onClick={onClose}
-          autoFocus
+          ref={focusOnMount}
         >
           {ended ? 'Ver resultado' : 'Seguir armando'}
         </button>
