@@ -305,8 +305,13 @@ const MARKET_OPEN_MAX = 3
 function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef }) {
   const buy = useGame((s) => s.buy)
   const fresh: TechId[] = [...level.unlocks, ...level.decoys]
+  // Las mejoras (tamaños y opciones) de un servicio aparecen recién cuando lo aprendiste.
   const items = campaign.market
     .filter((t) => !campaign.owned.includes(t))
+    .filter((t) => {
+      const parent = SERVICES[techParentService(t)].tech
+      return parent === t || campaign.owned.includes(parent)
+    })
     .sort(
       (a, b) =>
         Number(fresh.includes(b)) - Number(fresh.includes(a)) ||
@@ -315,7 +320,10 @@ function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef 
     )
   const groups = marketGroups(items)
   const [tab, setTab] = useState<string | null>(null)
-  const [open, setOpen] = useState<TechId | null>(null)
+  // Filas abiertas (pueden ser varias a la vez).
+  const [open, setOpen] = useState<TechId[]>([])
+  const toggle = (t: TechId) =>
+    setOpen((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]))
   // La pestaña elegida, o la del primer «Nuevo», o la primera; si se vació, la primera.
   const firstFresh = groups.find((g) => g.items.some((t) => fresh.includes(t)))
   const active = groups.find((g) => g.key === tab) ?? firstFresh ?? groups[0]
@@ -340,7 +348,7 @@ function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef 
             fresh={fresh}
             allOpen
             open={open}
-            setOpen={setOpen}
+            toggle={toggle}
             onBuy={buy}
             labelledBy={undefined}
           />
@@ -376,7 +384,7 @@ function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef 
             fresh={fresh}
             allOpen={allOpen}
             open={open}
-            setOpen={setOpen}
+            toggle={toggle}
             onBuy={buy}
             labelledBy={groups.length > 1 ? `market-tab-${active.key}` : undefined}
           />
@@ -392,7 +400,7 @@ function MarketPanel({
   fresh,
   allOpen,
   open,
-  setOpen,
+  toggle,
   onBuy,
   labelledBy,
 }: {
@@ -400,8 +408,8 @@ function MarketPanel({
   campaign: CampaignState
   fresh: TechId[]
   allOpen: boolean
-  open: TechId | null
-  setOpen: (t: TechId | null) => void
+  open: TechId[]
+  toggle: (t: TechId) => void
   onBuy: (t: TechId) => void
   labelledBy: string | undefined
 }) {
@@ -431,8 +439,8 @@ function MarketPanel({
             isNew={fresh.includes(t)}
             blocker={buyBlocker(campaign, t)}
             onBuy={() => onBuy(t)}
-            expanded={allOpen || open === t}
-            {...(allOpen ? {} : { onToggle: () => setOpen(open === t ? null : t) })}
+            expanded={allOpen || open.includes(t)}
+            {...(allOpen ? {} : { onToggle: () => toggle(t) })}
           />
         ))}
       </div>
