@@ -12,7 +12,6 @@ Propuesta aprobada en `docs/arquitectura.md` (§9, orden de trabajo). Antes: ins
 
 ## 3. Entregables
 
-- **README** al día: hoy describe la v1 (roguelike de cartas).
 - **`docs/arquitectura.md`** con el diagrama.
 - **`docs/guion-video.md`** (máximo 5 minutos) y una partida preparada para grabar sin sorpresas.
 - **Video.**
