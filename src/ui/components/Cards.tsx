@@ -86,7 +86,10 @@ export function ServiceButton({
   )
 }
 
-/** Algo que se aprende en el mercado. */
+/**
+ * Algo que se aprende en el mercado. Compacto: una fila con el nombre y el precio que se abre al
+ * tocarla para mostrar qué es, sus datos y el botón de aprender. Sin `onToggle`, va siempre abierto.
+ */
 export function TechItem({
   tech,
   isNew,
@@ -94,6 +97,8 @@ export function TechItem({
   onBuy,
   label,
   parentNoted = false,
+  expanded = true,
+  onToggle,
 }: {
   tech: TechId
   isNew: boolean
@@ -103,35 +108,60 @@ export function TechItem({
   label?: string
   /** El grupo ya avisa que falta el servicio: el botón muestra el precio, apagado. */
   parentNoted?: boolean
+  expanded?: boolean
+  onToggle?: () => void
 }) {
   const def = TECH[tech]
   const stats = techStats(tech)
   const needsParent = (blocker?.startsWith('Requiere ') ?? false) && !parentNoted
+  const name = label ?? def.name
+  const detailsId = `tech-${tech}`
+  const head = (
+    <>
+      <Sprite name={def.art} fallback={techFallbackArt(tech)} size={26} />
+      <span className="tech-name">
+        {name} {isNew && <span className="new-tag">Nuevo</span>}
+      </span>
+      <span className="tech-price num">{fmtMoney(def.price)}</span>
+    </>
+  )
   return (
-    <div className="tech-item">
-      <Sprite name={def.art} fallback={techFallbackArt(tech)} size={32} />
-      <div className="tech-text">
-        <strong>
-          {label ?? def.name} {isNew && <span className="new-tag">Nuevo</span>}
-        </strong>
-        <span className="small">{def.desc}</span>
-        <span className="tech-stat num">{stats.summary}</span>
-      </div>
-      <button
-        type="button"
-        className="btn btn-mini btn-buy-tech"
-        onClick={onBuy}
-        disabled={blocker !== null}
-        title={blocker ?? `Aprender ${def.name} por ${fmtMoney(def.price)}`}
-      >
-        {needsParent ? (
-          blocker
-        ) : (
-          <>
-            Aprender <span className="num">{fmtMoney(def.price)}</span>
-          </>
-        )}
-      </button>
+    <div className={`tech-item ${expanded ? 'is-open' : ''}`}>
+      {onToggle ? (
+        <button
+          type="button"
+          className="tech-head"
+          aria-expanded={expanded}
+          aria-controls={detailsId}
+          onClick={onToggle}
+        >
+          <span className="tech-chevron" aria-hidden="true" />
+          {head}
+        </button>
+      ) : (
+        <div className="tech-head">{head}</div>
+      )}
+      {expanded && (
+        <div className="tech-details" id={detailsId}>
+          <span className="small">{def.desc}</span>
+          <span className="tech-stat num">{stats.summary}</span>
+          <button
+            type="button"
+            className="btn btn-mini btn-buy-tech"
+            onClick={onBuy}
+            disabled={blocker !== null}
+            title={blocker ?? `Aprender ${def.name} por ${fmtMoney(def.price)}`}
+          >
+            {needsParent ? (
+              blocker
+            ) : (
+              <>
+                Aprender <span className="num">{fmtMoney(def.price)}</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

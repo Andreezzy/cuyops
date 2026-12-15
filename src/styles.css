@@ -1561,24 +1561,113 @@ main {
   color: var(--amber);
 }
 .tech-item {
-  display: grid;
-  grid-template-columns: 32px 1fr;
-  gap: 0.2rem 0.5rem;
-  align-items: start;
-  padding: 0.35rem 0.45rem;
   background: var(--bg-2);
   border: 2px solid var(--ink);
 }
-.tech-text {
+.tech-item.is-open {
+  background: var(--panel-2);
+}
+/* Fila: flecha, ícono, nombre y precio. Si se puede abrir, es un botón. */
+.tech-head {
+  width: 100%;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: 0;
+}
+button.tech-head {
+  cursor: pointer;
+}
+button.tech-head:hover .tech-name {
+  color: var(--amber);
+}
+.tech-chevron {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 6px solid var(--muted);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tech-item.is-open .tech-chevron {
+  transform: rotate(90deg);
+  border-left-color: var(--amber);
+}
+.tech-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
   line-height: 1.1;
 }
+.tech-price {
+  flex: none;
+  color: var(--gold);
+}
+.tech-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0 8px 8px 22px;
+  line-height: 1.15;
+}
 .btn-buy-tech {
-  grid-column: 2;
-  justify-self: start;
+  margin-top: 4px;
   background: var(--gold);
   color: var(--ink);
+}
+
+/* Pestañas del mercado: un grupo a la vez. */
+.market-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.market-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--bg);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.market-tab:hover {
+  color: var(--text);
+}
+.market-tab.is-active {
+  color: var(--ink);
+  background: var(--amber);
+}
+.market-tab-count {
+  font-size: 0.85em;
+  padding: 0 4px;
+  color: var(--text);
+  background: var(--ink);
+}
+.market-tab.is-active .market-tab-count {
+  color: var(--amber);
+}
+/* Punto: el grupo trae algo nuevo de este cliente. */
+.market-tab-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--cyan);
+  border: 2px solid var(--ink);
 }
 .new-tag {
   font-size: 0.68rem;

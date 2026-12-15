@@ -299,6 +299,9 @@ function shortName(t: TechId): string {
   return TECH[t].name.replace(/ \(opción de [^)]+\)$/, '').replace(new RegExp(`^${parent} `), '')
 }
 
+/** Hasta esta cantidad de cosas a la venta, las filas del mercado van abiertas. */
+const MARKET_OPEN_MAX = 3
+
 function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef }) {
   const buy = useGame((s) => s.buy)
   const fresh: TechId[] = [...level.unlocks, ...level.decoys]
@@ -310,6 +313,14 @@ function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef 
         TECH[a].price - TECH[b].price ||
         TECH[a].name.localeCompare(TECH[b].name),
     )
+  const groups = marketGroups(items)
+  const [tab, setTab] = useState<string | null>(null)
+  const [open, setOpen] = useState<TechId | null>(null)
+  // La pestaña elegida, o la del primer «Nuevo», o la primera; si se vació, la primera.
+  const firstFresh = groups.find((g) => g.items.some((t) => fresh.includes(t)))
+  const active = groups.find((g) => g.key === tab) ?? firstFresh ?? groups[0]
+  const allOpen = items.length <= MARKET_OPEN_MAX
+
   return (
     <section className="market">
       <div className="panel-title">Mercado</div>
@@ -317,37 +328,115 @@ function Market({ campaign, level }: { campaign: CampaignState; level: LevelDef 
         Tienes <span className="num gold">{fmtMoney(campaign.money)}</span>. Lo que aprendes queda
         para siempre.
       </p>
-      {items.length === 0 ? (
+      {!active ? (
         <p className="small muted">No hay nada nuevo por ahora.</p>
+      ) : allOpen ? (
+        // Pocas cosas a la venta: todos los grupos seguidos, abiertos y sin pestañas.
+        groups.map((g) => (
+          <MarketPanel
+            key={g.key}
+            group={g}
+            campaign={campaign}
+            fresh={fresh}
+            allOpen
+            open={open}
+            setOpen={setOpen}
+            onBuy={buy}
+            labelledBy={undefined}
+          />
+        ))
       ) : (
-        marketGroups(items).map((g) => {
-          const missing = g.parent && !campaign.owned.includes(SERVICES[g.parent].tech)
-          return (
-            <div key={g.key} className="market-group">
-              <h4 className="market-group-title">
-                {g.title}
-                {missing && g.parent && (
-                  <span className="muted"> · requiere {SERVICES[g.parent].name}</span>
-                )}
-              </h4>
-              <div className="tech-list">
-                {g.items.map((t) => (
-                  <TechItem
-                    key={t}
-                    tech={t}
-                    {...(g.parent ? { label: shortName(t) } : {})}
-                    parentNoted={!!missing}
-                    isNew={fresh.includes(t)}
-                    blocker={buyBlocker(campaign, t)}
-                    onBuy={() => buy(t)}
-                  />
-                ))}
-              </div>
+        <>
+          {groups.length > 1 && (
+            <div className="market-tabs" role="tablist" aria-label="Grupos del mercado">
+              {groups.map((g) => (
+                <button
+                  key={g.key}
+                  type="button"
+                  role="tab"
+                  id={`market-tab-${g.key}`}
+                  aria-selected={g.key === active.key}
+                  aria-controls="market-panel"
+                  className={`market-tab ${g.key === active.key ? 'is-active' : ''}`}
+                  onClick={() => setTab(g.key)}
+                >
+                  {g.parent ? SERVICES[g.parent].name : g.title}
+                  <span className="market-tab-count num">{g.items.length}</span>
+                  {g.items.some((t) => fresh.includes(t)) && (
+                    <span className="market-tab-dot" aria-label="con novedades" />
+                  )}
+                </button>
+              ))}
             </div>
-          )
-        })
+          )}
+          <MarketPanel
+            key={active.key}
+            group={active}
+            campaign={campaign}
+            fresh={fresh}
+            allOpen={allOpen}
+            open={open}
+            setOpen={setOpen}
+            onBuy={buy}
+            labelledBy={groups.length > 1 ? `market-tab-${active.key}` : undefined}
+          />
+        </>
       )}
     </section>
+  )
+}
+
+function MarketPanel({
+  group,
+  campaign,
+  fresh,
+  allOpen,
+  open,
+  setOpen,
+  onBuy,
+  labelledBy,
+}: {
+  group: ReturnType<typeof marketGroups>[number]
+  campaign: CampaignState
+  fresh: TechId[]
+  allOpen: boolean
+  open: TechId | null
+  setOpen: (t: TechId | null) => void
+  onBuy: (t: TechId) => void
+  labelledBy: string | undefined
+}) {
+  const missing = group.parent && !campaign.owned.includes(SERVICES[group.parent].tech)
+  return (
+    <div
+      className="market-group"
+      {...(labelledBy
+        ? { id: 'market-panel', role: 'tabpanel', 'aria-labelledby': labelledBy }
+        : {})}
+    >
+      {(group.parent || !labelledBy) && (
+        <h4 className="market-group-title">
+          {group.parent ? `Tamaños y opciones de ${SERVICES[group.parent].name}` : group.title}
+          {missing && group.parent && (
+            <span className="muted"> · requiere {SERVICES[group.parent].name}</span>
+          )}
+        </h4>
+      )}
+      <div className="tech-list">
+        {group.items.map((t) => (
+          <TechItem
+            key={t}
+            tech={t}
+            {...(group.parent ? { label: shortName(t) } : {})}
+            parentNoted={!!missing}
+            isNew={fresh.includes(t)}
+            blocker={buyBlocker(campaign, t)}
+            onBuy={() => onBuy(t)}
+            expanded={allOpen || open === t}
+            {...(allOpen ? {} : { onToggle: () => setOpen(open === t ? null : t) })}
+          />
+        ))}
+      </div>
+    </div>
   )
 }
 
