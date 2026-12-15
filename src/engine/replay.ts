@@ -30,6 +30,10 @@ function apply(state: CampaignState, action: FreeAction): CampaignState {
       return runDay(state)
     case 'next':
       return startFreeClient(state)
+    case 'quit':
+      return state.free && !state.free.over
+        ? { ...state, free: { ...state.free, over: true } }
+        : state
   }
 }
 
@@ -109,7 +113,8 @@ export function parseFreeActions(input: unknown, max = 5000): FreeAction[] | nul
       (x.t === 'update' && isUid(x.uid) && isSpec(x.spec)) ||
       ((x.t === 'remove' || x.t === 'replace') && isUid(x.uid)) ||
       x.t === 'day' ||
-      x.t === 'next'
+      x.t === 'next' ||
+      x.t === 'quit'
     if (!ok) return null
   }
   return input as FreeAction[]

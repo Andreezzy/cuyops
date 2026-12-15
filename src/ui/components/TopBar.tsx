@@ -4,7 +4,9 @@ import { levelOf } from '../../engine/campaign.ts'
 import type { CampaignState, ServiceId } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { fmtInt, fmtMoney } from '../format.ts'
+import { useState } from 'react'
 import { AccountBadge } from './AccountBadge.tsx'
+import { NewRunDialog } from './NewRunDialog.tsx'
 import { SoundToggles } from './PxToggle.tsx'
 import { Sprite } from './Sprite.tsx'
 
@@ -13,6 +15,7 @@ const ALL_SERVICES = Object.keys(SERVICES) as ServiceId[]
 export function TopBar({ campaign }: { campaign: CampaignState }) {
   const { leave, toTitle, onMap, mapView, setMapView, endOpen, mode } = useGame()
   const free = mode === 'libre'
+  const [confirmNew, setConfirmNew] = useState(false)
   const play = campaign.play
   // El modo libre no tiene mapa: la navegación va siempre a la vista y «Cliente» vuelve al nivel.
   const inLevel = free ? !!play && mapView === 'mapa' : !!play && !onMap && !endOpen
@@ -84,6 +87,11 @@ export function TopBar({ campaign }: { campaign: CampaignState }) {
         </nav>
       )}
       <div className="topbar-actions">
+        {free && play && (
+          <button type="button" className="btn btn-mini" onClick={() => setConfirmNew(true)}>
+            Nueva partida
+          </button>
+        )}
         <SoundToggles />
         {inLevel && !free && (
           <button type="button" className="btn btn-mini" onClick={leave}>
@@ -92,6 +100,7 @@ export function TopBar({ campaign }: { campaign: CampaignState }) {
         )}
         <AccountBadge compact />
       </div>
+      {confirmNew && <NewRunDialog onClose={() => setConfirmNew(false)} />}
     </header>
   )
 }

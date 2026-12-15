@@ -215,6 +215,8 @@ export type FreeAction =
   | { t: 'replace'; uid: string }
   | { t: 'day' }
   | { t: 'next' }
+  /** El jugador deja la partida: termina con el puntaje que tiene. */
+  | { t: 'quit' }
 
 /** Configuración de una carta al colocarla o cambiarla. */
 export interface NodeSpec {

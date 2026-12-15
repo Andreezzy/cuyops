@@ -5,6 +5,7 @@ import { LEVELS } from '../../content/levels.ts'
 import { randomSeed, useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
 import { AccountBadge } from '../components/AccountBadge.tsx'
+import { NewRunDialog } from '../components/NewRunDialog.tsx'
 import { LeaderboardDialog } from '../components/OnlineDialogs.tsx'
 import { PxToggle, SoundToggles } from '../components/PxToggle.tsx'
 import { Cuy } from '../components/Sprite.tsx'
@@ -38,6 +39,7 @@ export function TitleScreen() {
   const { campaign, free, freeBest, newGame, resume, startFree } = useGame()
   const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
   const [leaderboard, setLeaderboard] = useState(false)
+  const [confirmNew, setConfirmNew] = useState(false)
 
   const done = campaign ? Object.keys(campaign.stars).length : 0
   const stars = campaign ? Object.values(campaign.stars).reduce((s, n) => s + n, 0) : 0
@@ -129,6 +131,15 @@ export function TitleScreen() {
                   Tabla de líderes
                 </button>
               )}
+              {run && (
+                <button
+                  type="button"
+                  className="btn btn-small btn-outline"
+                  onClick={() => setConfirmNew(true)}
+                >
+                  Nueva partida
+                </button>
+              )}
             </div>
           </div>
         </section>
@@ -154,6 +165,7 @@ export function TitleScreen() {
       </div>
 
       {leaderboard && <LeaderboardDialog onClose={() => setLeaderboard(false)} />}
+      {confirmNew && <NewRunDialog onClose={() => setConfirmNew(false)} />}
 
       <p className="disclaimer">
         No es un producto oficial de AWS · Costos y capacidades simplificados, no son los reales ·

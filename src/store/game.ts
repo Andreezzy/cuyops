@@ -1,7 +1,9 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import * as engine from '../engine/campaign.ts'
+import { saveRun } from '../api/client.ts'
 import { applyFreeAction } from '../engine/replay.ts'
+import { useSession } from './session.ts'
 import type { CampaignState, DayResult, FreeAction, ServiceId, TechId } from '../engine/types.ts'
 
 export type MapView = 'mapa' | 'libro' | 'tienda'
@@ -77,6 +79,11 @@ interface GameStore {
   startFree: () => void
   /** Modo libre: partida nueva (la anterior se descarta). */
   newFreeRun: () => void
+  /**
+   * Modo libre: deja la partida en curso y empieza otra. Con sesión iniciada, la que se deja se
+   * envía igual a la tabla de líderes (termina con el puntaje que tenía).
+   */
+  restartFreeRun: () => void
   /** Modo libre: llega el siguiente cliente. */
   nextClient: () => void
   toTitle: () => void
@@ -187,6 +194,17 @@ export const useGame = create<GameStore>()(
             shopFocus: null,
             endOpen: false,
           }),
+        restartFreeRun: () => {
+          const run = get().free
+          if (run?.free && !run.free.over) {
+            const ended = applyFreeAction(run, { t: 'quit' })
+            const best = betterRun(ended, get().freeBest)
+            if (best) set({ freeBest: best })
+            if (ended.free && ended.free.score > 0 && useSession.getState().profile)
+              void saveRun(ended.seed, ended.free.actions, ended.free.score)
+          }
+          get().newFreeRun()
+        },
         nextClient: () => {
           record({ t: 'next' })
           set({ report: null, briefOpen: true, mapView: 'mapa', bookFocus: null })

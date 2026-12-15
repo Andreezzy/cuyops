@@ -722,6 +722,16 @@ main {
 .title-under-modes > div {
   display: flex;
   justify-content: center;
+  gap: 8px;
+}
+.confirm-dialog {
+  width: min(480px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.confirm-body p {
+  margin: 0 0 6px;
 }
 @media (max-width: 860px) {
   .title-under-modes {
