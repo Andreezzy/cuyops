@@ -1,6 +1,7 @@
 // Cliente de la API del juego (HTTP API + Lambdas). Sin VITE_API_URL, o sin conexión, el juego
 // funciona igual: la tabla de líderes y la campaña en la nube simplemente no aparecen.
 import type { CampaignState, FreeAction } from '../engine/types.ts'
+import type { FreeBest } from '../store/game.ts'
 import { useSession } from '../store/session.ts'
 
 const API = import.meta.env.VITE_API_URL ?? ''
@@ -49,12 +50,19 @@ export function saveRun(seed: string, actions: FreeAction[], score: number) {
   })
 }
 
+/** Lo que se guarda en la nube: la campaña, la partida libre en curso y el récord del modo libre. */
+export interface CloudSave {
+  campaign: CampaignState | null
+  free: CampaignState | null
+  freeBest: FreeBest | null
+}
+
 /**
- * Campaña guardada en la nube. Distingue «no hay» de «falló»: si falla no se debe subir la del
- * navegador, porque podría pisar una campaña más avanzada.
+ * Lo guardado en la nube. Distingue «no hay» de «falló»: si falla no se debe subir lo del
+ * navegador, porque podría pisar un avance mayor.
  */
-export async function loadCloudCampaign(): Promise<
-  { status: 'ok'; campaign: CampaignState } | { status: 'none' } | { status: 'error' }
+export async function loadCloudSave(): Promise<
+  { status: 'ok'; save: CloudSave } | { status: 'none' } | { status: 'error' }
 > {
   const token = await useSession.getState().idToken()
   if (!apiEnabled || !token) return { status: 'error' }
@@ -62,17 +70,17 @@ export async function loadCloudCampaign(): Promise<
     const res = await fetch(`${API}/progress`, { headers: { authorization: `Bearer ${token}` } })
     if (res.status === 404) return { status: 'none' }
     if (!res.ok) return { status: 'error' }
-    const data = (await res.json()) as { campaign: CampaignState }
-    return { status: 'ok', campaign: data.campaign }
+    const data = (await res.json()) as { save: CloudSave }
+    return { status: 'ok', save: data.save }
   } catch {
     return { status: 'error' }
   }
 }
 
-export async function saveCloudCampaign(campaign: CampaignState): Promise<boolean> {
+export async function saveCloudSave(save: CloudSave): Promise<boolean> {
   const data = await call<{ saved: boolean }>('/progress', {
     method: 'PUT',
-    body: JSON.stringify({ campaign }),
+    body: JSON.stringify({ save }),
   })
   return data?.saved ?? false
 }

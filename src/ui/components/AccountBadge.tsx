@@ -31,7 +31,7 @@ export function AccountBadge({ compact = false }: { compact?: boolean }) {
             {!profile
               ? 'Tu avance queda solo en este navegador'
               : cloud === 'synced'
-                ? 'Campaña guardada en la nube'
+                ? 'Avance guardado en la nube'
                 : cloud === 'loading'
                   ? 'Sincronizando…'
                   : cloud === 'error'

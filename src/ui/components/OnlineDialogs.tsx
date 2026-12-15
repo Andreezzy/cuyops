@@ -1,9 +1,8 @@
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { getLeaderboard, type LeaderboardRow } from '../../api/client.ts'
+import { getLeaderboard, type CloudSave, type LeaderboardRow } from '../../api/client.ts'
 import { LEVELS } from '../../content/levels.ts'
-import type { CampaignState } from '../../engine/types.ts'
-import { useCloud } from '../../store/cloud.ts'
+import { localSave, useCloud } from '../../store/cloud.ts'
 import { useGame } from '../../store/game.ts'
 import { useSession } from '../../store/session.ts'
 import { focusOnMount } from '../focus.ts'
@@ -75,17 +74,29 @@ export function LeaderboardDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-function summary(c: CampaignState) {
-  const stars = Object.values(c.stars).reduce((s, n) => s + n, 0)
-  return `${Object.keys(c.stars).length} de ${LEVELS.length} clientes · ${stars} ★ · ${fmtMoney(c.money)}`
+function summary(save: CloudSave): string[] {
+  const c = save.campaign
+  const run = save.free?.free
+  const stars = c ? Object.values(c.stars).reduce((s, n) => s + n, 0) : 0
+  return [
+    c
+      ? `Campaña: ${Object.keys(c.stars).length} de ${LEVELS.length} clientes · ${stars} ★ · ${fmtMoney(c.money)}`
+      : 'Campaña: sin empezar',
+    run && !run.over
+      ? `Modo libre: cliente ${run.completed + 1} · ${fmtInt(run.score)} puntos`
+      : 'Modo libre: sin partida en curso',
+    save.freeBest ? `Récord: ${fmtInt(save.freeBest.score)} puntos` : 'Récord: sin récord',
+  ]
 }
 
-/** La campaña de la nube y la del navegador son distintas: el jugador elige cuál conservar. */
+/** Lo de la nube y lo del navegador son distintos: el jugador elige qué conservar. */
 export function CloudConflictDialog() {
   const cloud = useCloud((s) => s.conflict)
   const resolve = useCloud((s) => s.resolve)
-  const local = useGame((s) => s.campaign)
-  if (!cloud || !local) return null
+  // Se vuelve a leer al cambiar el juego, para mostrar lo del navegador al día.
+  useGame((s) => s.campaign)
+  if (!cloud) return null
+  const local = localSave()
   return (
     <div className="overlay" role="presentation">
       <motion.div
@@ -97,26 +108,38 @@ export function CloudConflictDialog() {
         animate={{ opacity: 1, y: 0 }}
       >
         <h2 id="cloud-conflict-title" className="px-title">
-          Tienes dos campañas
+          Tienes dos avances distintos
         </h2>
         <p>
-          La campaña guardada en tu cuenta no es igual a la de este navegador. Elige cuál seguir: la
-          otra se reemplaza.
+          Lo guardado en tu cuenta no es igual a lo de este navegador. Elige cuál seguir: el otro se
+          reemplaza.
         </p>
         <div className="cloud-choices">
-          <button
-            type="button"
-            className="mode-card is-primary"
-            onClick={() => resolve('cloud')}
-            ref={focusOnMount}
-          >
-            <span className="mode-title">En tu cuenta</span>
-            <span className="mode-desc">{summary(cloud)}</span>
-          </button>
-          <button type="button" className="mode-card" onClick={() => resolve('local')}>
-            <span className="mode-title">En este navegador</span>
-            <span className="mode-desc">{summary(local)}</span>
-          </button>
+          {(
+            [
+              ['cloud', 'En tu cuenta', cloud, true],
+              ['local', 'En este navegador', local, false],
+            ] as const
+          ).map(([key, title, save, primary]) => (
+            <article key={key} className={`mode-card ${primary ? 'is-primary' : ''}`}>
+              <h3 className="mode-title">{title}</h3>
+              {summary(save).map((line) => (
+                <p key={line} className="mode-desc">
+                  {line}
+                </p>
+              ))}
+              <div className="mode-actions">
+                <button
+                  type="button"
+                  className="mode-cta"
+                  onClick={() => resolve(key)}
+                  {...(primary ? { ref: focusOnMount } : {})}
+                >
+                  Seguir con este
+                </button>
+              </div>
+            </article>
+          ))}
         </div>
       </motion.div>
     </div>

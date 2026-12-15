@@ -87,73 +87,72 @@ export function TitleScreen() {
 
         <section className="title-modes" aria-label="Elige cómo jugar">
           <div className="mode-cards">
-            <button
-              type="button"
-              className="mode-card is-primary"
-              onClick={() => {
-                if (campaign) resume()
-                else {
-                  resetTips()
-                  newGame(randomSeed())
-                }
-              }}
-            >
-              <span className="mode-title">Campaña</span>
-              <span className="mode-desc">
-                Clientes en orden: cada uno te enseña algo nuevo de AWS.
-              </span>
-              <span className="mode-foot">
-                <span className="mode-status">{campaignStatus}</span>
-                <span className="mode-cta">{campaign ? 'Continuar' : 'Empezar'}</span>
-              </span>
-            </button>
-            <button type="button" className="mode-card" onClick={startFree}>
-              <span className="mode-title">Modo libre</span>
-              <span className="mode-desc">
+            {/* Cada modo es una caja con su estado y sus acciones: la principal y las secundarias. */}
+            <article className="mode-card is-primary" aria-labelledby="mode-campaign">
+              <h2 className="mode-title" id="mode-campaign">
+                Campaña
+              </h2>
+              <p className="mode-desc">Clientes en orden: cada uno te enseña algo nuevo de AWS.</p>
+              <p className="mode-status">{campaignStatus}</p>
+              <div className="mode-actions">
+                <button
+                  type="button"
+                  className="mode-cta"
+                  onClick={() => {
+                    if (campaign) resume()
+                    else {
+                      resetTips()
+                      newGame(randomSeed())
+                    }
+                  }}
+                >
+                  {campaign ? 'Continuar' : 'Empezar'}
+                </button>
+                {campaign && (
+                  <button
+                    type="button"
+                    className="mode-secondary"
+                    onClick={() => setConfirmCampaign(true)}
+                  >
+                    Nueva campaña
+                  </button>
+                )}
+              </div>
+            </article>
+            <article className="mode-card" aria-labelledby="mode-free">
+              <h2 className="mode-title" id="mode-free">
+                Modo libre
+              </h2>
+              <p className="mode-desc">
                 Clientes al azar, cada uno más exigente, hasta que se te vaya uno.
-              </span>
-              <span className="mode-foot">
-                <span className="mode-status">{freeStatus}</span>
-                <span className="mode-cta">{run ? 'Continuar' : 'Jugar'}</span>
-              </span>
-            </button>
+              </p>
+              <p className="mode-status">{freeStatus}</p>
+              <div className="mode-actions">
+                <button type="button" className="mode-cta" onClick={startFree}>
+                  {run ? 'Continuar' : 'Jugar'}
+                </button>
+                {run && (
+                  <button
+                    type="button"
+                    className="mode-secondary"
+                    onClick={() => setConfirmNew(true)}
+                  >
+                    Nueva partida
+                  </button>
+                )}
+                {apiEnabled && (
+                  <button
+                    type="button"
+                    className="mode-secondary"
+                    onClick={() => setLeaderboard(true)}
+                  >
+                    Tabla de líderes
+                  </button>
+                )}
+              </div>
+            </article>
           </div>
-          {/* Cada cosa debajo de su modo: la sugerencia bajo Campaña, la tabla bajo Modo libre. */}
-          <div className="title-under-modes">
-            <div>
-              {campaign ? (
-                <button
-                  type="button"
-                  className="btn btn-small btn-outline"
-                  onClick={() => setConfirmCampaign(true)}
-                >
-                  Nueva campaña
-                </button>
-              ) : (
-                <p className="title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>
-              )}
-            </div>
-            <div>
-              {apiEnabled && (
-                <button
-                  type="button"
-                  className="btn btn-small btn-outline"
-                  onClick={() => setLeaderboard(true)}
-                >
-                  Tabla de líderes
-                </button>
-              )}
-              {run && (
-                <button
-                  type="button"
-                  className="btn btn-small btn-outline"
-                  onClick={() => setConfirmNew(true)}
-                >
-                  Nueva partida
-                </button>
-              )}
-            </div>
-          </div>
+          {!campaign && <p className="title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>}
         </section>
 
         <section className="title-how" aria-labelledby="title-how-heading">

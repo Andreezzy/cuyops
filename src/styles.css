@@ -713,17 +713,6 @@ main {
   background: var(--amber);
   color: var(--ink);
 }
-/* Debajo de los modos, en sus mismas columnas: la sugerencia y la tabla de líderes. */
-.title-under-modes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 360px));
-  gap: var(--space-l, 16px);
-}
-.title-under-modes > div {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
 .confirm-dialog {
   width: min(480px, 100%);
   display: flex;
@@ -732,11 +721,6 @@ main {
 }
 .confirm-body p {
   margin: 0 0 6px;
-}
-@media (max-width: 860px) {
-  .title-under-modes {
-    grid-template-columns: minmax(0, 420px);
-  }
 }
 .leaderboard,
 .cloud-conflict {
@@ -986,13 +970,11 @@ main {
 }
 .mode-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 360px));
+  grid-template-columns: repeat(2, minmax(0, 440px));
   gap: var(--space-l);
 }
+/* Caja de un modo: título, descripción, estado y acciones. La acción principal es el botón relleno. */
 .mode-card {
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -1003,23 +985,12 @@ main {
   box-shadow:
     inset 0 3px 0 rgba(255, 255, 255, 0.08),
     0 6px 0 var(--ink);
-  transition:
-    transform 0.15s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.mode-card:hover {
-  transform: translateY(-3px);
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.08),
-    0 9px 0 var(--ink);
-}
-.mode-card:active {
-  transform: translateY(3px);
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.08),
-    0 3px 0 var(--ink);
+.mode-card p {
+  margin: 0;
 }
 .mode-title {
+  margin: 0;
   font-family: var(--font);
   font-size: 1.35rem;
   text-transform: uppercase;
@@ -1029,30 +1000,59 @@ main {
 .mode-desc {
   font-size: 0.95rem;
   line-height: 1.3;
-  color: var(--text);
-}
-.mode-foot {
-  margin-top: var(--space-s);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-m);
 }
 .mode-status {
+  margin-top: var(--space-xs);
   font-family: var(--num);
   font-size: 1rem;
   color: var(--muted);
 }
+.mode-actions {
+  margin-top: var(--space-s);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+}
+.mode-cta,
+.mode-secondary {
+  font: inherit;
+  cursor: pointer;
+  border: 2px solid var(--ink);
+  transition:
+    transform 0.12s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
 .mode-cta {
   font-family: var(--font);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   text-transform: uppercase;
-  padding: var(--space-xs) var(--space-m);
+  padding: var(--space-s) var(--space-l);
   color: var(--ink);
   background: var(--amber);
-  border: 2px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
 }
-/* La campaña es el camino recomendado: tarjeta dorada. */
+.mode-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
+}
+.mode-cta:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+/* Acciones secundarias: con borde, sin relleno, para que la principal siga mandando. */
+.mode-secondary {
+  font-size: 0.85rem;
+  padding: 6px 10px;
+  color: var(--amber);
+  background: transparent;
+  border-color: var(--amber);
+}
+.mode-secondary:hover {
+  color: var(--ink);
+  background: var(--amber);
+}
+/* La campaña es el camino recomendado: caja dorada. */
 .mode-card.is-primary {
   color: var(--ink);
   background: var(--amber);
@@ -1060,19 +1060,21 @@ main {
     inset 0 3px 0 rgba(255, 255, 255, 0.35),
     0 6px 0 var(--ink);
 }
-.mode-card.is-primary:hover {
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.35),
-    0 9px 0 var(--ink);
-}
-.mode-card.is-primary .mode-title,
-.mode-card.is-primary .mode-desc {
+.mode-card.is-primary .mode-title {
   color: var(--ink);
 }
 .mode-card.is-primary .mode-status {
   color: #5a3a0c;
 }
 .mode-card.is-primary .mode-cta {
+  color: var(--amber);
+  background: var(--ink);
+}
+.mode-card.is-primary .mode-secondary {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.mode-card.is-primary .mode-secondary:hover {
   color: var(--amber);
   background: var(--ink);
 }

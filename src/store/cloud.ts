@@ -1,9 +1,8 @@
-// Campaña en la nube: al iniciar sesión se trae la guardada y, desde ahí, cada cambio de la campaña
-// se sube con unos segundos de espera. Si la del navegador y la de la nube son distintas, se le
-// pregunta al jugador cuál conservar. No se guarda en el navegador (es estado de la sesión).
+// Avance en la nube: al iniciar sesión se trae lo guardado (campaña, partida libre en curso y récord)
+// y, desde ahí, cada cambio se sube con unos segundos de espera. Si lo del navegador y lo de la nube
+// son distintos, se le pregunta al jugador cuál conservar. No se guarda en el navegador.
 import { create } from 'zustand'
-import { apiEnabled, loadCloudCampaign, saveCloudCampaign } from '../api/client.ts'
-import type { CampaignState } from '../engine/types.ts'
+import { apiEnabled, loadCloudSave, saveCloudSave, type CloudSave } from '../api/client.ts'
 import { useGame } from './game.ts'
 import { useSession } from './session.ts'
 
@@ -11,10 +10,18 @@ type CloudStatus = 'off' | 'loading' | 'synced' | 'error'
 
 interface CloudStore {
   status: CloudStatus
-  /** Campaña de la nube distinta de la del navegador: espera que el jugador elija. */
-  conflict: CampaignState | null
+  /** Lo de la nube, distinto de lo del navegador: espera que el jugador elija. */
+  conflict: CloudSave | null
   resolve: (keep: 'cloud' | 'local') => void
 }
+
+/** Lo que el navegador tiene ahora. */
+export function localSave(): CloudSave {
+  const { campaign, free, freeBest } = useGame.getState()
+  return { campaign, free, freeBest }
+}
+
+const isEmpty = (s: CloudSave) => !s.campaign && !s.free && !s.freeBest
 
 export const useCloud = create<CloudStore>()((set, get) => ({
   status: 'off',
@@ -22,10 +29,9 @@ export const useCloud = create<CloudStore>()((set, get) => ({
   resolve: (keep) => {
     const cloud = get().conflict
     if (!cloud) return
-    if (keep === 'cloud') useGame.setState({ campaign: cloud })
+    if (keep === 'cloud') useGame.setState({ ...cloud })
     set({ conflict: null, status: 'synced' })
-    const local = useGame.getState().campaign
-    if (local) void saveCloudCampaign(local)
+    void saveCloudSave(localSave())
   },
 }))
 
@@ -34,24 +40,24 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined
 /** Primera sincronización después de iniciar sesión. */
 async function syncOnLogin() {
   useCloud.setState({ status: 'loading' })
-  const result = await loadCloudCampaign()
-  const local = useGame.getState().campaign
+  const result = await loadCloudSave()
+  const local = localSave()
   if (result.status === 'error') {
     useCloud.setState({ status: 'error' })
     return
   }
   if (result.status === 'none') {
-    if (local) await saveCloudCampaign(local)
+    if (!isEmpty(local)) await saveCloudSave(local)
     useCloud.setState({ status: 'synced' })
     return
   }
-  if (!local) {
-    useGame.setState({ campaign: result.campaign })
+  if (isEmpty(local)) {
+    useGame.setState({ ...result.save })
     useCloud.setState({ status: 'synced' })
-  } else if (JSON.stringify(local) === JSON.stringify(result.campaign)) {
+  } else if (JSON.stringify(local) === JSON.stringify(result.save)) {
     useCloud.setState({ status: 'synced' })
   } else {
-    useCloud.setState({ conflict: result.campaign })
+    useCloud.setState({ conflict: result.save })
   }
 }
 
@@ -64,10 +70,9 @@ export function startCloudSync() {
     if (!s.profile && prev.profile) useCloud.setState({ status: 'off', conflict: null })
   })
   useGame.subscribe((s, prev) => {
-    if (s.campaign === prev.campaign || !s.campaign) return
+    if (s.campaign === prev.campaign && s.free === prev.free && s.freeBest === prev.freeBest) return
     if (useCloud.getState().status !== 'synced') return
     clearTimeout(saveTimer)
-    const campaign = s.campaign
-    saveTimer = setTimeout(() => void saveCloudCampaign(campaign), 2500)
+    saveTimer = setTimeout(() => void saveCloudSave(localSave()), 2500)
   })
 }
