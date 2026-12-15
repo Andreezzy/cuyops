@@ -65,7 +65,18 @@ export function TitleScreen() {
           <PxToggle on={tips} label="Consejos del cuy" onToggle={() => setTips(!tips)} />
           <SoundToggles />
         </div>
-        <AccountBadge />
+        <div className="title-utility-right">
+          {apiEnabled && (
+            <button
+              type="button"
+              className="btn btn-small btn-outline"
+              onClick={() => setLeaderboard(true)}
+            >
+              Tabla de líderes
+            </button>
+          )}
+          <AccountBadge />
+        </div>
       </header>
 
       <div className="title-center">
@@ -88,7 +99,7 @@ export function TitleScreen() {
         <section className="title-modes" aria-label="Elige cómo jugar">
           <div className="mode-cards">
             {/* Cada modo es una caja con su estado y sus acciones: la principal y las secundarias. */}
-            <article className="mode-card is-primary" aria-labelledby="mode-campaign">
+            <article className="mode-card is-recommended" aria-labelledby="mode-campaign">
               <h2 className="mode-title" id="mode-campaign">
                 Campaña
               </h2>
@@ -97,7 +108,7 @@ export function TitleScreen() {
               <div className="mode-actions">
                 <button
                   type="button"
-                  className="mode-cta"
+                  className="btn btn-primary"
                   onClick={() => {
                     if (campaign) resume()
                     else {
@@ -111,7 +122,7 @@ export function TitleScreen() {
                 {campaign && (
                   <button
                     type="button"
-                    className="mode-secondary"
+                    className="btn btn-outline"
                     onClick={() => setConfirmCampaign(true)}
                   >
                     Nueva campaña
@@ -128,25 +139,16 @@ export function TitleScreen() {
               </p>
               <p className="mode-status">{freeStatus}</p>
               <div className="mode-actions">
-                <button type="button" className="mode-cta" onClick={startFree}>
+                <button type="button" className="btn btn-primary" onClick={startFree}>
                   {run ? 'Continuar' : 'Jugar'}
                 </button>
                 {run && (
                   <button
                     type="button"
-                    className="mode-secondary"
+                    className="btn btn-outline"
                     onClick={() => setConfirmNew(true)}
                   >
                     Nueva partida
-                  </button>
-                )}
-                {apiEnabled && (
-                  <button
-                    type="button"
-                    className="mode-secondary"
-                    onClick={() => setLeaderboard(true)}
-                  >
-                    Tabla de líderes
                   </button>
                 )}
               </div>

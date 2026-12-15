@@ -121,7 +121,7 @@ export function CloudConflictDialog() {
               ['local', 'En este navegador', local, false],
             ] as const
           ).map(([key, title, save, primary]) => (
-            <article key={key} className={`mode-card ${primary ? 'is-primary' : ''}`}>
+            <article key={key} className="mode-card">
               <h3 className="mode-title">{title}</h3>
               {summary(save).map((line) => (
                 <p key={line} className="mode-desc">
@@ -131,7 +131,7 @@ export function CloudConflictDialog() {
               <div className="mode-actions">
                 <button
                   type="button"
-                  className="mode-cta"
+                  className="btn btn-outline"
                   onClick={() => resolve(key)}
                   {...(primary ? { ref: focusOnMount } : {})}
                 >
