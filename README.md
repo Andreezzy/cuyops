@@ -38,21 +38,9 @@ Los costos y las capacidades del juego son relativos y simplificados: sirven par
 
 El juego corre entero en el navegador: el motor de reglas es TypeScript puro y no necesita servidor. Sin conexión, o sin cuenta, se juega igual. AWS agrega lo que el navegador no puede hacer solo: publicarlo con HTTPS, cuentas de usuario, una tabla de líderes que no se puede falsificar y el avance guardado en la nube.
 
-```mermaid
-flowchart LR
-  user([Navegador<br/>React + motor del juego])
-  cf[CloudFront] --> s3[(S3 privado)]
-  cognito[Cognito]
-  apigw[API Gateway<br/>HTTP API]
-  ddb[(DynamoDB)]
+![Diagrama de arquitectura de CuyOps en AWS](docs/img/arquitectura.png)
 
-  user -->|HTTPS| cf
-  user -->|inicia sesión| cognito
-  user -->|token de Cognito| apigw
-  apigw --> save[Lambda<br/>guardar partida] --> ddb
-  apigw --> rank[Lambda<br/>tabla de líderes] --> ddb
-  apigw --> prog[Lambda<br/>avance en la nube] --> ddb
-```
+El diagrama se genera con código, con los íconos oficiales de AWS: `docs/diagramas/arquitectura.py`.
 
 | Servicio | Para qué lo usamos |
 |---|---|
@@ -69,7 +57,7 @@ La parte que más nos gusta es cómo se valida la tabla de líderes. En el modo 
 
 Todo es serverless: se paga por uso y, sin jugadores, el costo es casi cero. Con el tráfico del demo calculamos menos de 2 dólares al mes. Es la misma lección de elasticidad que enseña uno de los clientes del juego, aplicada a nuestra propia infraestructura.
 
-Lo siguiente es un mentor con Amazon Bedrock que explique el reporte de los días que salen mal. El detalle de la arquitectura, con los costos y lo que todavía falta, está en [docs/arquitectura.md](docs/arquitectura.md).
+El detalle de la arquitectura, con los flujos, los datos y los costos, está en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Cómo está hecho
 

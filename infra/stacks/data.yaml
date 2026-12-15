@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
   CuyOps / data. Una tabla de DynamoDB (bajo demanda) para la tabla de líderes, la mejor partida
-  de cada jugador, su campaña guardada y, más adelante, la caché del mentor.
+  de cada jugador y su avance guardado.
 
 Resources:
   GameTable:
@@ -21,7 +21,7 @@ Resources:
           KeyType: HASH
         - AttributeName: sk
           KeyType: RANGE
-      # Los ítems con el atributo ttl (por ejemplo, la caché del mentor) vencen solos.
+      # Los ítems con el atributo ttl vencen solos.
       TimeToLiveSpecification:
         AttributeName: ttl
         Enabled: true
