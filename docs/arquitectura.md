@@ -55,7 +55,7 @@ Alrededor de todo: **CloudFormation** (plantilla SAM), **IAM** (un rol mínimo p
 | **API Gateway (HTTP API)** | Puerta de entrada de la API | Valida el token de Cognito y limita las solicitudes por ruta; más barato que REST API |
 | **Lambda** (Node.js, TypeScript) | La lógica del servidor | Reutiliza el motor del juego (`src/engine`) para validar partidas: el mismo código en el navegador y en la nube |
 | **DynamoDB** (bajo demanda) | Tabla de líderes, campaña de cada usuario y caché del mentor | Una sola tabla, pago por uso, 25 GB gratis |
-| **Bedrock** (API Converse) | Mentor que explica el reporte del día | Modelo chico configurable por variable de entorno (Amazon Nova o Claude Haiku), con respaldo estático |
+| **Bedrock** (API Converse) | Mentor que explica el reporte del día | Amazon Nova 2 Lite (perfil de inferencia `us.amazon.nova-2-lite-v1:0`), configurable por variable de entorno, con respaldo estático |
 | **CloudFormation** (plantilla SAM) | Toda la infraestructura como código | Un `template.yaml` versionado en el repositorio; SAM compila las Lambdas en TypeScript con esbuild |
 | **IAM** | Permisos | Cada Lambda solo puede lo suyo (por ejemplo, solo el mentor invoca Bedrock) |
 | **CloudWatch** | Logs y métricas de las Lambdas y de la API | Viene integrado |
@@ -83,7 +83,7 @@ Botón «Iniciar sesión» a la derecha del todo en la barra de arriba. Lleva a 
 ### Mentor
 1. En los días amarillos o rojos, el reporte muestra «Pregúntale al mentor».
 2. El navegador envía `POST /mentor` con el resultado del día: bloques, cuello de botella, sorpresa, tablero, factura y las notas del motor.
-3. La Lambda arma el mensaje con reglas fijas: explicar en 3 o 4 frases qué pasó y qué pilar de Well-Architected entra en juego, sin salirse de la lección real del evento y de las notas, y **sin decir qué comprar**.
+3. La Lambda arma el mensaje con reglas fijas: explicar en 3 o 4 frases y en texto plano qué pasó, sin salirse de la lección real del evento y de las notas, y **sin decir qué comprar**. **El pilar de Well-Architected no lo elige el modelo:** cada sorpresa del juego trae el suyo, y también **una fuente oficial de AWS verificada por nosotros**, que el juego muestra debajo de la respuesta. El mentor no puede citar fuentes inventadas.
 4. Las respuestas se guardan en caché en DynamoDB, con la clave según el cliente, el evento y lo que pasó. Una consulta igual no vuelve a llamar a Bedrock.
 5. Si Bedrock falla o se pasó el límite, el reporte sigue mostrando las notas fijas.
 
@@ -117,7 +117,7 @@ Supuesto del demo: unas 100 personas, 500 partidas y 300 consultas al mentor.
 | API Gateway (HTTP API) | USD 1 por millón de solicitudes | ~USD 0,001 |
 | Lambda | Siempre gratis: 1 millón de solicitudes y 400.000 GB-segundo | USD 0 |
 | DynamoDB (bajo demanda) | 25 GB de almacenamiento gratis | centavos |
-| Bedrock | Sin capa gratuita: ~USD 0,0001 por consulta con Nova Micro, ~USD 0,003 con Claude Haiku | USD 0,03 a 1 |
+| Bedrock (Nova 2 Lite) | Sin capa gratuita: ~USD 0,0005 por consulta (unos 350 tokens de entrada y 150 de salida) | ~USD 0,15 |
 | CloudWatch Logs y Budgets | Uso mínimo | ~USD 0 |
 | **Total** | | **menos de USD 1–2 al mes** |
 
@@ -135,10 +135,22 @@ Los precios son de diciembre de 2026 en us-east-1 y se verifican de nuevo antes 
 
 ## 9. Orden de trabajo
 
-0. **Prueba de Bedrock:** confirmar la cuenta, invocar un modelo chico una vez y revisar las cuotas.
+0. ~~**Prueba de Bedrock**~~ (hecha el 14 dic, ver §10).
 1. **Sitio:** S3 + CloudFront con el juego actual. Desde aquí ya hay un enlace público para el demo.
 2. **Cognito** y el botón de iniciar sesión en la barra de arriba.
 3. **API, Lambdas y DynamoDB:** tabla de líderes (con validación de la partida) y campaña en la nube. El juego registra las acciones del modo libre.
 4. **Mentor** con Bedrock.
 5. **Budgets** y repaso de límites.
 6. **Diagrama final, README y guion del video.**
+
+## 10. Prueba de Bedrock (14 dic)
+
+Misma consulta de ejemplo (el gimnasio con un solo servidor que se cae de noche), en `us-east-1` con el perfil `personal`:
+
+| Modelo | Resultado | Latencia | Costo por consulta |
+|---|---|---|---|
+| Amazon Nova Micro | Se equivocó de pilar (dijo Rendimiento; es Confiabilidad), habló del jugador en tercera persona y no usó la lección | 0,6 s | ~USD 0,00002 |
+| **Amazon Nova 2 Lite** | Pilar correcto (se lo dimos), te habla de tú, usa los datos del día y no dice qué comprar. Agregó un título y negritas: se pide texto plano y el juego lo muestra como texto | 1,5 s | ~USD 0,0005 |
+| Claude Haiku 5.5 | No disponible para la cuenta (`AccessDeniedException`) | — | — |
+
+**Elegido: Nova 2 Lite**, con el pilar y la fuente verificada de cada sorpresa en el mensaje. Se descartó una Knowledge Base de Bedrock: con OpenSearch Serverless clásico cuesta unos USD 350 al mes aunque nadie juegue, y con S3 Vectors es barata pero suma piezas y mantenimiento para un juego con pocos temas y siempre los mismos.
