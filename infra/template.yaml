@@ -1,0 +1,129 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  CuyOps: juego educativo sobre arquitecturas en AWS. Sitio (S3 privado + CloudFront) y alarma de
+  gasto. Cognito, la API, las Lambdas, DynamoDB y el mentor con Bedrock se agregan en los pasos
+  siguientes (ver docs/arquitectura.md).
+
+Parameters:
+  BudgetEmail:
+    Type: String
+    Description: Correo que recibe la alarma de gasto (no se guarda en el repositorio).
+  BudgetLimitUsd:
+    Type: Number
+    Default: 5
+    Description: Gasto mensual (USD) a partir del cual llega la alarma.
+
+Resources:
+  # --- Sitio: bucket privado; solo CloudFront puede leerlo (OAC) ---
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
+  SiteOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-sitio'
+        Description: Permite que CloudFront lea el bucket privado del sitio.
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  SiteDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: CuyOps
+        Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        # Solo Norteamérica y Europa: la opción más barata.
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: sitio
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt SiteOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: sitio
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          # Política administrada CachingOptimized: respeta el Cache-Control de cada archivo.
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        # El juego es una sola página: cualquier ruta desconocida vuelve a index.html.
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: SoloCloudFront
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${SiteBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${SiteDistribution}'
+
+  # --- Protección de costos: alarma de gasto mensual ---
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub '${AWS::StackName}-mensual'
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref BudgetLimitUsd
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+
+Outputs:
+  SiteUrl:
+    Description: Dirección pública del juego.
+    Value: !Sub 'https://${SiteDistribution.DomainName}'
+  SiteBucketName:
+    Description: Bucket donde se suben los archivos del sitio.
+    Value: !Ref SiteBucket
+  DistributionId:
+    Description: Distribución de CloudFront (para invalidar la caché al publicar).
+    Value: !Ref SiteDistribution
