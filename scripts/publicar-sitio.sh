@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Compila el juego y lo sube al bucket del sitio, con la caché de CloudFront al día.
-# Uso: scripts/publicar-sitio.sh   (perfil y región en las variables AWS_PROFILE y AWS_REGION)
+# Uso: scripts/publicar-sitio.sh
+# Usa su propia variable (CUYOPS_PROFILE) y no AWS_PROFILE, para no publicar por error con el perfil
+# que tenga activo la terminal (por ejemplo, el de otra cuenta).
 set -euo pipefail
 
-PROFILE="${AWS_PROFILE:-personal}"
-REGION="${AWS_REGION:-us-east-1}"
-STACK="${STACK_NAME:-cuyops}"
+PROFILE="${CUYOPS_PROFILE:-personal}"
+REGION="${CUYOPS_REGION:-us-east-1}"
+STACK="${CUYOPS_STACK:-cuyops}"
 
 output() {
   aws cloudformation describe-stacks --stack-name "$STACK" --profile "$PROFILE" --region "$REGION" \

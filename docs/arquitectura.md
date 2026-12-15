@@ -1,6 +1,6 @@
 # Arquitectura en AWS
 
-> Estado: **aprobada** (14 dic). Todavía no hay nada desplegado. Despliegue en la cuenta personal (perfil `personal`, región `us-east-1`).
+> Estado: **aprobada** (14 dic). Desplegado el paso 1 (sitio y alarma de gasto) en la cuenta personal (perfil `personal`, región `us-east-1`): **https://d3g2bqjam8mb7f.cloudfront.net**.
 
 ## 1. Resumen
 
@@ -155,13 +155,13 @@ infra/
 
 **Despliegue** (desde `infra/`, perfil `personal`, `us-east-1`):
 1. `sam build` y `sam deploy --parameter-overrides BudgetEmail=<correo>`. SAM muestra el conjunto de cambios y pide confirmarlo antes de aplicarlo.
-2. `scripts/publicar-sitio.sh`: compila el juego, lo sube al bucket con la caché configurada e invalida CloudFront.
+2. `scripts/publicar-sitio.sh`: compila el juego, lo sube al bucket con la caché configurada e invalida CloudFront. Usa su propia variable `CUYOPS_PROFILE` (por defecto `personal`) y no `AWS_PROFILE`, para no publicar con el perfil que tenga activo la terminal.
 3. Para borrar todo: vaciar el bucket del sitio y correr `sam delete`.
 
 ## 9. Orden de trabajo
 
 0. ~~**Prueba de Bedrock**~~ (hecha el 14 dic, ver §10).
-1. **Sitio:** S3 + CloudFront con el juego actual. Desde aquí ya hay un enlace público para el demo.
+1. ~~**Sitio:** S3 + CloudFront con el juego actual~~ (desplegado el 14 dic; stack `cuyops` con los hijos `Site` y `Budget`).
 2. **Cognito** y el botón de iniciar sesión en la barra de arriba.
 3. **API, Lambdas y DynamoDB:** tabla de líderes (con validación de la partida) y campaña en la nube. El juego registra las acciones del modo libre.
 4. **Mentor** con Bedrock.
