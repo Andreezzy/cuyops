@@ -692,12 +692,39 @@ function RunOver({
   campaign: CampaignState
 }) {
   const { newFreeRun, toTitle, freeBest } = useGame()
+  const profile = useSession((s) => s.profile)
+  const submission = useRunSubmission(campaign)
+  const [boardOpen, setBoardOpen] = useState(false)
   const free = campaign.free
   if (!free) return null
   const reds = play.days.filter((d) => d.state === 'rojo').length
   const stars = free.clients.reduce((s, c) => s + c.stars, 0)
   const saved = free.clients.reduce((s, c) => s + c.saved, 0)
-  const record = !!freeBest && freeBest.seed === campaign.seed && free.score > 0
+  const localRecord = !!freeBest && freeBest.seed === campaign.seed && free.score > 0
+
+  // Una sola línea bajo el puntaje: el récord y, con sesión, el puesto en la tabla de líderes.
+  let status
+  if (submission === 'sending')
+    status = <span className="small muted">Guardando en la tabla de líderes…</span>
+  else if (submission === 'error')
+    status = <span className="small neg">No se pudo guardar en la tabla de líderes.</span>
+  else if (submission !== 'off' && submission.saved)
+    status = (
+      <>
+        <span className="tag-record">¡Nuevo récord!</span>
+        <span className="small">Puesto {submission.rank} en la tabla de líderes</span>
+      </>
+    )
+  else if (submission !== 'off' && submission.reason === 'no-supera')
+    status = (
+      <span className="small muted">
+        Tu récord: {fmtInt(submission.best ?? 0)} puntos · puesto {submission.rank} en la tabla
+      </span>
+    )
+  else if (localRecord) status = <span className="tag-record">¡Nuevo récord!</span>
+  else if (freeBest)
+    status = <span className="small muted">Tu récord: {fmtInt(freeBest.score)} puntos</span>
+
   return (
     <div className="overlay" role="presentation">
       <motion.div
@@ -724,12 +751,11 @@ function RunOver({
             value={free.score}
             format={(n) => fmtInt(Math.round(n))}
           />
-          {record ? (
-            <span className="tag-record">¡Nuevo récord!</span>
-          ) : (
-            freeBest && (
-              <span className="small muted">Tu récord: {fmtInt(freeBest.score)} puntos</span>
-            )
+          {status}
+          {apiEnabled && !profile && (
+            <span className="small muted">
+              Inicia sesión antes de tu próxima partida para entrar en la tabla de líderes.
+            </span>
           )}
         </div>
         <p className="small">
@@ -737,8 +763,6 @@ function RunOver({
           <strong className="num">{stars}</strong> · Ahorro:{' '}
           <strong className="num">{fmtMoney(saved)}</strong>
         </p>
-
-        <RunSubmit campaign={campaign} />
 
         {free.clients.length > 0 && (
           <table className="bill-table run-table">
@@ -778,10 +802,16 @@ function RunOver({
           >
             Nueva partida
           </button>
+          {apiEnabled && (
+            <button type="button" className="btn btn-big" onClick={() => setBoardOpen(true)}>
+              Tabla de líderes
+            </button>
+          )}
           <button type="button" className="btn btn-big btn-ghost" onClick={toTitle}>
             Volver a la portada
           </button>
         </div>
+        {boardOpen && <LeaderboardDialog onClose={() => setBoardOpen(false)} />}
       </motion.div>
     </div>
   )
@@ -791,13 +821,12 @@ function RunOver({
 const submissions = new Map<string, Promise<SaveRunResult | null>>()
 
 /**
- * Al terminar una partida libre: con sesión iniciada, se envía a la tabla de líderes (el servidor
- * la vuelve a jugar antes de guardarla); sin sesión, se explica cómo entrar.
+ * Al terminar una partida libre con sesión iniciada, la envía a la tabla de líderes (el servidor la
+ * vuelve a jugar antes de guardarla). «off»: sin API o sin sesión.
  */
-function RunSubmit({ campaign }: { campaign: CampaignState }) {
+function useRunSubmission(campaign: CampaignState): SaveRunResult | 'off' | 'sending' | 'error' {
   const profile = useSession((s) => s.profile)
-  const [result, setResult] = useState<SaveRunResult | null | 'sending'>('sending')
-  const [open, setOpen] = useState(false)
+  const [result, setResult] = useState<SaveRunResult | 'sending' | 'error'>('sending')
   const free = campaign.free
   useEffect(() => {
     if (!apiEnabled || !profile || !free) return
@@ -805,31 +834,11 @@ function RunSubmit({ campaign }: { campaign: CampaignState }) {
     const key = `${profile.sub}:${campaign.seed}`
     const pending = submissions.get(key) ?? saveRun(campaign.seed, free.actions, free.score)
     submissions.set(key, pending)
-    void pending.then((r) => alive && setResult(r))
+    void pending.then((r) => alive && setResult(r ?? 'error'))
     return () => {
       alive = false
     }
   }, [profile, campaign.seed, free])
-  if (!apiEnabled || !free) return null
-
-  const message = !profile
-    ? 'Inicia sesión antes de tu próxima partida para entrar en la tabla de líderes.'
-    : result === 'sending'
-      ? 'Guardando tu partida en la tabla de líderes…'
-      : result === null
-        ? 'No se pudo guardar en la tabla de líderes. Revisa tu conexión.'
-        : result.saved
-          ? `Entraste en la tabla de líderes: puesto ${result.rank}.`
-          : result.reason === 'no-supera'
-            ? `Tu mejor partida sigue en la tabla: ${fmtInt(result.best ?? 0)} puntos, puesto ${result.rank}.`
-            : 'Sin puntos no se entra en la tabla de líderes.'
-  return (
-    <div className="run-submit">
-      <p className="small">{message}</p>
-      <button type="button" className="btn btn-small btn-ghost" onClick={() => setOpen(true)}>
-        Ver la tabla de líderes
-      </button>
-      {open && <LeaderboardDialog onClose={() => setOpen(false)} />}
-    </div>
-  )
+  if (!apiEnabled || !profile || !free) return 'off'
+  return result
 }

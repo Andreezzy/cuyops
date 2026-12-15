@@ -650,6 +650,16 @@ main {
   background: var(--gold);
   color: var(--ink);
 }
+/* Tres acciones en una fila: Nueva partida, Tabla de líderes y Volver a la portada. */
+.run-over .result-actions {
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+.run-over .result-actions .btn-big {
+  font-size: 1rem;
+  padding: 0.6rem 1rem;
+  white-space: nowrap;
+}
 .run-table {
   width: 100%;
 }
@@ -733,16 +743,6 @@ main {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
-}
-.run-submit {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.run-submit p {
-  margin: 0;
 }
 .map-reset {
   display: flex;
