@@ -1,5 +1,6 @@
-# Configuración de despliegue de SAM. El correo de la alarma de gasto NO va aquí: se pasa al
-# desplegar con --parameter-overrides BudgetEmail=... (ver docs/arquitectura.md §8).
+# Configuración de despliegue de SAM (como un terraform.tfvars más el proveedor).
+# El correo de la alarma de gasto NO va aquí: se pasa al desplegar con
+# --parameter-overrides BudgetEmail=... (ver docs/arquitectura.md §8).
 version = 0.1
 
 [default.global.parameters]
@@ -8,6 +9,9 @@ stack_name = "cuyops"
 [default.deploy.parameters]
 region = "us-east-1"
 profile = "personal"
-capabilities = "CAPABILITY_IAM"
+# CAPABILITY_AUTO_EXPAND: necesario para los stacks anidados (AWS::Serverless::Application).
+capabilities = "CAPABILITY_IAM CAPABILITY_AUTO_EXPAND"
 resolve_s3 = true
 confirm_changeset = true
+# Etiquetas del stack: se propagan a los recursos que las admiten (gasto por proyecto).
+tags = "project=\"cuyops\""

@@ -125,13 +125,38 @@ Los precios son de diciembre de 2026 en us-east-1 y se verifican de nuevo antes 
 
 ## 8. Infraestructura como código y despliegue
 
-- **`infra/template.yaml`** (SAM, que es CloudFormation con la extensión serverless): bucket, distribución de CloudFront con OAC, user pool y app client de Cognito, HTTP API con el autorizador JWT, las cuatro Lambdas, la tabla de DynamoDB, roles de IAM y el presupuesto. Las salidas de la plantilla dan la URL del sitio, la URL de la API y los identificadores de Cognito.
-- **Lambdas** en `infra/functions/`, en TypeScript. Importan el motor desde `src/engine` y SAM las compila con esbuild.
-- **Despliegue:**
-  1. `sam build` y `sam deploy` (la primera vez con `--guided`), con el perfil `personal` en `us-east-1`.
-  2. `npm run build` del juego con las variables que dio la plantilla.
-  3. `aws s3 sync dist/` al bucket y una invalidación de CloudFront.
-- **Requisito:** tener SAM CLI instalado (`brew install aws-sam-cli`).
+CloudFormation con SAM, organizado en **stacks anidados** (el equivalente de los módulos de Terraform). Nombres de recursos, parámetros, salidas y carpetas en inglés.
+
+```
+infra/
+├── template.yaml          raíz: conecta los stacks hijos y expone sus salidas
+├── samconfig.toml         stack, región, perfil, capacidades y etiquetas
+├── stacks/
+│   ├── site.yaml          S3 privado + CloudFront (OAC, solo HTTPS)
+│   ├── budget.yaml        alarma de AWS Budgets
+│   ├── auth.yaml          Cognito (paso 2)
+│   ├── data.yaml          DynamoDB (paso 3)
+│   └── api.yaml           HTTP API + Lambdas + permisos (pasos 3 y 4)
+└── functions/             código de cada Lambda en TypeScript, que importa el motor del juego
+    ├── save-run/
+    ├── leaderboard/
+    ├── progress/
+    └── mentor/
+```
+
+**Buenas prácticas aplicadas:**
+- Cada stack hijo tiene un solo tema; la raíz solo pasa salidas de uno como parámetros de otro.
+- Sin nombres fijos: CloudFormation genera nombres únicos, así se puede desplegar un segundo entorno sin choques.
+- Lo que guarda datos (Cognito y DynamoDB) lleva `DeletionPolicy: Retain`, para que un cambio o un borrado del stack no se lleve los usuarios ni la tabla de líderes.
+- Etiqueta `project=cuyops` en el stack, que se propaga a los recursos: el gasto se ve por proyecto.
+- Bucket sin acceso público, que además rechaza cualquier pedido sin TLS.
+- IAM de mínimo privilegio por función (solo el mentor puede invocar Bedrock).
+- `sam validate --lint` y `sam build` antes de cada despliegue.
+
+**Despliegue** (desde `infra/`, perfil `personal`, `us-east-1`):
+1. `sam build` y `sam deploy --parameter-overrides BudgetEmail=<correo>`. SAM muestra el conjunto de cambios y pide confirmarlo antes de aplicarlo.
+2. `scripts/publicar-sitio.sh`: compila el juego, lo sube al bucket con la caché configurada e invalida CloudFront.
+3. Para borrar todo: vaciar el bucket del sitio y correr `sam delete`.
 
 ## 9. Orden de trabajo
 
