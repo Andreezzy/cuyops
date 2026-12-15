@@ -8,13 +8,7 @@ Lista viva de lo que falta, para retomar entre sesiones. Al terminar algo, se bo
 
 ## 2. Arquitectura y despliegue en AWS
 
-Antes del código, propuesta en `docs/arquitectura.md` para aprobar. Nunca desplegar sin confirmar cuenta y región.
-
-- **Sitio:** S3 + CloudFront (o Amplify Hosting).
-- **Cuenta (Cognito):** se juega igual como invitado. Botón a la derecha del todo en la barra de arriba: «Iniciar sesión», o tu alias con «Cerrar sesión». Falta decidir si también guarda la campaña en la nube.
-- **Tabla de líderes del modo libre:** API Gateway (HTTP API) + Lambda en TypeScript que vuelve a simular la partida con el mismo motor antes de guardarla, y DynamoDB. Ver `docs/modo-libre.md` §6 y §7.
-- **Infraestructura como código** (CDK en TypeScript), alarma de AWS Budgets y límites de solicitudes en API Gateway.
-- **Bedrock (a decidir):** el brief del proyecto lo sugiere para un mentor o para generar clientes, siempre con respaldo estático. Evaluar si aporta al juego.
+Propuesta aprobada en `docs/arquitectura.md` (§9, orden de trabajo). Antes: instalar SAM CLI. Nunca desplegar sin confirmar cuenta y región (perfil `personal`, `us-east-1`).
 
 ## 3. Entregables
 

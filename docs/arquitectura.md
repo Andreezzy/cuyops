@@ -1,0 +1,144 @@
+# Arquitectura en AWS
+
+> Estado: **aprobada** (14 dic). Todavía no hay nada desplegado. Despliegue en la cuenta personal (perfil `personal`, región `us-east-1`).
+
+## 1. Resumen
+
+El juego corre entero en el navegador: el motor de reglas es TypeScript puro y no necesita servidor. AWS agrega lo que un juego en el navegador no puede hacer solo: **publicarlo con HTTPS, cuentas de usuario, una tabla de líderes que no se puede falsificar, la campaña guardada en la nube y un mentor con IA**. Sin conexión, o sin cuenta, se juega igual.
+
+Todo es serverless: se paga por uso y, sin jugadores, el costo es casi cero. Es la misma lección de elasticidad que enseña el cine del juego, aplicada a nuestra propia arquitectura.
+
+## 2. Diagrama
+
+```mermaid
+flowchart LR
+  user([Jugador en el navegador<br/>React + motor del juego])
+
+  subgraph Sitio
+    cf[CloudFront<br/>HTTPS y caché]
+    s3[(S3 privado<br/>archivos del sitio)]
+  end
+
+  cognito[Cognito<br/>cuentas e inicio de sesión]
+
+  subgraph API
+    apigw[API Gateway<br/>HTTP API + límites]
+    lsave[Lambda<br/>guardar partida]
+    lrank[Lambda<br/>tabla de líderes]
+    lprog[Lambda<br/>campaña en la nube]
+    lmentor[Lambda<br/>mentor]
+  end
+
+  ddb[(DynamoDB<br/>una tabla)]
+  bedrock[Bedrock<br/>modelo chico]
+
+  user -->|HTTPS| cf --> s3
+  user -->|inicia sesión| cognito
+  user -->|token de Cognito| apigw
+  apigw --> lsave & lrank & lprog & lmentor
+  lsave -->|vuelve a simular con el motor| ddb
+  lrank --> ddb
+  lprog --> ddb
+  lmentor -->|caché| ddb
+  lmentor -->|Converse| bedrock
+```
+
+Alrededor de todo: **CloudFormation** (plantilla SAM), **IAM** (un rol mínimo por Lambda), **CloudWatch** (logs y métricas) y **AWS Budgets** (alarma de gasto).
+
+## 3. Servicios y por qué
+
+| Servicio | Para qué | Por qué este |
+|---|---|---|
+| **S3** | Guarda los archivos del sitio (HTML, JS, arte) | Bucket privado: solo CloudFront lo lee (OAC). El modo «sitio web estático» de S3 no sirve: solo da HTTP, y Cognito exige HTTPS |
+| **CloudFront** | Publica el sitio con HTTPS y lo cachea cerca del jugador | HTTPS gratis con su dominio `*.cloudfront.net`; capa gratuita permanente |
+| **Cognito** | Crear cuenta e iniciar sesión (correo y contraseña, con la pantalla de inicio de sesión de Cognito) | Tokens JWT que API Gateway valida sin código propio; 10.000 usuarios activos al mes gratis |
+| **API Gateway (HTTP API)** | Puerta de entrada de la API | Valida el token de Cognito y limita las solicitudes por ruta; más barato que REST API |
+| **Lambda** (Node.js, TypeScript) | La lógica del servidor | Reutiliza el motor del juego (`src/engine`) para validar partidas: el mismo código en el navegador y en la nube |
+| **DynamoDB** (bajo demanda) | Tabla de líderes, campaña de cada usuario y caché del mentor | Una sola tabla, pago por uso, 25 GB gratis |
+| **Bedrock** (API Converse) | Mentor que explica el reporte del día | Modelo chico configurable por variable de entorno (Amazon Nova o Claude Haiku), con respaldo estático |
+| **CloudFormation** (plantilla SAM) | Toda la infraestructura como código | Un `template.yaml` versionado en el repositorio; SAM compila las Lambdas en TypeScript con esbuild |
+| **IAM** | Permisos | Cada Lambda solo puede lo suyo (por ejemplo, solo el mentor invoca Bedrock) |
+| **CloudWatch** | Logs y métricas de las Lambdas y de la API | Viene integrado |
+| **AWS Budgets** | Alarma si el gasto del mes pasa USD 5 | Protección de costos |
+
+**No se usan:** EC2, RDS ni Aurora (cobran aunque nadie juegue), Route 53 con dominio propio (alcanza el de CloudFront), WAF (tarifa fija mensual), SageMaker (no aporta al juego) ni Amplify Hosting (esconde la arquitectura que queremos mostrar).
+
+## 4. Flujos
+
+### Jugar como invitado
+El navegador descarga el sitio desde CloudFront y juega con el motor local. La partida se guarda en el navegador, como hoy. El mentor y la tabla piden iniciar sesión.
+
+### Iniciar sesión
+Botón «Iniciar sesión» a la derecha del todo en la barra de arriba. Lleva a la pantalla de inicio de sesión de Cognito (flujo de código con PKCE) y vuelve al juego con los tokens. Con la sesión iniciada, el botón muestra tu alias y un menú «Cerrar sesión».
+
+### Guardar una partida del modo libre (tabla de líderes)
+1. Durante la partida, el navegador registra cada acción: compras, cartas colocadas o cambiadas, días corridos y paso al siguiente cliente.
+2. Al terminar, envía `POST /partidas` con la semilla y esa lista de acciones.
+3. La Lambda **vuelve a jugar la partida con el mismo motor** a partir de la semilla. Si el puntaje calculado coincide con el que dice el navegador, lo guarda; si no, lo rechaza. Así nadie puede subir un puntaje inventado.
+4. `GET /ranking` devuelve los mejores puntajes con su alias. Es público y de solo lectura.
+
+### Campaña en la nube
+`PUT /progreso` guarda el estado de la campaña del usuario y `GET /progreso` lo trae al iniciar sesión en otro dispositivo. Si hay progreso en el navegador y en la nube, el juego pregunta cuál conservar.
+
+### Mentor
+1. En los días amarillos o rojos, el reporte muestra «Pregúntale al mentor».
+2. El navegador envía `POST /mentor` con el resultado del día: bloques, cuello de botella, sorpresa, tablero, factura y las notas del motor.
+3. La Lambda arma el mensaje con reglas fijas: explicar en 3 o 4 frases qué pasó y qué pilar de Well-Architected entra en juego, sin salirse de la lección real del evento y de las notas, y **sin decir qué comprar**.
+4. Las respuestas se guardan en caché en DynamoDB, con la clave según el cliente, el evento y lo que pasó. Una consulta igual no vuelve a llamar a Bedrock.
+5. Si Bedrock falla o se pasó el límite, el reporte sigue mostrando las notas fijas.
+
+## 5. Datos (una tabla de DynamoDB)
+
+| Clave de partición | Clave de orden | Contenido |
+|---|---|---|
+| `RANKING` | puntaje (para ordenar) + id de partida | alias, puntaje, clientes, fecha |
+| `USER#<id de Cognito>` | `BEST` | tu mejor partida (para no llenar la tabla con todas) |
+| `USER#<id de Cognito>` | `CAMPAIGN` | estado de la campaña (JSON) |
+| `USER#<id de Cognito>` | `MENTOR#<fecha>` | consultas al mentor de ese día (límite por usuario) |
+| `MENTOR#<hash>` | `-` | respuesta en caché, con vencimiento (TTL) |
+
+## 6. Protección de costos y seguridad
+
+- **Límites de API Gateway por ruta:** pocas solicitudes por segundo en `/mentor` y `/partidas`.
+- **Mentor:** solo con sesión iniciada, hasta 20 consultas por usuario al día, `max_tokens` acotado y caché. Ningún endpoint público llama a Bedrock.
+- **Alarma de AWS Budgets** a los USD 5 del mes.
+- **Sin secretos en el repositorio:** los identificadores de Cognito y la URL de la API llegan al frontend por variables de entorno de Vite, con un `.env.example`. El modelo de Bedrock va en una variable de entorno de la Lambda.
+- **IAM de mínimo privilegio** y bucket de S3 sin acceso público.
+
+## 7. Costos estimados por mes
+
+Supuesto del demo: unas 100 personas, 500 partidas y 300 consultas al mentor.
+
+| Servicio | Capa gratuita | Costo estimado |
+|---|---|---|
+| S3 | Sitio de unos 5 MB | < USD 0,01 |
+| CloudFront | Siempre gratis: 1 TB y 10 millones de solicitudes al mes | USD 0 |
+| Cognito (Lite o Essentials) | 10.000 usuarios activos al mes, sin vencimiento | USD 0 |
+| API Gateway (HTTP API) | USD 1 por millón de solicitudes | ~USD 0,001 |
+| Lambda | Siempre gratis: 1 millón de solicitudes y 400.000 GB-segundo | USD 0 |
+| DynamoDB (bajo demanda) | 25 GB de almacenamiento gratis | centavos |
+| Bedrock | Sin capa gratuita: ~USD 0,0001 por consulta con Nova Micro, ~USD 0,003 con Claude Haiku | USD 0,03 a 1 |
+| CloudWatch Logs y Budgets | Uso mínimo | ~USD 0 |
+| **Total** | | **menos de USD 1–2 al mes** |
+
+Los precios son de diciembre de 2026 en us-east-1 y se verifican de nuevo antes de desplegar.
+
+## 8. Infraestructura como código y despliegue
+
+- **`infra/template.yaml`** (SAM, que es CloudFormation con la extensión serverless): bucket, distribución de CloudFront con OAC, user pool y app client de Cognito, HTTP API con el autorizador JWT, las cuatro Lambdas, la tabla de DynamoDB, roles de IAM y el presupuesto. Las salidas de la plantilla dan la URL del sitio, la URL de la API y los identificadores de Cognito.
+- **Lambdas** en `infra/functions/`, en TypeScript. Importan el motor desde `src/engine` y SAM las compila con esbuild.
+- **Despliegue:**
+  1. `sam build` y `sam deploy` (la primera vez con `--guided`), con el perfil `personal` en `us-east-1`.
+  2. `npm run build` del juego con las variables que dio la plantilla.
+  3. `aws s3 sync dist/` al bucket y una invalidación de CloudFront.
+- **Requisito:** tener SAM CLI instalado (`brew install aws-sam-cli`).
+
+## 9. Orden de trabajo
+
+0. **Prueba de Bedrock:** confirmar la cuenta, invocar un modelo chico una vez y revisar las cuotas.
+1. **Sitio:** S3 + CloudFront con el juego actual. Desde aquí ya hay un enlace público para el demo.
+2. **Cognito** y el botón de iniciar sesión en la barra de arriba.
+3. **API, Lambdas y DynamoDB:** tabla de líderes (con validación de la partida) y campaña en la nube. El juego registra las acciones del modo libre.
+4. **Mentor** con Bedrock.
+5. **Budgets** y repaso de límites.
+6. **Diagrama final, README y guion del video.**
