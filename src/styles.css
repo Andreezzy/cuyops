@@ -701,23 +701,32 @@ main {
 .account-badge.is-compact .account-name {
   font-size: 0.9rem;
 }
-/* «Iniciar sesión» tiene que destacar: borde y texto dorados. */
+/* Botón secundario que tiene que verse: borde y texto dorados («Iniciar sesión», «Tabla de líderes»). */
+.btn-outline,
 .btn-signin {
   background: var(--bg);
   color: var(--amber);
   border-color: var(--amber);
 }
+.btn-outline:hover,
 .btn-signin:hover {
   background: var(--amber);
   color: var(--ink);
 }
-/* Debajo de los modos: la sugerencia para empezar y la tabla de líderes. */
+/* Debajo de los modos, en sus mismas columnas: la sugerencia y la tabla de líderes. */
 .title-under-modes {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 360px));
   gap: var(--space-l, 16px);
+}
+.title-under-modes > div {
+  display: flex;
+  justify-content: center;
+}
+@media (max-width: 860px) {
+  .title-under-modes {
+    grid-template-columns: minmax(0, 420px);
+  }
 }
 .leaderboard,
 .cloud-conflict {
@@ -1114,7 +1123,7 @@ main {
 }
 
 /* Pantallas bajas (laptops con barras del navegador): todo un poco más compacto. */
-@media (max-height: 640px) {
+@media (max-height: 700px) {
   .title-hero .px-title.logo {
     font-size: 2.5rem;
   }

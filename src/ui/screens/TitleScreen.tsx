@@ -114,17 +114,22 @@ export function TitleScreen() {
               </span>
             </button>
           </div>
+          {/* Cada cosa debajo de su modo: la sugerencia bajo Campaña, la tabla bajo Modo libre. */}
           <div className="title-under-modes">
-            {!campaign && <p className="title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>}
-            {apiEnabled && (
-              <button
-                type="button"
-                className="btn btn-small btn-ghost"
-                onClick={() => setLeaderboard(true)}
-              >
-                Tabla de líderes del modo libre
-              </button>
-            )}
+            <div>
+              {!campaign && <p className="title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>}
+            </div>
+            <div>
+              {apiEnabled && (
+                <button
+                  type="button"
+                  className="btn btn-small btn-outline"
+                  onClick={() => setLeaderboard(true)}
+                >
+                  Tabla de líderes
+                </button>
+              )}
+            </div>
           </div>
         </section>
 
