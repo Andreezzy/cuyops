@@ -2,7 +2,9 @@ import { motion } from 'motion/react'
 import { LEVELS } from '../../content/levels.ts'
 import { randomSeed, useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
-import { AccountButton } from '../components/AccountButton.tsx'
+import { authEnabled } from '../../auth/cognito.ts'
+import { useSession } from '../../store/session.ts'
+import { AccountBadge } from '../components/AccountBadge.tsx'
 import { PxToggle, SoundToggles } from '../components/PxToggle.tsx'
 import { Cuy } from '../components/Sprite.tsx'
 import { fmtInt } from '../format.ts'
@@ -12,9 +14,12 @@ export function TitleScreen() {
   const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
   const doneLevels = campaign ? Object.keys(campaign.stars).length : 0
   const run = free?.free && !free.free.over ? free.free : null
+  const profile = useSession((s) => s.profile)
+  const guest = authEnabled && !profile
 
   return (
     <div className="title-screen">
+      <AccountBadge />
       <div className="title-grid">
         <div className="title-play-col">
           <motion.div
@@ -63,8 +68,11 @@ export function TitleScreen() {
                 </span>
               </button>
             </div>
-            {!campaign && (
-              <p className="small muted title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>
+            {(!campaign || guest) && (
+              <p className="small muted title-hint">
+                {!campaign && '¿Nuevo en AWS? Empieza por la campaña. '}
+                {guest && 'Como invitado, tu avance queda solo en este navegador.'}
+              </p>
             )}
 
             <div className="title-prefs" role="group" aria-label="Opciones">
@@ -72,7 +80,6 @@ export function TitleScreen() {
                 <PxToggle on={tips} label="Consejos del cuy" onToggle={() => setTips(!tips)} />
                 <SoundToggles />
               </div>
-              <AccountButton />
             </div>
           </div>
         </div>

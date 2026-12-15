@@ -730,22 +730,48 @@ main {
 .run-table td {
   text-align: right;
 }
-.account-menu {
-  position: relative;
-}
-.btn-account.is-signed-in {
-  background: var(--panel-2);
-  color: var(--text);
-}
-.account-dropdown {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 0.3rem);
-  z-index: 20;
-  padding: 0.3rem;
-  background: var(--panel);
+/* Con quién se juega: invitado o el alias, con su botón. */
+.account-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.6rem 0.45rem 0.7rem;
+  background: var(--bg-2);
   border: 2px solid var(--ink);
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+}
+.title-screen > .account-badge {
+  align-self: flex-end;
+}
+.account-badge.is-compact {
+  gap: 0.45rem;
+  padding: 0.15rem 0.3rem 0.15rem 0.4rem;
+}
+.account-who {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.account-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.account-badge.is-signed-in .account-name {
+  color: var(--amber);
+}
+.account-badge.is-compact .account-name {
+  font-size: 0.9rem;
+}
+/* «Iniciar sesión» tiene que destacar: borde y texto dorados. */
+.btn-signin {
+  background: var(--bg);
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.btn-signin:hover {
+  background: var(--amber);
+  color: var(--ink);
 }
 .map-reset {
   display: flex;
@@ -764,15 +790,14 @@ main {
     inset 0 -4px 0 rgba(0, 0, 0, 0.35),
     0 4px 0 var(--ink);
 }
+/* Ajustes: discretos, debajo de los modos. */
 .title-prefs {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
-  padding: 0.5rem 0.75rem;
-  background: rgba(10, 14, 26, 0.55);
-  border: 2px solid #263259;
+  margin-top: 0.4rem;
+  opacity: 0.85;
 }
 .seed-input {
   display: inline-flex;
