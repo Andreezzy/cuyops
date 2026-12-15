@@ -3,8 +3,9 @@ import { useSession } from '../../store/session.ts'
 import { Sprite } from './Sprite.tsx'
 
 /**
- * Con quién se juega: «Invitado» con un botón para iniciar sesión, o el alias del jugador con un
- * botón para salir. Grande en la portada y compacto en la barra de arriba. Sin Cognito, nada.
+ * Con quién se juega: «Invitado» con un botón para iniciar sesión, o el alias con uno para salir.
+ * En la portada lleva debajo qué implica (dónde queda el avance); en la barra de arriba es
+ * compacta. Sin Cognito configurado no se muestra.
  */
 export function AccountBadge({ compact = false }: { compact?: boolean }) {
   const profile = useSession((s) => s.profile)
@@ -13,19 +14,21 @@ export function AccountBadge({ compact = false }: { compact?: boolean }) {
   if (!authEnabled) return null
 
   const name = profile ? profile.nickname || profile.email : 'Invitado'
-  const size = compact ? 'btn-mini' : ''
+  const size = compact ? 'btn-mini' : 'btn-small'
   return (
     <div
       className={`account-badge ${compact ? 'is-compact' : ''} ${profile ? 'is-signed-in' : ''}`}
     >
-      <Sprite name="cuy-casco" size={compact ? 22 : 40} />
+      <Sprite name="cuy-casco" size={compact ? 22 : 30} />
       <span className="account-who">
-        {!compact && (
-          <span className="stat-label">{profile ? 'Sesión iniciada' : 'Juegas como'}</span>
-        )}
         <span className="account-name" title={profile?.email}>
           {name}
         </span>
+        {!compact && (
+          <span className="account-note">
+            {profile ? 'Sesión iniciada' : 'Tu avance queda solo en este navegador'}
+          </span>
+        )}
       </span>
       {profile ? (
         <button type="button" className={`btn ${size} btn-ghost`} onClick={logout}>

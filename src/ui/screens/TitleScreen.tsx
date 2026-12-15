@@ -2,114 +2,135 @@ import { motion } from 'motion/react'
 import { LEVELS } from '../../content/levels.ts'
 import { randomSeed, useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
-import { authEnabled } from '../../auth/cognito.ts'
-import { useSession } from '../../store/session.ts'
 import { AccountBadge } from '../components/AccountBadge.tsx'
 import { PxToggle, SoundToggles } from '../components/PxToggle.tsx'
 import { Cuy } from '../components/Sprite.tsx'
 import { fmtInt } from '../format.ts'
 
+/** Los pasos de un cliente, en orden: el número indica la secuencia. */
+const STEPS: { title: string; text: string }[] = [
+  {
+    title: 'Lee el encargo',
+    text: 'El cliente cuenta qué necesita, su presupuesto diario y cuánto paga.',
+  },
+  {
+    title: 'Arma la arquitectura',
+    text: 'Coloca servicios del catálogo y elige tamaño, zona y opciones.',
+  },
+  {
+    title: 'Corre un día a la vez',
+    text: 'Verde suma 20 %, amarillo 13 % y rojo resta 10 %. Llega a 100 % en 8 días; en 5, ★★★.',
+  },
+  {
+    title: 'Corrige y crece',
+    text: 'Entre días cambias lo que quieras y aprendes servicios con lo que cobras; no todo sirve.',
+  },
+]
+
+/**
+ * Portada. Orden de lectura: identidad → elegir modo → cómo se juega. Las utilidades (ajustes y
+ * cuenta) van en una franja fina arriba; el aviso legal, al pie.
+ */
 export function TitleScreen() {
   const { campaign, free, freeBest, newGame, resume, startFree } = useGame()
   const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
-  const doneLevels = campaign ? Object.keys(campaign.stars).length : 0
+
+  const done = campaign ? Object.keys(campaign.stars).length : 0
+  const stars = campaign ? Object.values(campaign.stars).reduce((s, n) => s + n, 0) : 0
+  const campaignStatus = !campaign
+    ? `${LEVELS.length} clientes`
+    : done >= LEVELS.length
+      ? `Campaña completa · ${stars} ★`
+      : `Cliente ${done + 1} de ${LEVELS.length} · ${stars} ★`
+
   const run = free?.free && !free.free.over ? free.free : null
-  const profile = useSession((s) => s.profile)
-  const guest = authEnabled && !profile
+  const freeStatus = run
+    ? `Cliente ${run.completed + 1} · ${fmtInt(run.score)} puntos`
+    : freeBest
+      ? `Récord: ${fmtInt(freeBest.score)} puntos`
+      : 'Sin partidas todavía'
 
   return (
     <div className="title-screen">
-      <AccountBadge />
-      <div className="title-grid">
-        <div className="title-play-col">
-          <motion.div
-            className="title-hero"
-            initial={{ opacity: 0, y: -16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 200, damping: 18 }}
-          >
-            <Cuy mood="normal" size={112} />
-            <div className="title-hero-copy">
-              <h1 className="px-title logo">CuyOps</h1>
-              <p className="pitch">
-                Trabajas en una consultora de arquitecturas en AWS. Cada cliente trae un caso real:
-                arma su arquitectura, cuida su presupuesto y aguanta las sorpresas.
-              </p>
-            </div>
-          </motion.div>
-
-          <div className="title-launch">
-            <div className="title-actions">
-              <button
-                type="button"
-                className="btn btn-primary btn-big btn-mode"
-                onClick={() => {
-                  if (campaign) resume()
-                  else {
-                    resetTips()
-                    newGame(randomSeed())
-                  }
-                }}
-              >
-                <span className="mode-name">{campaign ? 'Continuar campaña' : 'Campaña'}</span>
-                <span className="mode-sub">
-                  {campaign
-                    ? `${doneLevels} de ${LEVELS.length} clientes`
-                    : 'Aprende AWS cliente por cliente'}
-                </span>
-              </button>
-              <button type="button" className="btn btn-big btn-mode" onClick={startFree}>
-                <span className="mode-name">{run ? 'Continuar modo libre' : 'Modo libre'}</span>
-                <span className="mode-sub">
-                  {run
-                    ? `Cliente ${run.completed + 1}`
-                    : 'Clientes al azar hasta que se te vaya uno'}
-                  {freeBest ? ` · Récord: ${fmtInt(freeBest.score)} puntos` : ''}
-                </span>
-              </button>
-            </div>
-            {(!campaign || guest) && (
-              <p className="small muted title-hint">
-                {!campaign && '¿Nuevo en AWS? Empieza por la campaña. '}
-                {guest && 'Como invitado, tu avance queda solo en este navegador.'}
-              </p>
-            )}
-
-            <div className="title-prefs" role="group" aria-label="Opciones">
-              <div className="title-toggles">
-                <PxToggle on={tips} label="Consejos del cuy" onToggle={() => setTips(!tips)} />
-                <SoundToggles />
-              </div>
-            </div>
-          </div>
+      <header className="title-utility">
+        <div className="title-prefs" role="group" aria-label="Opciones">
+          <PxToggle on={tips} label="Consejos del cuy" onToggle={() => setTips(!tips)} />
+          <SoundToggles />
         </div>
+        <AccountBadge />
+      </header>
 
-        <aside className="px-panel how" aria-label="Cómo se juega">
-          <div className="panel-title">Cómo se juega</div>
+      <div className="title-center">
+        <motion.section
+          className="title-hero"
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <Cuy mood="normal" size={84} />
+          <div className="title-hero-copy">
+            <h1 className="px-title logo">CuyOps</h1>
+            <p className="pitch">
+              Trabajas en una consultora de arquitecturas en AWS. Cada cliente trae un caso real:
+              arma su arquitectura, cuida su presupuesto y aguanta las sorpresas.
+            </p>
+          </div>
+        </motion.section>
+
+        <section className="title-modes" aria-label="Elige cómo jugar">
+          <div className="mode-cards">
+            <button
+              type="button"
+              className="mode-card is-primary"
+              onClick={() => {
+                if (campaign) resume()
+                else {
+                  resetTips()
+                  newGame(randomSeed())
+                }
+              }}
+            >
+              <span className="mode-title">Campaña</span>
+              <span className="mode-desc">
+                Clientes en orden: cada uno te enseña algo nuevo de AWS.
+              </span>
+              <span className="mode-foot">
+                <span className="mode-status">{campaignStatus}</span>
+                <span className="mode-cta">{campaign ? 'Continuar' : 'Empezar'}</span>
+              </span>
+            </button>
+            <button type="button" className="mode-card" onClick={startFree}>
+              <span className="mode-title">Modo libre</span>
+              <span className="mode-desc">
+                Clientes al azar, cada uno más exigente, hasta que se te vaya uno.
+              </span>
+              <span className="mode-foot">
+                <span className="mode-status">{freeStatus}</span>
+                <span className="mode-cta">{run ? 'Continuar' : 'Jugar'}</span>
+              </span>
+            </button>
+          </div>
+          {!campaign && <p className="title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>}
+        </section>
+
+        <section className="title-how" aria-labelledby="title-how-heading">
+          <h2 id="title-how-heading" className="title-how-heading">
+            Cómo se juega
+          </h2>
           <ol className="how-steps">
-            <li>
-              <strong>Lee el encargo.</strong> El cliente cuenta lo que necesita, su presupuesto
-              diario y cuánto paga.
-            </li>
-            <li>
-              <strong>Arma la arquitectura.</strong> Coloca servicios de tu catálogo y elige su
-              tamaño, zona y opciones.
-            </li>
-            <li>
-              <strong>Corre un día a la vez.</strong> Verde suma 20 %, amarillo 13 % y rojo resta 10
-              %. Llega a 100 % en 8 días; en 5, ganas ★★★.
-            </li>
-            <li>
-              <strong>Corrige y aprende.</strong> El pronóstico avisa lo que viene; entre días
-              cambias lo que quieras. Cada cliente trae al menos una sorpresa entre el día 2 y el 4,
-              y algunas vuelven.
-            </li>
-            <li>
-              <strong>Crece.</strong> Con lo que cobras aprendes servicios en el mercado. Ojo: no
-              todo lo nuevo sirve para cada caso.
-            </li>
+            {STEPS.map((s, i) => (
+              <li key={s.title}>
+                <span className="how-num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span className="how-text">
+                  <strong>{s.title}</strong>
+                  <span>{s.text}</span>
+                </span>
+              </li>
+            ))}
           </ol>
-        </aside>
+        </section>
       </div>
 
       <p className="disclaimer">
