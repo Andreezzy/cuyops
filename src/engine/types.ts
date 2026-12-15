@@ -199,6 +199,29 @@ export interface FreeRun {
   score: number
   /** Cada cliente completado, para el resumen de la partida. */
   clients: FreeClientResult[]
+  /**
+   * Todo lo que hizo el jugador, en orden. Con la semilla alcanza para volver a jugar la partida
+   * y comprobar el puntaje (lo hace una Lambda antes de guardarlo en la tabla de líderes).
+   */
+  actions: FreeAction[]
+}
+
+/** Una acción del jugador en el modo libre (lo mínimo para repetirla con el motor). */
+export type FreeAction =
+  | { t: 'buy'; tech: TechId }
+  | { t: 'place'; spec: NodeSpec }
+  | { t: 'update'; uid: string; spec: NodeSpec }
+  | { t: 'remove'; uid: string }
+  | { t: 'replace'; uid: string }
+  | { t: 'day' }
+  | { t: 'next' }
+
+/** Configuración de una carta al colocarla o cambiarla. */
+export interface NodeSpec {
+  service: ServiceId
+  size?: Node['size']
+  zone?: Node['zone']
+  opts: OptionId[]
 }
 
 export interface FreeClientResult {

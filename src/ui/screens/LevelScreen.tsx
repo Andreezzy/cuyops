@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiEnabled, saveRun, type SaveRunResult } from '../../api/client.ts'
 import { BALANCE } from '../../content/balance.ts'
 import { techParentService } from '../../content/catalog.ts'
 import { EVENTS } from '../../content/events.ts'
@@ -19,8 +20,10 @@ import { tierFor } from '../../engine/generador.ts'
 import { peakPerHour } from '../../engine/sim.ts'
 import type { CampaignState, LevelPlay, Node, ServiceId, TechId } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
+import { useSession } from '../../store/session.ts'
 import { NodeCard, ServiceButton, TechItem } from '../components/Cards.tsx'
 import { DayReport } from '../components/DayReport.tsx'
+import { LeaderboardDialog } from '../components/OnlineDialogs.tsx'
 import { PlacePanel } from '../components/PlacePanel.tsx'
 import { AnimatedNumber } from '../components/AnimatedNumber.tsx'
 import { Sprite } from '../components/Sprite.tsx'
@@ -638,6 +641,8 @@ function RunOver({
           <strong className="num">{fmtMoney(saved)}</strong>
         </p>
 
+        <RunSubmit campaign={campaign} />
+
         {free.clients.length > 0 && (
           <table className="bill-table run-table">
             <thead>
@@ -681,6 +686,53 @@ function RunOver({
           </button>
         </div>
       </motion.div>
+    </div>
+  )
+}
+
+/** Envíos ya hechos en esta sesión (evita enviar dos veces la misma partida). */
+const submissions = new Map<string, Promise<SaveRunResult | null>>()
+
+/**
+ * Al terminar una partida libre: con sesión iniciada, se envía a la tabla de líderes (el servidor
+ * la vuelve a jugar antes de guardarla); sin sesión, se explica cómo entrar.
+ */
+function RunSubmit({ campaign }: { campaign: CampaignState }) {
+  const profile = useSession((s) => s.profile)
+  const [result, setResult] = useState<SaveRunResult | null | 'sending'>('sending')
+  const [open, setOpen] = useState(false)
+  const free = campaign.free
+  useEffect(() => {
+    if (!apiEnabled || !profile || !free) return
+    let alive = true
+    const key = `${profile.sub}:${campaign.seed}`
+    const pending = submissions.get(key) ?? saveRun(campaign.seed, free.actions, free.score)
+    submissions.set(key, pending)
+    void pending.then((r) => alive && setResult(r))
+    return () => {
+      alive = false
+    }
+  }, [profile, campaign.seed, free])
+  if (!apiEnabled || !free) return null
+
+  const message = !profile
+    ? 'Inicia sesión antes de tu próxima partida para entrar en la tabla de líderes.'
+    : result === 'sending'
+      ? 'Guardando tu partida en la tabla de líderes…'
+      : result === null
+        ? 'No se pudo guardar en la tabla de líderes. Revisa tu conexión.'
+        : result.saved
+          ? `Entraste en la tabla de líderes: puesto ${result.rank}.`
+          : result.reason === 'no-supera'
+            ? `Tu mejor partida sigue en la tabla: ${fmtInt(result.best ?? 0)} puntos, puesto ${result.rank}.`
+            : 'Sin puntos no se entra en la tabla de líderes.'
+  return (
+    <div className="run-submit">
+      <p className="small">{message}</p>
+      <button type="button" className="btn btn-small btn-ghost" onClick={() => setOpen(true)}>
+        Ver la tabla de líderes
+      </button>
+      {open && <LeaderboardDialog onClose={() => setOpen(false)} />}
     </div>
   )
 }

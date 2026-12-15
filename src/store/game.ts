@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import * as engine from '../engine/campaign.ts'
-import type { CampaignState, DayResult, ServiceId, TechId } from '../engine/types.ts'
+import { applyFreeAction } from '../engine/replay.ts'
+import type { CampaignState, DayResult, FreeAction, ServiceId, TechId } from '../engine/types.ts'
 
 export type MapView = 'mapa' | 'libro' | 'tienda'
 
@@ -104,6 +105,11 @@ export const useGame = create<GameStore>()(
           if (s.free) set({ free: fn(s.free) })
         } else if (s.campaign) set({ campaign: fn(s.campaign) })
       }
+      /** Modo libre: cada acción pasa por el registro, para poder repetir y validar la partida. */
+      const record = (action: FreeAction) => {
+        const run = get().free
+        if (run) set({ free: applyFreeAction(run, action) })
+      }
       return {
         campaign: null,
         free: null,
@@ -182,7 +188,7 @@ export const useGame = create<GameStore>()(
             endOpen: false,
           }),
         nextClient: () => {
-          update(engine.startFreeClient)
+          record({ t: 'next' })
           set({ report: null, briefOpen: true, mapView: 'mapa', bookFocus: null })
         },
         toTitle: () => set({ onTitle: true, report: null, mapView: 'mapa', bookFocus: null }),
@@ -199,16 +205,29 @@ export const useGame = create<GameStore>()(
         },
         closeBrief: () => set({ briefOpen: false }),
         openBrief: () => set({ briefOpen: true }),
-        buy: (tech) => update((c) => engine.buy(c, tech)),
-        place: (spec) => update((c) => engine.placeNode(c, spec)),
-        update: (uid, spec) => update((c) => engine.updateNode(c, uid, spec)),
-        remove: (uid) => update((c) => engine.removeNode(c, uid)),
-        replace: (uid) => update((c) => engine.replaceNode(c, uid)),
+        buy: (tech) =>
+          get().mode === 'libre' ? record({ t: 'buy', tech }) : update((c) => engine.buy(c, tech)),
+        place: (spec) =>
+          get().mode === 'libre'
+            ? record({ t: 'place', spec })
+            : update((c) => engine.placeNode(c, spec)),
+        update: (uid, spec) =>
+          get().mode === 'libre'
+            ? record({ t: 'update', uid, spec })
+            : update((c) => engine.updateNode(c, uid, spec)),
+        remove: (uid) =>
+          get().mode === 'libre'
+            ? record({ t: 'remove', uid })
+            : update((c) => engine.removeNode(c, uid)),
+        replace: (uid) =>
+          get().mode === 'libre'
+            ? record({ t: 'replace', uid })
+            : update((c) => engine.replaceNode(c, uid)),
         runDay: () => {
           const s = get()
           const c = activeGame(s)
           if (!c?.play || c.play.status !== 'jugando') return
-          const next = engine.runDay(c)
+          const next = s.mode === 'libre' ? applyFreeAction(c, { t: 'day' }) : engine.runDay(c)
           const report = next.play?.days.at(-1) ?? null
           if (s.mode === 'libre') {
             const best = betterRun(next, s.freeBest)
@@ -236,11 +255,16 @@ export const useGame = create<GameStore>()(
       // v11: tamaños de EC2 y RDS (small, large, xlarge) en vez de clases t, m y c. Las partidas
       // anteriores no se migran. v12: modo libre (se guarda aparte; la campaña se conserva).
       // v13: puntaje del modo libre (la partida libre y el récord anteriores se descartan).
-      version: 13,
+      // v14: la partida libre registra sus acciones (las anteriores no se pueden validar).
+      version: 14,
       migrate: (persisted, version) => {
         if (version < 11) return { campaign: null, free: null, freeBest: null }
         const p = persisted as { campaign: CampaignState | null }
         if (version < 13) return { campaign: p.campaign, free: null, freeBest: null }
+        if (version < 14) {
+          const q = persisted as Pick<GameStore, 'campaign' | 'freeBest'>
+          return { campaign: q.campaign, free: null, freeBest: q.freeBest }
+        }
         return persisted as Pick<GameStore, 'campaign' | 'free' | 'freeBest'>
       },
       partialize: (state) => ({

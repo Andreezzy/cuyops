@@ -18,11 +18,11 @@ import { scheduledEvent, STICKY } from './schedule.ts'
 import { simulateDay } from './sim.ts'
 import type {
   CampaignState,
+  NodeSpec,
   DayResult,
   EventId,
   LevelPlay,
   Node,
-  OptionId,
   ServiceId,
   TechId,
 } from './types.ts'
@@ -126,7 +126,7 @@ export function newFreeRun(seed: string): CampaignState {
     attempts: {},
     log: [],
     play: null,
-    free: { completed: 0, over: false, score: 0, clients: [] },
+    free: { completed: 0, over: false, score: 0, clients: [], actions: [] },
   })
 }
 
@@ -171,12 +171,7 @@ export function buy(state: CampaignState, tech: TechId): CampaignState {
 }
 
 /** Lo que se puede elegir al colocar o editar una carta. */
-export interface NodeSpec {
-  service: ServiceId
-  size?: Node['size']
-  zone?: Node['zone']
-  opts: OptionId[]
-}
+export type { NodeSpec } from './types.ts'
 
 /** Servicios que admiten más de una carta en el tablero. */
 const MULTIPLE: ServiceId[] = ['ec2']

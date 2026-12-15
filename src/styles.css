@@ -701,6 +701,49 @@ main {
   background: var(--amber);
   color: var(--ink);
 }
+/* Debajo de los modos: la sugerencia para empezar y la tabla de líderes. */
+.title-under-modes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-l, 16px);
+}
+.leaderboard,
+.cloud-conflict {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.leaderboard-table {
+  width: 100%;
+}
+.leaderboard-table td,
+.leaderboard-table th[scope='row'] {
+  text-align: left;
+}
+.leaderboard-table td:last-child {
+  text-align: right;
+}
+.leaderboard-table tr.is-me {
+  background: rgba(255, 181, 71, 0.12);
+}
+.cloud-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.run-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.run-submit p {
+  margin: 0;
+}
 .map-reset {
   display: flex;
   flex-wrap: wrap;

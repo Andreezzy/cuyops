@@ -29,6 +29,25 @@ Resources:
         ProjectName: !Ref AWS::StackName
         SiteUrl: !GetAtt Site.Outputs.SiteUrl
 
+  # Datos: una tabla de DynamoDB.
+  Data:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: stacks/data.yaml
+
+  # API: tabla de líderes y campaña en la nube.
+  Api:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: stacks/api.yaml
+      Parameters:
+        ProjectName: !Ref AWS::StackName
+        SiteUrl: !GetAtt Site.Outputs.SiteUrl
+        AuthIssuer: !GetAtt Auth.Outputs.Issuer
+        UserPoolClientId: !GetAtt Auth.Outputs.UserPoolClientId
+        TableName: !GetAtt Data.Outputs.TableName
+        TableArn: !GetAtt Data.Outputs.TableArn
+
   # Protección de costos: alarma de AWS Budgets.
   Budget:
     Type: AWS::Serverless::Application
@@ -61,3 +80,6 @@ Outputs:
   AuthIssuer:
     Description: Emisor de los tokens de Cognito.
     Value: !GetAtt Auth.Outputs.Issuer
+  ApiUrl:
+    Description: URL base de la API.
+    Value: !GetAtt Api.Outputs.ApiUrl

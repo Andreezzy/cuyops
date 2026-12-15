@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tsc -p infra/functions/tsconfig.json",
     "lint": "oxlint",
     "format": "prettier --write src",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "empaquetar-funciones": "node scripts/empaquetar-funciones.mjs"
   },
   "dependencies": {
     "@fontsource/tiny5": "^5.3.2",
@@ -20,10 +21,13 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1190.0",
+    "@aws-sdk/lib-dynamodb": "^3.1190.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.2",
     "typescript": "~7.0.2",

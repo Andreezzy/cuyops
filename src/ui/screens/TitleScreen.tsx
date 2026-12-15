@@ -1,8 +1,11 @@
 import { motion } from 'motion/react'
+import { useState } from 'react'
+import { apiEnabled } from '../../api/client.ts'
 import { LEVELS } from '../../content/levels.ts'
 import { randomSeed, useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
 import { AccountBadge } from '../components/AccountBadge.tsx'
+import { LeaderboardDialog } from '../components/OnlineDialogs.tsx'
 import { PxToggle, SoundToggles } from '../components/PxToggle.tsx'
 import { Cuy } from '../components/Sprite.tsx'
 import { fmtInt } from '../format.ts'
@@ -34,6 +37,7 @@ const STEPS: { title: string; text: string }[] = [
 export function TitleScreen() {
   const { campaign, free, freeBest, newGame, resume, startFree } = useGame()
   const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
+  const [leaderboard, setLeaderboard] = useState(false)
 
   const done = campaign ? Object.keys(campaign.stars).length : 0
   const stars = campaign ? Object.values(campaign.stars).reduce((s, n) => s + n, 0) : 0
@@ -110,7 +114,18 @@ export function TitleScreen() {
               </span>
             </button>
           </div>
-          {!campaign && <p className="title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>}
+          <div className="title-under-modes">
+            {!campaign && <p className="title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>}
+            {apiEnabled && (
+              <button
+                type="button"
+                className="btn btn-small btn-ghost"
+                onClick={() => setLeaderboard(true)}
+              >
+                Tabla de líderes del modo libre
+              </button>
+            )}
+          </div>
         </section>
 
         <section className="title-how" aria-labelledby="title-how-heading">
@@ -132,6 +147,8 @@ export function TitleScreen() {
           </ol>
         </section>
       </div>
+
+      {leaderboard && <LeaderboardDialog onClose={() => setLeaderboard(false)} />}
 
       <p className="disclaimer">
         No es un producto oficial de AWS · Costos y capacidades simplificados, no son los reales ·

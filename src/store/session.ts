@@ -19,8 +19,11 @@ interface SessionStore {
   logout: () => void
   /** Al cargar la página: si se vuelve de Cognito con un código, termina el inicio de sesión. */
   completeFromUrl: () => Promise<void>
-  /** Token de acceso vigente (lo renueva si venció), o null si no hay sesión. */
-  accessToken: () => Promise<string | null>
+  /**
+   * Token de identidad vigente para la API (lo renueva si venció), o null si no hay sesión. Se usa
+   * el de identidad porque trae el alias, que va a la tabla de líderes.
+   */
+  idToken: () => Promise<string | null>
 }
 
 export const useSession = create<SessionStore>()(
@@ -44,17 +47,17 @@ export const useSession = create<SessionStore>()(
         window.history.replaceState(null, '', url.pathname)
         if (tokens) set({ tokens, profile: profileFrom(tokens.idToken) })
       },
-      accessToken: async () => {
+      idToken: async () => {
         const { tokens } = get()
         if (!tokens) return null
-        if (Date.now() < tokens.expiresAt - 60_000) return tokens.accessToken
+        if (Date.now() < tokens.expiresAt - 60_000) return tokens.idToken
         const fresh = tokens.refreshToken ? await refreshTokens(tokens.refreshToken) : null
         if (!fresh) {
           set({ tokens: null, profile: null })
           return null
         }
         set({ tokens: fresh, profile: profileFrom(fresh.idToken) })
-        return fresh.accessToken
+        return fresh.idToken
       },
     }),
     { name: 'cuyops-sesion', partialize: (s) => ({ tokens: s.tokens, profile: s.profile }) },

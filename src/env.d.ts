@@ -4,6 +4,8 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_DOMAIN?: string
   /** App client público de Cognito. */
   readonly VITE_AUTH_CLIENT_ID?: string
+  /** URL base de la HTTP API (tabla de líderes y campaña en la nube). */
+  readonly VITE_API_URL?: string
 }
 
 interface ImportMeta {

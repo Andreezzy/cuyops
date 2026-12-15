@@ -1,4 +1,5 @@
 import { authEnabled } from '../../auth/cognito.ts'
+import { useCloud } from '../../store/cloud.ts'
 import { useSession } from '../../store/session.ts'
 import { Sprite } from './Sprite.tsx'
 
@@ -11,6 +12,7 @@ export function AccountBadge({ compact = false }: { compact?: boolean }) {
   const profile = useSession((s) => s.profile)
   const login = useSession((s) => s.login)
   const logout = useSession((s) => s.logout)
+  const cloud = useCloud((s) => s.status)
   if (!authEnabled) return null
 
   const name = profile ? profile.nickname || profile.email : 'Invitado'
@@ -26,7 +28,15 @@ export function AccountBadge({ compact = false }: { compact?: boolean }) {
         </span>
         {!compact && (
           <span className="account-note">
-            {profile ? 'Sesión iniciada' : 'Tu avance queda solo en este navegador'}
+            {!profile
+              ? 'Tu avance queda solo en este navegador'
+              : cloud === 'synced'
+                ? 'Campaña guardada en la nube'
+                : cloud === 'loading'
+                  ? 'Sincronizando…'
+                  : cloud === 'error'
+                    ? 'Sin conexión con la nube'
+                    : 'Sesión iniciada'}
           </span>
         )}
       </span>

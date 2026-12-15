@@ -21,7 +21,8 @@ URL="$(output SiteUrl)"
 # Configuración de Cognito para el juego (no son secretos: el app client es público).
 VITE_AUTH_DOMAIN="$(output AuthDomain)"
 VITE_AUTH_CLIENT_ID="$(output UserPoolClientId)"
-export VITE_AUTH_DOMAIN VITE_AUTH_CLIENT_ID
+VITE_API_URL="$(output ApiUrl)"
+export VITE_AUTH_DOMAIN VITE_AUTH_CLIENT_ID VITE_API_URL
 
 npm run build
 

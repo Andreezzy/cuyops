@@ -153,8 +153,8 @@ infra/
 - IAM de mínimo privilegio por función (solo el mentor puede invocar Bedrock).
 - `sam validate --lint` y `sam build` antes de cada despliegue.
 
-**Despliegue** (desde `infra/`, perfil `personal`, `us-east-1`):
-1. `sam build` y `sam deploy --parameter-overrides BudgetEmail=<correo>`. SAM muestra el conjunto de cambios y pide confirmarlo antes de aplicarlo.
+**Despliegue** (perfil `personal`, `us-east-1`):
+1. `CUYOPS_BUDGET_EMAIL=<correo> scripts/desplegar-infra.sh`: empaqueta las Lambdas con esbuild (el motor del juego incluido; el SDK de AWS lo trae el runtime), valida las plantillas y corre `sam deploy --template-file template.yaml`. No usa `sam build`, porque el código ya está empaquetado.
 2. `scripts/publicar-sitio.sh`: compila el juego, lo sube al bucket con la caché configurada e invalida CloudFront. Usa su propia variable `CUYOPS_PROFILE` (por defecto `personal`) y no `AWS_PROFILE`, para no publicar con el perfil que tenga activo la terminal.
 3. Para borrar todo: vaciar el bucket del sitio y correr `sam delete`.
 
@@ -163,7 +163,7 @@ infra/
 0. ~~**Prueba de Bedrock**~~ (hecha el 14 dic, ver §10).
 1. ~~**Sitio:** S3 + CloudFront con el juego actual~~ (desplegado el 14 dic; stack `cuyops` con los hijos `Site` y `Budget`).
 2. ~~**Cognito** y el botón de iniciar sesión~~ (desplegado el 14 dic: stack hijo `Auth`, plan Essentials porque la pantalla de inicio de sesión en español requiere managed login; flujo de código con PKCE sin dependencias en `src/auth/cognito.ts`).
-3. **API, Lambdas y DynamoDB:** tabla de líderes (con validación de la partida) y campaña en la nube. El juego registra las acciones del modo libre.
+3. ~~**API, Lambdas y DynamoDB**~~ (desplegado el 14 dic: stacks hijos `Data` y `Api`; tres Lambdas en TypeScript empaquetadas con esbuild por `scripts/empaquetar-funciones.mjs`; el juego registra las acciones del modo libre y `replayFreeRun` del motor las vuelve a jugar en la Lambda; despliegue con `scripts/desplegar-infra.sh`).
 4. **Mentor** con Bedrock.
 5. **Budgets** y repaso de límites.
 6. **Diagrama final, README y guion del video.**

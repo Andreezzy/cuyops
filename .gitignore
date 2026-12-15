@@ -31,3 +31,4 @@ assets/raw
 
 # SAM
 .aws-sam
+infra/.build

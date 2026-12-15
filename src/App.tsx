@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { activeGame, useGame } from './store/game.ts'
 import { useSession } from './store/session.ts'
 import { TopBar } from './ui/components/TopBar.tsx'
+import { CloudConflictDialog } from './ui/components/OnlineDialogs.tsx'
 import { TutorialCoach } from './ui/components/TutorialCoach.tsx'
 import { LevelScreen } from './ui/screens/LevelScreen.tsx'
 import { BookScreen } from './ui/screens/BookScreen.tsx'
@@ -58,6 +59,7 @@ export default function App() {
         {!title && <TopBar campaign={game} />}
         <main className={mainClass}>{screen}</main>
         {!title && <TutorialCoach campaign={game} />}
+        <CloudConflictDialog />
       </div>
     </MotionConfig>
   )

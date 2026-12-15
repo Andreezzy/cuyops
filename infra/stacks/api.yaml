@@ -1,0 +1,142 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  CuyOps / api. HTTP API con el autorizador JWT de Cognito y una Lambda por tarea: guardar una
+  partida del modo libre (validada con el motor del juego), la tabla de líderes y la campaña en la
+  nube. Cada Lambda tiene solo los permisos que usa.
+
+Parameters:
+  ProjectName:
+    Type: String
+  SiteUrl:
+    Type: String
+  AuthIssuer:
+    Type: String
+  UserPoolClientId:
+    Type: String
+  TableName:
+    Type: String
+  TableArn:
+    Type: String
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    Handler: index.handler
+    MemorySize: 256
+    Timeout: 5
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref TableName
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref SiteUrl
+          - http://localhost:5173
+        AllowHeaders: [authorization, content-type]
+        AllowMethods: [GET, POST, PUT, OPTIONS]
+        MaxAge: 600
+      Auth:
+        DefaultAuthorizer: CognitoJwt
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Ref AuthIssuer
+              audience: [!Ref UserPoolClientId]
+      # Límite de solicitudes para todas las rutas (protección de costos).
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  SaveRunFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Guarda una partida del modo libre después de volver a jugarla con el motor.
+      CodeUri: ../.build/save-run/
+      # Volver a jugar la partida genera cada cliente: necesita algo más de CPU.
+      MemorySize: 1024
+      Timeout: 15
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query]
+              Resource: !Ref TableArn
+      Events:
+        SaveRun:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /runs
+            Method: POST
+
+  LeaderboardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Devuelve los mejores puntajes del modo libre.
+      CodeUri: ../.build/leaderboard/
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !Ref TableArn
+      Events:
+        Leaderboard:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /leaderboard
+            Method: GET
+            # Pública: se puede ver sin cuenta.
+            Auth:
+              Authorizer: NONE
+
+  ProgressFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Guarda y devuelve la campaña del jugador.
+      CodeUri: ../.build/progress/
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !Ref TableArn
+      Events:
+        GetProgress:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /progress
+            Method: GET
+        PutProgress:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /progress
+            Method: PUT
+
+  # Logs con vencimiento (14 días): sin esto, CloudWatch los guarda para siempre.
+  SaveRunLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${SaveRunFunction}'
+      RetentionInDays: 14
+  LeaderboardLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${LeaderboardFunction}'
+      RetentionInDays: 14
+  ProgressLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProgressFunction}'
+      RetentionInDays: 14
+
+Outputs:
+  ApiUrl:
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'

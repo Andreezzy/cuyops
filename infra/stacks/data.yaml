@@ -1,0 +1,35 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  CuyOps / data. Una tabla de DynamoDB (bajo demanda) para la tabla de líderes, la mejor partida
+  de cada jugador, su campaña guardada y, más adelante, la caché del mentor.
+
+Resources:
+  GameTable:
+    Type: AWS::DynamoDB::Table
+    # Guarda datos de los jugadores: un cambio o un borrado del stack no la elimina.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      # Los ítems con el atributo ttl (por ejemplo, la caché del mentor) vencen solos.
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+Outputs:
+  TableName:
+    Value: !Ref GameTable
+  TableArn:
+    Value: !GetAtt GameTable.Arn
