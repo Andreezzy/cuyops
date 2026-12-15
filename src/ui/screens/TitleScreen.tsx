@@ -5,6 +5,7 @@ import { LEVELS } from '../../content/levels.ts'
 import { randomSeed, useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
 import { AccountBadge } from '../components/AccountBadge.tsx'
+import { NewCampaignDialog } from '../components/NewCampaignDialog.tsx'
 import { NewRunDialog } from '../components/NewRunDialog.tsx'
 import { LeaderboardDialog } from '../components/OnlineDialogs.tsx'
 import { PxToggle, SoundToggles } from '../components/PxToggle.tsx'
@@ -40,6 +41,7 @@ export function TitleScreen() {
   const { enabled: tips, reset: resetTips, setEnabled: setTips } = useTutorial()
   const [leaderboard, setLeaderboard] = useState(false)
   const [confirmNew, setConfirmNew] = useState(false)
+  const [confirmCampaign, setConfirmCampaign] = useState(false)
 
   const done = campaign ? Object.keys(campaign.stars).length : 0
   const stars = campaign ? Object.values(campaign.stars).reduce((s, n) => s + n, 0) : 0
@@ -119,7 +121,17 @@ export function TitleScreen() {
           {/* Cada cosa debajo de su modo: la sugerencia bajo Campaña, la tabla bajo Modo libre. */}
           <div className="title-under-modes">
             <div>
-              {!campaign && <p className="title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>}
+              {campaign ? (
+                <button
+                  type="button"
+                  className="btn btn-small btn-outline"
+                  onClick={() => setConfirmCampaign(true)}
+                >
+                  Nueva campaña
+                </button>
+              ) : (
+                <p className="title-hint">¿Nuevo en AWS? Empieza por la campaña.</p>
+              )}
             </div>
             <div>
               {apiEnabled && (
@@ -166,6 +178,7 @@ export function TitleScreen() {
 
       {leaderboard && <LeaderboardDialog onClose={() => setLeaderboard(false)} />}
       {confirmNew && <NewRunDialog onClose={() => setConfirmNew(false)} />}
+      {confirmCampaign && <NewCampaignDialog onClose={() => setConfirmCampaign(false)} />}
 
       <p className="disclaimer">
         No es un producto oficial de AWS · Costos y capacidades simplificados, no son los reales ·
