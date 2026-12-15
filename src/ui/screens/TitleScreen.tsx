@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { LEVELS } from '../../content/levels.ts'
 import { randomSeed, useGame } from '../../store/game.ts'
 import { useTutorial } from '../../store/tutorial.ts'
+import { AccountButton } from '../components/AccountButton.tsx'
 import { PxToggle, SoundToggles } from '../components/PxToggle.tsx'
 import { Cuy } from '../components/Sprite.tsx'
 import { fmtInt } from '../format.ts'
@@ -71,6 +72,7 @@ export function TitleScreen() {
                 <PxToggle on={tips} label="Consejos del cuy" onToggle={() => setTips(!tips)} />
                 <SoundToggles />
               </div>
+              <AccountButton />
             </div>
           </div>
         </div>

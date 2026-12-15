@@ -1,5 +1,7 @@
 import { MotionConfig } from 'motion/react'
+import { useEffect } from 'react'
 import { activeGame, useGame } from './store/game.ts'
+import { useSession } from './store/session.ts'
 import { TopBar } from './ui/components/TopBar.tsx'
 import { TutorialCoach } from './ui/components/TutorialCoach.tsx'
 import { LevelScreen } from './ui/screens/LevelScreen.tsx'
@@ -18,6 +20,10 @@ export default function App() {
   const mapView = useGame((s) => s.mapView)
   const endOpen = useGame((s) => s.endOpen)
   useGameSounds()
+  // Si se vuelve de la pantalla de inicio de sesión de Cognito, termina el inicio de sesión.
+  useEffect(() => {
+    void useSession.getState().completeFromUrl()
+  }, [])
 
   const title = onTitle || !game
   let screen

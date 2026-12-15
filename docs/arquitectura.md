@@ -51,7 +51,7 @@ Alrededor de todo: **CloudFormation** (plantilla SAM), **IAM** (un rol mínimo p
 |---|---|---|
 | **S3** | Guarda los archivos del sitio (HTML, JS, arte) | Bucket privado: solo CloudFront lo lee (OAC). El modo «sitio web estático» de S3 no sirve: solo da HTTP, y Cognito exige HTTPS |
 | **CloudFront** | Publica el sitio con HTTPS y lo cachea cerca del jugador | HTTPS gratis con su dominio `*.cloudfront.net`; capa gratuita permanente |
-| **Cognito** | Crear cuenta e iniciar sesión (correo y contraseña, con la pantalla de inicio de sesión de Cognito) | Tokens JWT que API Gateway valida sin código propio; 10.000 usuarios activos al mes gratis |
+| **Cognito** (plan Essentials) | Crear cuenta e iniciar sesión (correo, contraseña y alias), con la pantalla de inicio de sesión de Cognito en español (managed login) | Tokens JWT que API Gateway valida sin código propio; 10.000 usuarios activos al mes gratis, también en Essentials. El plan Lite solo tiene la pantalla clásica, que no se puede traducir |
 | **API Gateway (HTTP API)** | Puerta de entrada de la API | Valida el token de Cognito y limita las solicitudes por ruta; más barato que REST API |
 | **Lambda** (Node.js, TypeScript) | La lógica del servidor | Reutiliza el motor del juego (`src/engine`) para validar partidas: el mismo código en el navegador y en la nube |
 | **DynamoDB** (bajo demanda) | Tabla de líderes, campaña de cada usuario y caché del mentor | Una sola tabla, pago por uso, 25 GB gratis |
@@ -162,7 +162,7 @@ infra/
 
 0. ~~**Prueba de Bedrock**~~ (hecha el 14 dic, ver §10).
 1. ~~**Sitio:** S3 + CloudFront con el juego actual~~ (desplegado el 14 dic; stack `cuyops` con los hijos `Site` y `Budget`).
-2. **Cognito** y el botón de iniciar sesión en la barra de arriba.
+2. ~~**Cognito** y el botón de iniciar sesión~~ (desplegado el 14 dic: stack hijo `Auth`, plan Essentials porque la pantalla de inicio de sesión en español requiere managed login; flujo de código con PKCE sin dependencias en `src/auth/cognito.ts`).
 3. **API, Lambdas y DynamoDB:** tabla de líderes (con validación de la partida) y campaña en la nube. El juego registra las acciones del modo libre.
 4. **Mentor** con Bedrock.
 5. **Budgets** y repaso de límites.

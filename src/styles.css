@@ -730,6 +730,23 @@ main {
 .run-table td {
   text-align: right;
 }
+.account-menu {
+  position: relative;
+}
+.btn-account.is-signed-in {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.3rem);
+  z-index: 20;
+  padding: 0.3rem;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+}
 .map-reset {
   display: flex;
   flex-wrap: wrap;

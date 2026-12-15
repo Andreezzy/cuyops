@@ -1,0 +1,104 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  CuyOps / auth. Cuentas de jugadores con Cognito: correo, contraseña y un alias para la tabla de
+  líderes. Pantalla de inicio de sesión de Cognito (managed login) en español, con flujo de código
+  y PKCE desde el navegador. Se puede jugar sin cuenta.
+
+Parameters:
+  ProjectName:
+    Type: String
+  SiteUrl:
+    Type: String
+    Description: Dirección pública del juego (vuelta después de iniciar o cerrar sesión).
+
+Resources:
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    # Guarda las cuentas: un cambio o un borrado del stack no las elimina.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      # Essentials: necesario para managed login (en español). Gratis hasta 10.000 usuarios al mes.
+      UserPoolTier: ESSENTIALS
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+        # Alias que se muestra en la tabla de líderes.
+        - Name: nickname
+          Required: true
+          Mutable: true
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireUppercase: false
+          RequireSymbols: false
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      UserPoolTags:
+        project: !Ref ProjectName
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      # Prefijo único: el nombre del proyecto más el primer tramo del id del stack.
+      Domain: !Sub
+        - '${ProjectName}-${Suffix}'
+        - Suffix: !Select [0, !Split ['-', !Select [2, !Split ['/', !Ref AWS::StackId]]]]
+      # 2 = managed login (se puede mostrar en español con lang=es).
+      ManagedLoginVersion: 2
+
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub '${ProjectName}-web'
+      # Cliente público (aplicación en el navegador): sin secreto, con PKCE.
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs:
+        - !Sub '${SiteUrl}/'
+        - http://localhost:5173/
+      LogoutURLs:
+        - !Sub '${SiteUrl}/'
+        - http://localhost:5173/
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  # Estilo de la pantalla de inicio de sesión: el de Cognito por defecto.
+  WebClientBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientId: !Ref WebClient
+      UseCognitoProvidedValues: true
+
+Outputs:
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref WebClient
+  AuthDomain:
+    Description: Dominio de la pantalla de inicio de sesión de Cognito.
+    Value: !Sub 'https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
+  Issuer:
+    Description: Emisor de los tokens (para el autorizador JWT de la API).
+    Value: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'

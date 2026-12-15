@@ -18,6 +18,11 @@ BUCKET="$(output SiteBucketName)"
 DISTRIBUTION="$(output DistributionId)"
 URL="$(output SiteUrl)"
 
+# Configuración de Cognito para el juego (no son secretos: el app client es público).
+VITE_AUTH_DOMAIN="$(output AuthDomain)"
+VITE_AUTH_CLIENT_ID="$(output UserPoolClientId)"
+export VITE_AUTH_DOMAIN VITE_AUTH_CLIENT_ID
+
 npm run build
 
 # Todo con caché corta; index.html sin caché, para que cada publicación se vea al instante.

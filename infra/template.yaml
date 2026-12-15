@@ -20,6 +20,15 @@ Resources:
     Properties:
       Location: stacks/site.yaml
 
+  # Cuentas de jugadores: Cognito (managed login en español).
+  Auth:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: stacks/auth.yaml
+      Parameters:
+        ProjectName: !Ref AWS::StackName
+        SiteUrl: !GetAtt Site.Outputs.SiteUrl
+
   # Protección de costos: alarma de AWS Budgets.
   Budget:
     Type: AWS::Serverless::Application
@@ -40,3 +49,15 @@ Outputs:
   DistributionId:
     Description: Distribución de CloudFront (para invalidar la caché al publicar).
     Value: !GetAtt Site.Outputs.DistributionId
+  UserPoolId:
+    Description: User pool de Cognito.
+    Value: !GetAtt Auth.Outputs.UserPoolId
+  UserPoolClientId:
+    Description: App client del juego (público, con PKCE).
+    Value: !GetAtt Auth.Outputs.UserPoolClientId
+  AuthDomain:
+    Description: Dominio de la pantalla de inicio de sesión.
+    Value: !GetAtt Auth.Outputs.AuthDomain
+  AuthIssuer:
+    Description: Emisor de los tokens de Cognito.
+    Value: !GetAtt Auth.Outputs.Issuer

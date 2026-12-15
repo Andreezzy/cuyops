@@ -4,6 +4,7 @@ import { levelOf } from '../../engine/campaign.ts'
 import type { CampaignState, ServiceId } from '../../engine/types.ts'
 import { useGame } from '../../store/game.ts'
 import { fmtInt, fmtMoney } from '../format.ts'
+import { AccountButton } from './AccountButton.tsx'
 import { SoundToggles } from './PxToggle.tsx'
 import { Sprite } from './Sprite.tsx'
 
@@ -89,6 +90,7 @@ export function TopBar({ campaign }: { campaign: CampaignState }) {
             Mapa
           </button>
         )}
+        <AccountButton />
       </div>
     </header>
   )
